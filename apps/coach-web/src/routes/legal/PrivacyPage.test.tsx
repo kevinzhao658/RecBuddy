@@ -8,7 +8,8 @@ test('renders the policy with the HealthKit disclosure and contact email', () =>
   expect(screen.getByRole('heading', { level: 2, name: 'Apple Health (HealthKit)' })).toBeInTheDocument()
   expect(screen.getAllByText(/read-only/).length).toBeGreaterThan(0) // HealthKit (and conversations) wording
   expect(screen.getAllByText(/support@recbuddy\.app/).length).toBeGreaterThanOrEqual(2)
-  expect(screen.getByText(/last updated october 25, 2026/i)).toBeInTheDocument()
+  expect(screen.getByText(/last updated november 27, 2026/i)).toBeInTheDocument()
+  expect(screen.getByText("Sign in with Apple or Google")).toBeInTheDocument()
   expect(screen.getByText(/reactions, and replies in your conversations/i)).toBeInTheDocument()
   expect(screen.getByText(/A conversation is visible only to its members/)).toBeInTheDocument()
   expect(screen.getByText(/Let my coach.s other athletes find me/)).toBeInTheDocument()

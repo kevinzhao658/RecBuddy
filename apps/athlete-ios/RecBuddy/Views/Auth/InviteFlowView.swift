@@ -123,6 +123,9 @@ struct InviteFlowView: View {
     @State private var name = ""
     @State private var email = ""
     @State private var password = ""
+    /// Signing up with Apple or Google instead of an email and password. The
+    /// provider sign-in runs at the last step, after the running details.
+    @State private var provider: SignInProvider?
     // Terms acceptance (App Store 1.2: users agree to terms with zero
     // tolerance for objectionable content before they can post anything).
     @State private var agreedToTerms = false
@@ -155,9 +158,8 @@ struct InviteFlowView: View {
 
     private var accountValid: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty &&
-        !email.trimmingCharacters(in: .whitespaces).isEmpty &&
-        password.count >= 6 &&
-        agreedToTerms
+        agreedToTerms &&
+        (provider != nil || (!email.trimmingCharacters(in: .whitespaces).isEmpty && password.count >= 6))
     }
     private var runningValid: Bool { experienceLevel != nil && primaryGoal != nil }
     private var codeValid: Bool { codeResolved }
@@ -263,6 +265,38 @@ struct InviteFlowView: View {
                     .accessibilityLabel("Full name")
             }
 
+            if let provider {
+                HStack {
+                    Text("Signing up with \(provider.label)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Spacer()
+                    Button("Use email instead") { self.provider = nil }
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(RB.accent)
+                }
+                .padding(14)
+                .rbCard()
+            } else {
+                ProviderButtons { choose($0) }
+                HStack(spacing: 10) {
+                    Rectangle().fill(RB.line).frame(height: 1)
+                    Text("or with email").font(.caption).foregroundStyle(RB.textFaint)
+                    Rectangle().fill(RB.line).frame(height: 1)
+                }
+                emailFields
+            }
+
+            termsAgreement
+
+            if let error {
+                Text(error).font(.footnote).foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var emailFields: some View {
+        VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 RBLabel("EMAIL")
                 TextField("", text: $email)
@@ -283,12 +317,19 @@ struct InviteFlowView: View {
                     .rbField()
                     .accessibilityLabel("Password, at least 6 characters")
             }
+        }
+    }
 
-            termsAgreement
-
-            if let error {
-                Text(error).font(.footnote).foregroundStyle(.red)
-            }
+    /// Pick Apple or Google for the account, then move on to the running step.
+    private func choose(_ p: SignInProvider) {
+        error = nil
+        if name.trimmingCharacters(in: .whitespaces).isEmpty {
+            error = "Enter your name first."
+        } else if !agreedToTerms {
+            error = "Agree to the Terms and Privacy Policy below first."
+        } else {
+            provider = p
+            advance()
         }
     }
 
@@ -644,14 +685,15 @@ struct InviteFlowView: View {
         busy = true; error = nil
         let trimmedCode = code.trimmingCharacters(in: .whitespaces).uppercased()
         do {
-            if requireCode {
-                session.pendingInviteCode = trimmedCode // redeemed on first sign-in (SessionStore)
-                // Athlete's goal-race edit WINS over the invite's default: queue
-                // it; SessionStore applies it right after the redeem seeds the plan.
-                let editedRace = goalRace.trimmingCharacters(in: .whitespaces)
-                if !editedRace.isEmpty, editedRace != inviteGoalRace {
-                    session.pendingGoalRace = editedRace
-                }
+            queueInvite(trimmedCode)
+            if let provider {
+                // The provider verified the email, so the invite redeems on this
+                // first sign-in and the session pipeline replaces this screen.
+                try await session.signIn(with: provider, profile: .init(
+                    name: name.trimmingCharacters(in: .whitespaces),
+                    experienceLevel: experienceLevel ?? "new",
+                    primaryGoal: primaryGoal ?? "fit"))
+                return
             }
             let confirmRedirect = (Bundle.main.object(forInfoDictionaryKey: "EmailConfirmRedirect") as? String)
                 .flatMap(URL.init(string:)) ?? URL(string: "https://recbuddy.app/confirmed")
@@ -680,11 +722,30 @@ struct InviteFlowView: View {
         } catch {
             session.pendingInviteCode = nil
             session.pendingGoalRace = nil
+            if let provider {
+                busy = false
+                if !ProviderAuth.isCancel(error) {
+                    self.error = "Couldn't sign up with \(provider.label). Please try again."
+                }
+                return
+            }
             self.error = error.localizedDescription.lowercased().contains("already registered")
                 ? "That email is already registered — try signing in instead."
                 : "Could not create the account. Check your details and try again."
         }
         busy = false
+    }
+
+    /// The invite code is redeemed on first sign-in (SessionStore). The
+    /// athlete's goal-race edit WINS over the invite's default: queue it;
+    /// SessionStore applies it right after the redeem seeds the plan.
+    private func queueInvite(_ trimmedCode: String) {
+        guard requireCode else { return }
+        session.pendingInviteCode = trimmedCode
+        let editedRace = goalRace.trimmingCharacters(in: .whitespaces)
+        if !editedRace.isEmpty, editedRace != inviteGoalRace {
+            session.pendingGoalRace = editedRace
+        }
     }
 
     private func resend() async {

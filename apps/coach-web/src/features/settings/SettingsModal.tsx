@@ -10,14 +10,26 @@ import { EyeIcon, EyeOffIcon } from '../../components/ui/FormIcons'
 import { useUnit } from '../../lib/useUnit'
 import type { CoachTitle } from '../../lib/types'
 import { BlockedList } from './BlockedList'
+import { SignInMethods } from './SignInMethods'
+import { PROVIDERS, PROVIDER_LABEL, RETURN_TO, hasProvider, signInWithProvider, useIdentities } from '../../lib/signInMethods'
 
 const TITLES: CoachTitle[] = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const field = 'w-full rounded-[10px] border border-line bg-surface2 px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
 const label = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
 const eyebrow = 'mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent'
 
-export function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `focus`: where a Google or Apple round trip left off. 'delete' means the
+ *  person just re-verified, so the delete step opens ready to confirm. */
+export function SettingsModal({ open, onClose, focus, notice }: {
+  open: boolean; onClose: () => void; focus?: 'sign-in' | 'delete'
+  /** A message to show on open, such as why connecting a provider failed. */
+  notice?: string | null
+}) {
   const me = useMe()
+  const identities = useIdentities()
+  // Unknown until identities load: keep the password UI (most accounts have one).
+  const noPassword = identities.data ? !hasProvider(identities.data, 'email') : false
+  const linkedProviders = PROVIDERS.filter((p) => hasProvider(identities.data, p))
   const qc = useQueryClient()
   const updateProfile = useUpdateProfile()
   const uploadAvatar = useUploadAvatar()
@@ -44,10 +56,10 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
     if (open && me.data) {
       setName(me.data.name); setTitle((me.data.title as CoachTitle) ?? 'Head Coach')
       setEmail(me.data.email); setEmailStage('idle'); setCode(''); setCooldown(0)
-      setOldPassword(''); setPassword(''); setShowPw(false); setMsg(null)
-      setConfirmDelete(false); setDeletePw('')
+      setOldPassword(''); setPassword(''); setShowPw(false); setMsg(notice ? { ok: false, text: notice } : null)
+      setConfirmDelete(focus === 'delete'); setDeletePw('')
     }
-  }, [open, me.data])
+  }, [open, me.data, focus, notice])
 
   // Resend cooldown tick.
   useEffect(() => {
@@ -195,8 +207,10 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           )}
         </section>
 
-        {/* Password */}
-        <section>
+        <SignInMethods onMessage={flash} />
+
+        {/* Password (accounts without one set it from Sign-in methods) */}
+        {!noPassword && <section>
           <p className={eyebrow}>Password</p>
           <div className="relative mb-2">
             <input aria-label="Current password" type={showPw ? 'text' : 'password'} value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} placeholder="Current password" className={`${field} pr-10`} />
@@ -207,7 +221,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             {eye}
           </div>
           <Button variant="ghost" onClick={changePassword} disabled={busy || !oldPassword || !password} className="mt-2">Change password</Button>
-        </section>
+        </section>}
 
         {/* Blocked people */}
         <section>
@@ -230,16 +244,34 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
                 {(roster.data?.length ?? 0) > 0 && (
                   <> Your <span className="font-semibold">{roster.data!.length} athlete{roster.data!.length === 1 ? '' : 's'}</span> will be unlinked (they keep their plans and workouts).</>
                 )}
-                <span className="block mt-1 text-xs text-text-faint">This cannot be undone. Enter your password to confirm.</span>
+                <span className="block mt-1 text-xs text-text-faint">
+                  This cannot be undone. {noPassword
+                    ? focus === 'delete'
+                      ? <>Deleting <span className="text-text">{me.data?.email}</span>.</>
+                      : 'Confirm it’s you by signing in again.'
+                    : 'Enter your password to confirm.'}
+                </span>
               </p>
-              <input aria-label="Confirm password" type="password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)}
-                placeholder="Current password" className={`${field} mt-2`} />
+              {noPassword && focus !== 'delete' ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {linkedProviders.map((p) => (
+                    <button key={p} type="button"
+                      onClick={() => signInWithProvider(p, RETURN_TO.delete).catch((e) => flash(false, e.message))}
+                      className="rounded-[10px] border border-line px-3 py-1.5 text-sm font-semibold text-text hover:border-text-mute">
+                      Confirm with {PROVIDER_LABEL[p]}
+                    </button>
+                  ))}
+                </div>
+              ) : !noPassword && (
+                <input aria-label="Confirm password" type="password" value={deletePw} onChange={(e) => setDeletePw(e.target.value)}
+                  placeholder="Current password" className={`${field} mt-2`} />
+              )}
               <div className="mt-2 flex items-center gap-3">
-                <button type="button" disabled={!deletePw || deleteAccount.isPending}
-                  onClick={() => deleteAccount.mutate(deletePw, { onError: (e: any) => flash(false, e.message) })}
+                {(!noPassword || focus === 'delete') && <button type="button" disabled={(!noPassword && !deletePw) || deleteAccount.isPending}
+                  onClick={() => deleteAccount.mutate(noPassword ? undefined : deletePw, { onError: (e: any) => flash(false, e.message) })}
                   className="rounded-[10px] bg-missed px-3 py-1.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50">
                   {deleteAccount.isPending ? 'Deleting…' : 'Permanently delete'}
-                </button>
+                </button>}
                 <button type="button" onClick={() => { setConfirmDelete(false); setDeletePw('') }} className="text-xs text-text-faint hover:text-text">Cancel</button>
               </div>
             </div>

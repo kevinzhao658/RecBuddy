@@ -4,7 +4,7 @@ const EMAIL = <a href="mailto:support@recbuddy.app" className="font-semibold tex
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="October 25, 2026">
+    <LegalPage title="Privacy Policy" updated="November 27, 2026">
       <p>
         RecBuddy (&ldquo;RecBuddy,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) provides a
         running-training app that connects athletes with their coaches. This Privacy Policy explains
@@ -25,6 +25,12 @@ export default function PrivacyPage() {
           <li>Name and initials</li>
           <li>Optional profile details you choose to add (title, avatar image)</li>
           <li>Account role (athlete or coach)</li>
+        </ul>
+        <p><strong>Sign in with Apple or Google</strong></p>
+        <ul>
+          <li>If you sign in with Apple or Google, that provider shares your name, email address, and an account identifier with us. We use them only to create and sign you in to your RecBuddy account. We don&rsquo;t receive your Apple or Google password.</li>
+          <li>With Apple&rsquo;s &ldquo;Hide My Email,&rdquo; we receive a private relay address that forwards to your inbox, not your real email address.</li>
+          <li>You can connect or disconnect Apple and Google from Settings. Any connected method signs you in to the same account.</li>
         </ul>
         <p><strong>Training profile</strong></p>
         <ul><li>Experience level and primary running goal</li></ul>
@@ -82,6 +88,7 @@ export default function PrivacyPage() {
           <li><strong>With your coach or athlete.</strong> RecBuddy is a two-sided coaching tool. When you connect with a coach (or an athlete connects with you), training data and messages relevant to that relationship are visible to the connected person. This is the core purpose of the app. A coach can ask to coach you, or to join a team as a co-coach, but nothing is shared until you accept. Reports are private: we never tell the reported user who reported them. A user you block can no longer message you directly or see your private conversations with them; in a group chat you both belong to, you stop seeing their messages, but they can still see what you post there unless you leave the group.</li>
           <li><strong>With people in your conversations.</strong> Everyone in a conversation sees each other&rsquo;s names, photos, messages, and reactions. A conversation is visible only to its members. Athletes who share a coach can find each other by name to start a chat, unless you turn that off in Settings. When a coach is removed from your team, they leave your group chats that include you, and your 1:1 with them becomes read-only.</li>
           <li><strong>Service providers.</strong> We use Supabase as our hosting and backend provider to store data and handle authentication and email delivery on our behalf, and Resend to deliver safety-report notifications to our support team (these include the reported content and the names and emails of the users involved). They process data only to provide these services to us.</li>
+          <li><strong>Sign-in providers.</strong> If you choose to sign in with Apple or Google, the provider confirms your identity to us. Their own privacy policies cover what they do with that sign-in.</li>
           <li><strong>Legal reasons.</strong> We may disclose information if required by law or to protect the rights, safety, or security of users or the public.</li>
           <li><strong>Business transfers.</strong> If ownership of RecBuddy changes, information may be transferred as part of that transaction, subject to this policy.</li>
         </ul>
@@ -95,7 +102,7 @@ export default function PrivacyPage() {
       <LegalSection title="Your choices and rights">
         <ul>
           <li><strong>Access and update.</strong> You can view and edit your profile in the app.</li>
-          <li><strong>Delete your account.</strong> RecBuddy includes in-app account deletion (Settings → Account → Delete account). Deleting your account permanently removes your personal data from our systems. This action cannot be undone.</li>
+          <li><strong>Delete your account.</strong> RecBuddy includes in-app account deletion (Settings → Account → Delete account). Deleting your account permanently removes your personal data from our systems. This action cannot be undone. If you signed in with Apple, we also revoke RecBuddy&rsquo;s access to your Apple sign-in.</li>
           <li><strong>Disconnect a coach.</strong> You can remove a coach connection in the app at any time.</li>
           <li><strong>Who can find you.</strong> Turn off &ldquo;Let my coach&rsquo;s other athletes find me&rdquo; in Settings to keep other athletes from starting chats with you. You can also leave any group chat.</li>
           <li><strong>Report and block.</strong> You can report any message or user and block any user from the app; unblock anytime in Settings (Settings → Coaches in the iPhone app, Settings → Blocked on the web).</li>

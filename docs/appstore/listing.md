@@ -134,6 +134,9 @@ not advertising.
 For every "Yes": purpose = **App Functionality**, linked to user = **Yes**,
 used for tracking = **No**.
 
+**Sign in with Apple / Google** adds no new data types: the providers share the
+name, email, and an account identifier already declared above.
+
 **Apple Health (HealthKit) — declare accurately:** RecBuddy reads workouts,
 running/cycling distance, and heart rate from Apple Health (read-only, `toShare:
 []`) to auto-log completed workouts. Apple prohibits using HealthKit data for
@@ -183,12 +186,15 @@ Sign in with the demo athlete in Sign-In Information. It has a two-coach team, a
 - Profile icon (top right): Settings with race goal, coaches, units, Apple Health, notifications, support, Terms, and Privacy Policy.
 Apple Health (optional): Settings > Connected services > Apple Health requests READ-ONLY access to workouts, distance, heart rate, and cycling power to log runs and rides against the plan. The app is fully usable if declined.
 Sign-up: on the sign-in screen tap "Create an account with a coach code" and enter APPREVIEW (email confirmation required), or "No code? Sign up solo".
-Account deletion: Settings > Account > "Delete account…", enter the password, confirm. You may test it on the demo account.
+Sign in with Apple and Google: on the sign-in screen and in sign-up. Either opens the same account as email and password when the email matches; Settings > Sign-in methods connects or disconnects them.
+
+Account deletion: Settings > Account > "Delete account…", enter the password, confirm. Accounts made with Apple or Google confirm by signing in again instead, and deleting an account that uses Sign in with Apple revokes its Apple tokens. You may test it on the demo account.
 
 4. EXTERNAL SERVICES
 - Supabase: database, authentication and auth emails, file storage (photos and videos), realtime messaging, serverless functions (account deletion, push, video cleanup).
 - Resend: delivers safety-report notifications to our support team.
 - Apple HealthKit (optional, read-only) and Apple Push Notification service.
+- Sign in with Apple and Google sign-in (optional).
 - Vercel: hosts the coach web app and legal pages.
 No AI services, payments, analytics, or advertising SDKs.
 

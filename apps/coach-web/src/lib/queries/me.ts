@@ -49,11 +49,13 @@ export function useUploadAvatar() {
 }
 
 /** Permanently delete the signed-in coach's account. The delete-account edge
- *  function re-verifies the password server-side, then removes the auth user —
- *  cascading away the profile and everything it owns. On success the caller is
- *  signed out (session is gone) and RequireCoach routes to /login. */
-export async function deleteAccount(password: string): Promise<void> {
-  const { data, error } = await supabase.functions.invoke('delete-account', { body: { password } })
+ *  function re-verifies the person server-side (the password, or for a Google
+ *  or Apple account without one, a sign-in in the last 10 minutes), then
+ *  removes the auth user — cascading away the profile and everything it owns.
+ *  On success the caller is signed out (session is gone) and RequireCoach
+ *  routes to /login. */
+export async function deleteAccount(password?: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('delete-account', { body: password ? { password } : {} })
   // invoke() surfaces non-2xx as FunctionsHttpError; pull the server's message.
   if (error) {
     const body = await (error as { context?: Response }).context?.json?.().catch(() => null)

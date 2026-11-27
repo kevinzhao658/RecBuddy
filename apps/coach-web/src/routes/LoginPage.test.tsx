@@ -99,3 +99,21 @@ test('still sends when the account check is unavailable', async () => {
   expect(await screen.findByText(/reset link sent/i)).toBeInTheDocument()
   expect(send).toHaveBeenCalledTimes(1)
 })
+
+test('Google and Apple buttons start the provider sign-in and come back to /login', async () => {
+  const oauth = vi.spyOn(supabase.auth, 'signInWithOAuth').mockResolvedValue({ data: {}, error: null } as never)
+  const user = userEvent.setup()
+  render(<MemoryRouter><LoginPage /></MemoryRouter>)
+  await user.click(screen.getByRole('button', { name: /continue with google/i }))
+  expect(oauth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: `${window.location.origin}/login` } })
+  expect(screen.getByRole('button', { name: /continue with apple/i })).toBeInTheDocument()
+})
+
+test('a signed-in account without coaching is offered coach signup', async () => {
+  const authMod = await import('../auth/AuthProvider')
+  vi.spyOn(authMod, 'useAuth').mockReturnValue({ session: { user: { email: 'runner@gmail.com' } }, loading: false } as any)
+  render(<MemoryRouter><LoginPage /></MemoryRouter>)
+  expect(screen.getByText(/not a coach account yet/i)).toBeInTheDocument()
+  expect(screen.getByText('runner@gmail.com')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /finish coach signup/i })).toBeInTheDocument()
+})

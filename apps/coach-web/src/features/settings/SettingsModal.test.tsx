@@ -80,3 +80,33 @@ test('rejects non-image files without uploading', () => {
   expect(upload.mutate).not.toHaveBeenCalled()
   expect(screen.getByText(/choose an image file/i)).toBeInTheDocument()
 })
+
+describe('accounts without a password (Google or Apple)', () => {
+  const googleOnly = [{ provider: 'google', identity_id: 'g1' }]
+
+  test('hide the password form and confirm deletion by signing in again', async () => {
+    const sim = await import('../../lib/signInMethods')
+    vi.spyOn(sim, 'useIdentities').mockReturnValue({ data: googleOnly } as any)
+    const oauth = vi.spyOn(sim, 'signInWithProvider').mockResolvedValue()
+    mockMe({ name: 'Mara Whitlock', title: 'Head Coach', email: 'mara@recbuddy.app', initials: 'MW' })
+    wrap(<SettingsModal open={true} onClose={() => {}} />)
+
+    expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /delete account/i }))
+    expect(screen.queryByLabelText('Confirm password')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /permanently delete/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /confirm with google/i }))
+    expect(oauth).toHaveBeenCalledWith('google', '/coach?settings=delete')
+  })
+
+  test('after re-verifying, deletion opens armed and sends no password', async () => {
+    const sim = await import('../../lib/signInMethods')
+    vi.spyOn(sim, 'useIdentities').mockReturnValue({ data: googleOnly } as any)
+    const { del } = mockMe({ name: 'Mara Whitlock', title: 'Head Coach', email: 'mara@recbuddy.app', initials: 'MW' })
+    wrap(<SettingsModal open={true} onClose={() => {}} focus="delete" />)
+
+    expect(screen.getByText('mara@recbuddy.app')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /permanently delete/i }))
+    expect(del.mutate).toHaveBeenCalledWith(undefined, expect.anything())
+  })
+})
