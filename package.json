@@ -8,6 +8,7 @@
   },
   "scripts": {
     "db:start": "supabase start",
+    "db:start:lean": "supabase start -x studio,postgres-meta,logflare,vector,imgproxy,mailpit",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "migrate:new": "supabase migration new",
