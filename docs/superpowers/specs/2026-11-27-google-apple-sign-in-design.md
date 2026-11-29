@@ -50,6 +50,9 @@ deferred to a later feature.
   the CLI won't start without a client ID. Hosted projects are configured in
   the Supabase dashboard.
 - `enable_manual_linking = true` so Settings can connect a provider.
+- Both apps read `/auth/v1/settings` and show a button (and its divider and
+  terms line) only for providers the backend has on. A button for a provider
+  that's off would land on Supabase's raw "provider is not enabled" page.
 
 ### New accounts
 - `handle_new_user` takes the name from `name`, then `full_name` (what Google

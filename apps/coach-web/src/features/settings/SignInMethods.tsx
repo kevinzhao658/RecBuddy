@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { useMe } from '../../lib/queries/me'
 import { AppleIcon, GoogleIcon, MailIcon } from '../../components/ui/FormIcons'
 import {
-  PROVIDERS, PROVIDER_LABEL, connectProvider, hasProvider, useDisconnectProvider, useIdentities, type Provider,
+  PROVIDERS, PROVIDER_LABEL, connectProvider, hasProvider, useDisconnectProvider, useEnabledProviders, useIdentities, type Provider,
 } from '../../lib/signInMethods'
 
 const eyebrow = 'mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent'
@@ -15,6 +15,7 @@ const action = 'text-xs font-semibold text-accent hover:brightness-110 disabled:
 export function SignInMethods({ onMessage }: { onMessage: (ok: boolean, text: string) => void }) {
   const me = useMe()
   const identities = useIdentities()
+  const enabled = useEnabledProviders()
   const disconnect = useDisconnectProvider()
   const [pending, setPending] = useState<string | null>(null)
   const ids = identities.data
@@ -57,6 +58,9 @@ export function SignInMethods({ onMessage }: { onMessage: (ok: boolean, text: st
         </li>
         {PROVIDERS.map((p) => {
           const linked = hasProvider(ids, p)
+          // A provider the backend has off can't be connected; a linked one
+          // stays listed so it can still be disconnected.
+          if (!linked && !enabled?.includes(p)) return null
           return (
             <li key={p} className="flex items-center gap-3 px-3 py-2.5">
               {ICON[p]}

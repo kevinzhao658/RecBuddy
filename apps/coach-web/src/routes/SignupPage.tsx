@@ -179,10 +179,7 @@ export default function SignupPage() {
               <p className="mt-1 text-[15px] text-text-mute">Free to start. Add athletes and build plans in minutes.</p>
 
               <div className="mt-8 flex flex-col gap-4">
-                <ProviderButtons returnPath="/signup" verb="Sign up with" onError={setErr} />
-                <div className="my-1 flex items-center gap-3 text-xs text-text-faint">
-                  <span className="h-px flex-1 bg-line" />or with email<span className="h-px flex-1 bg-line" />
-                </div>
+                <ProviderButtons returnPath="/signup" verb="Sign up with" dividerBelow="or with email" onError={setErr} />
                 <IconField label="Full name" icon={<UserIcon />} placeholder="Coach name" required
                   value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 <IconField label="Work email" type="email" icon={<MailIcon />} placeholder="you@email.com" required

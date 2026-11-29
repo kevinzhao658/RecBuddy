@@ -124,10 +124,7 @@ export default function LoginPage() {
                 {err && <p className="text-sm text-missed">{err}</p>}
                 <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Log in'}</Button>
 
-                <div className="my-1 flex items-center gap-3 text-xs text-text-faint">
-                  <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
-                </div>
-                <ProviderButtons returnPath="/login" onError={setErr} />
+                <ProviderButtons returnPath="/login" dividerAbove="or" onError={setErr} />
 
                 <div className="mt-1 flex items-center justify-between text-sm">
                   <button type="button" onClick={() => { setResetEmail(email); setForgot(true); setErr(null) }} className="text-text-mute hover:text-text">Forgot password?</button>

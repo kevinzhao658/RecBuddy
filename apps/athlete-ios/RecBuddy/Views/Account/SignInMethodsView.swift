@@ -8,6 +8,7 @@ struct SignInMethodsView: View {
     let profile: Profile
 
     @State private var identities: [UserIdentity]?
+    @State private var enabled: [SignInProvider] = []
     @State private var pending: String?
     @State private var message: (ok: Bool, text: String)?
 
@@ -18,8 +19,11 @@ struct SignInMethodsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     if let identities {
                         passwordRow(SignInMethods.hasPassword(identities))
-                        ForEach(SignInProvider.allCases) { p in
-                            providerRow(p, linked: SignInMethods.linked(identities).contains(p),
+                        // A provider the backend has off can't be connected; a linked
+                        // one stays listed so it can still be disconnected.
+                        let linked = SignInMethods.linked(identities)
+                        ForEach(SignInProvider.allCases.filter { linked.contains($0) || enabled.contains($0) }) { p in
+                            providerRow(p, linked: linked.contains(p),
                                         canDisconnect: SignInMethods.canDisconnect(identities))
                         }
                     } else {
@@ -108,6 +112,7 @@ struct SignInMethodsView: View {
     // MARK: – Actions
 
     private func load() async {
+        enabled = await ProviderAuth.enabledProviders()
         do { identities = try await ProviderAuth.identities() }
         catch { message = (false, "Couldn't load your sign-in methods. Check your connection.") }
     }

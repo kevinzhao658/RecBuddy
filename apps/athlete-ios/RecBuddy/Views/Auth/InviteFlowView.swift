@@ -278,12 +278,7 @@ struct InviteFlowView: View {
                 .padding(14)
                 .rbCard()
             } else {
-                ProviderButtons { choose($0) }
-                HStack(spacing: 10) {
-                    Rectangle().fill(RB.line).frame(height: 1)
-                    Text("or with email").font(.caption).foregroundStyle(RB.textFaint)
-                    Rectangle().fill(RB.line).frame(height: 1)
-                }
+                ProviderButtons(dividerBelow: "or with email") { choose($0) }
                 emailFields
             }
 

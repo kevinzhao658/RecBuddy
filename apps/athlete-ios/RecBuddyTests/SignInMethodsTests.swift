@@ -40,6 +40,12 @@ final class SignInMethodsTests: XCTestCase {
         XCTAssertEqual(SignInMethods.deletionVerification(try identities(["google"])), .provider(.google))
     }
 
+    func testShowsOnlyProvidersTheBackendHasOn() {
+        let settings = Data(#"{"external":{"apple":true,"google":false,"email":true,"github":true}}"#.utf8)
+        XCTAssertEqual(SignInMethods.enabled(fromSettings: settings), [.apple])
+        XCTAssertEqual(SignInMethods.enabled(fromSettings: Data("not json".utf8)), [])
+    }
+
     func testAppleNonceIsRandomAndHashed() {
         let a = SignInMethods.randomNonce(), b = SignInMethods.randomNonce()
         XCTAssertEqual(a.count, 32)

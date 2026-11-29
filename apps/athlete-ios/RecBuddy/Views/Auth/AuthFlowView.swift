@@ -121,16 +121,9 @@ struct AuthFlowView: View {
                             Text("Enter the email you signed up with and we'll send you a link to reset your password.")
                         }
 
-                        HStack(spacing: 10) {
-                            Rectangle().fill(RB.line).frame(height: 1)
-                            Text("or").font(.caption).foregroundStyle(RB.textFaint)
-                            Rectangle().fill(RB.line).frame(height: 1)
-                        }
-
-                        ProviderButtons(disabled: busy, pending: providerPending) { provider in
+                        ProviderButtons(disabled: busy, pending: providerPending, dividerAbove: "or", termsNote: true) { provider in
                             Task { await continueWith(provider) }
                         }
-                        ProviderTermsNote()
 
                         Divider().overlay(RB.line)
 

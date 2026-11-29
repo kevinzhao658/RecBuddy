@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SignupPage from './SignupPage'
+import { stubAuthSettings } from '../test/authSettings'
+
+afterEach(() => vi.restoreAllMocks())
 
 test('renders signup with coaching title chips', () => {
   render(<MemoryRouter><SignupPage /></MemoryRouter>)
@@ -15,10 +18,12 @@ test('legal sentence links to terms and privacy', () => {
   expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
 })
 
-test('offers Google and Apple signup', () => {
+test('offers Google and Apple signup', async () => {
+  stubAuthSettings()
   render(<MemoryRouter><SignupPage /></MemoryRouter>)
-  expect(screen.getByRole('button', { name: /sign up with google/i })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /sign up with google/i })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /sign up with apple/i })).toBeInTheDocument()
+  expect(screen.getByText('or with email')).toBeInTheDocument()
 })
 
 test('after Google or Apple, asks only for the coaching title', async () => {

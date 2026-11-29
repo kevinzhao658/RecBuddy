@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { UserIdentity } from '@supabase/supabase-js'
 import { supabase } from './supabase'
@@ -15,6 +16,23 @@ export const RETURN_TO = {
   settings: '/coach?settings=sign-in',
   /** Settings reopens on the delete step after re-verifying. */
   delete: '/coach?settings=delete',
+}
+
+/** The providers the backend has turned on. A button for one that's off would
+ *  land on Supabase's raw "provider is not enabled" page, so callers show only
+ *  these. Null while loading; empty when the backend can't be reached. */
+export function useEnabledProviders(): Provider[] | null {
+  const [enabled, setEnabled] = useState<Provider[] | null>(null)
+  useEffect(() => {
+    let live = true
+    fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`auth settings ${r.status}`))))
+      .then((s: { external?: Record<string, boolean> }) => PROVIDERS.filter((p) => s.external?.[p]))
+      .catch(() => [])
+      .then((list) => { if (live) setEnabled(list) })
+    return () => { live = false }
+  }, [])
+  return enabled
 }
 
 function absolute(path: string) {

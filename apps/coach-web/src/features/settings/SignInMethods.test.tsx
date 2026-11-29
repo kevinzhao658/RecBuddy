@@ -7,8 +7,9 @@ import { supabase } from '../../lib/supabase'
 
 afterEach(() => vi.restoreAllMocks())
 
-function setup(identities: { provider: string; identity_id: string }[]) {
+function setup(identities: { provider: string; identity_id: string }[], enabled: sim.Provider[] = ['google', 'apple']) {
   const disconnect = { mutate: vi.fn(), isPending: false }
+  vi.spyOn(sim, 'useEnabledProviders').mockReturnValue(enabled)
   vi.spyOn(sim, 'useIdentities').mockReturnValue({ data: identities } as any)
   vi.spyOn(sim, 'useDisconnectProvider').mockReturnValue(disconnect as any)
   vi.spyOn(meMod, 'useMe').mockReturnValue({ data: { email: 'mara@recbuddy.app' } } as any)
@@ -31,6 +32,13 @@ test('disconnects a provider when another way in remains', () => {
   const { disconnect } = setup([{ provider: 'email', identity_id: 'e' }, { provider: 'google', identity_id: 'g' }])
   fireEvent.click(screen.getByRole('button', { name: 'Disconnect Google' }))
   expect(disconnect.mutate).toHaveBeenCalledWith(expect.objectContaining({ provider: 'google' }), expect.anything())
+})
+
+test('a provider the backend has off is not offered, but a linked one can still be removed', () => {
+  setup([{ provider: 'email', identity_id: 'e' }, { provider: 'google', identity_id: 'g' }], [])
+  expect(screen.queryByRole('button', { name: 'Connect Apple' })).not.toBeInTheDocument()
+  expect(screen.queryByText('Apple')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Disconnect Google' })).toBeInTheDocument()
 })
 
 test('never offers to remove the only way in', () => {

@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import * as accountMod from '../lib/queries/account'
 import LoginPage from './LoginPage'
+import { stubAuthSettings } from '../test/authSettings'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -101,12 +102,28 @@ test('still sends when the account check is unavailable', async () => {
 })
 
 test('Google and Apple buttons start the provider sign-in and come back to /login', async () => {
+  stubAuthSettings()
   const oauth = vi.spyOn(supabase.auth, 'signInWithOAuth').mockResolvedValue({ data: {}, error: null } as never)
   const user = userEvent.setup()
   render(<MemoryRouter><LoginPage /></MemoryRouter>)
-  await user.click(screen.getByRole('button', { name: /continue with google/i }))
+  await user.click(await screen.findByRole('button', { name: /continue with google/i }))
   expect(oauth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: `${window.location.origin}/login` } })
   expect(screen.getByRole('button', { name: /continue with apple/i })).toBeInTheDocument()
+})
+
+test('hides a provider the backend has turned off', async () => {
+  stubAuthSettings({ google: false, apple: true })
+  render(<MemoryRouter><LoginPage /></MemoryRouter>)
+  expect(await screen.findByRole('button', { name: /continue with apple/i })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /continue with google/i })).not.toBeInTheDocument()
+})
+
+test('shows no provider buttons or divider when none are on', async () => {
+  const settings = stubAuthSettings({ google: false, apple: false })
+  render(<MemoryRouter><LoginPage /></MemoryRouter>)
+  await waitFor(() => expect(settings).toHaveBeenCalled())
+  expect(screen.queryByRole('button', { name: /continue with/i })).not.toBeInTheDocument()
+  expect(screen.queryByText(/^or$/)).not.toBeInTheDocument()
 })
 
 test('a signed-in account without coaching is offered coach signup', async () => {

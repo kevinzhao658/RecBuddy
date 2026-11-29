@@ -31,6 +31,13 @@ enum SignInMethods {
     /// Supabase refuses to remove the last way in.
     static func canDisconnect(_ identities: [UserIdentity]) -> Bool { identities.count > 1 }
 
+    /// Providers turned on in the auth server's `/auth/v1/settings` answer.
+    static func enabled(fromSettings data: Data) -> [SignInProvider] {
+        struct Settings: Decodable { let external: [String: Bool]? }
+        let external = (try? JSONDecoder().decode(Settings.self, from: data))?.external ?? [:]
+        return SignInProvider.allCases.filter { external[$0.rawValue] == true }
+    }
+
     enum Verification: Equatable { case password, provider(SignInProvider) }
 
     /// How deletion re-verifies the person. Apple comes first when linked: its
@@ -69,6 +76,23 @@ struct AppleCredential {
 @MainActor
 enum ProviderAuth {
     static let callback = URL(string: "recbuddy://login-callback")!
+
+    private static var enabledCache: [SignInProvider]?
+
+    /// The providers the backend has turned on. A button for one that's off
+    /// opens Supabase's raw "provider is not enabled" page, so the app shows
+    /// only these. Empty when the backend can't be reached (asked again next time).
+    static func enabledProviders() async -> [SignInProvider] {
+        if let enabledCache { return enabledCache }
+        var request = URLRequest(url: Supa.url.appending(path: "auth/v1/settings"))
+        request.setValue(Supa.anonKey, forHTTPHeaderField: "apikey")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200
+        else { return [] }
+        let enabled = SignInMethods.enabled(fromSettings: data)
+        enabledCache = enabled
+        return enabled
+    }
 
     /// Sign in (or create a solo athlete account) with Apple.
     static func signIn(apple cred: AppleCredential) async throws {
