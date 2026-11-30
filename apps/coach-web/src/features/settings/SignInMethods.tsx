@@ -81,7 +81,7 @@ export function SignInMethods({ onMessage }: { onMessage: (ok: boolean, text: st
           )
         })}
       </ul>
-      <p className="mt-1 text-xs text-text-faint">Any of these signs you in to this same account.</p>
+      <p className="mt-1 text-xs text-text-faint">You can use any of these to sign in to this account.</p>
     </section>
   )
 }

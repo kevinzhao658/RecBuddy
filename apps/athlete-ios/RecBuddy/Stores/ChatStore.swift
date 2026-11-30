@@ -212,6 +212,17 @@ final class ChatStore {
             .sorted { ($0.userId == headCoach ? 0 : 1, $0.name) < ($1.userId == headCoach ? 0 : 1, $1.name) }
     }
 
+    /// Reload what realtime missed while the app was in the background. iOS
+    /// suspends the socket, and changes made meanwhile aren't replayed when it
+    /// reconnects, so a message behind a push tap would otherwise not show.
+    func catchUp(markingRead: Bool) async {
+        guard let id = thread?.id else { return }
+        try? await load(threadId: id)
+        try? await loadReactions(threadId: id)
+        await refreshThread()
+        if markingRead { await markRead() }
+    }
+
     /// Mark this thread read for me (chat: last_read_at; team: per-message flag).
     func markRead() async {
         guard let thread else { return }

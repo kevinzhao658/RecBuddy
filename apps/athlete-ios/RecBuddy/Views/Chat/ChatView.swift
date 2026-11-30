@@ -11,6 +11,7 @@ struct ChatView: View {
     var conversation: Conversation? = nil
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var infoOpen = false
     /// A new group started from Chat Details; opened once its sheet is gone.
     @State private var openAfterInfo: String?
@@ -384,6 +385,12 @@ struct ChatView: View {
         // Re-opens when a coach is added/removed (hasCoach flips) so the
         // no-coach empty state and a fresh thread appear without a relaunch.
         .task(id: session.hasCoach) { await reopen() }
+        // Back from the background (including a push tap): pick up what
+        // realtime missed. Only mark read when the chat tab is on screen.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await store.catchUp(markingRead: AppRouter.shared.chatVisible) }
+        }
         .onChange(of: store.thread?.id, initial: true) { _, id in AppRouter.shared.viewingThreadId = id }
         .onDisappear {
             if AppRouter.shared.viewingThreadId == store.thread?.id { AppRouter.shared.viewingThreadId = nil }

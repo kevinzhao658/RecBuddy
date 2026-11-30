@@ -328,8 +328,9 @@ max_frequency = "5s"
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
 # Apple: the iOS app signs in natively with an ID token whose audience is the
 # bundle ID, which needs no secret. Coach web's Apple sign-in also needs the
-# Services ID and a secret, so it only works on hosted projects (set in the
-# Supabase dashboard as "app.recbuddy.athlete,<services id>").
+# Services ID and a secret, so it only works on hosted projects. Hosted client
+# IDs are "app.recbuddy.web,app.recbuddy.athlete": the web OAuth flow uses the
+# first one, and ID tokens may carry either.
 [auth.external.apple]
 enabled = true
 client_id = "app.recbuddy.athlete"

@@ -17,7 +17,7 @@ struct NotificationsSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Message notifications").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    Text("Get a push when your coach messages you — reply right from the notification.")
+                    Text("Get notified when your coach messages you, and reply right from the notification.")
                         .font(.caption).foregroundStyle(RB.textMute)
                 }
                 Spacer()
@@ -30,7 +30,7 @@ struct NotificationsSection: View {
                 .disabled(busy)
                 .accessibilityLabel("Message notifications")
             }
-            Text("If notifications were denied, enable them in iOS Settings > Notifications > RecBuddy.")
+            Text("If you turned notifications off, you can turn them back on in Settings > Notifications > RecBuddy.")
                 .font(.caption2).foregroundStyle(RB.textFaint)
         }
         .padding(14)
