@@ -77,6 +77,9 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.background-delivery: true
         com.apple.security.application-groups: [group.app.recbuddy.athlete]
+        # Sign in with Apple. The App ID needs the capability turned on in the
+        # Apple Developer portal (automatic signing does it on the next build).
+        com.apple.developer.applesignin: [Default]
         # Leave this as development. Xcode swaps in the distribution profile's
         # value (production) when it exports an App Store or TestFlight build,
         # and PushRegistrar reads the env from the embedded profile at runtime.

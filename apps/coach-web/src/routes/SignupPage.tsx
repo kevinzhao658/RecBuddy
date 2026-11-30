@@ -7,6 +7,9 @@ import { IconField } from '../components/ui/IconField'
 import { Turnstile } from '../components/ui/Turnstile'
 import { UserIcon, MailIcon, LockIcon, EyeIcon, EyeOffIcon } from '../components/ui/FormIcons'
 import { Footer } from '../components/ui/Footer'
+import { ProviderButtons } from '../components/ui/ProviderButtons'
+import { useAuth } from '../auth/AuthProvider'
+import { parseAuthError } from '../lib/authRedirect'
 import type { CoachTitle } from '../lib/types'
 
 const TITLES: CoachTitle[] = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
@@ -16,11 +19,61 @@ export default function SignupPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [title, setTitle] = useState<CoachTitle>('Head Coach')
   const [show, setShow] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
+  // A Google or Apple sign-in that failed comes back with the reason in the hash.
+  const [err, setErr] = useState<string | null>(() => {
+    const failed = parseAuthError(window.location.hash)
+    return failed ? failed.description || 'Sign-up failed. Please try again.' : null
+  })
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
   const [promoted, setPromoted] = useState(false)
   const [captcha, setCaptcha] = useState('')
+  const { session } = useAuth()
+
+
+  // Signed in through Google or Apple: the account exists, so only the title
+  // and the human check are left. On success the auth state refreshes and
+  // RedirectIfCoach moves on to /coach.
+  async function finishSso(e: React.FormEvent) {
+    e.preventDefault(); setErr(null); setBusy(true)
+    try {
+      const res = await fetch(FN, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${session!.access_token}`,
+        },
+        body: JSON.stringify({ sso: true, title, captchaToken: captcha }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) { setErr(body.error ?? `Sign-up failed (${res.status})`); return }
+      await supabase.auth.refreshSession()
+    } catch {
+      setErr('Could not reach the sign-up service. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const titlePicker = (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-mute">Coaching title</span>
+      <div className="flex flex-wrap gap-2">
+        {TITLES.map((t) => (
+          <button type="button" key={t} onClick={() => setTitle(t)}
+            className={`rounded-[12px] border px-3.5 py-2 text-sm font-medium transition ${title === t ? 'border-accent bg-surface2 text-accent' : 'border-line bg-surface2 text-text-mute hover:text-text'}`}>{t}</button>
+        ))}
+      </div>
+    </div>
+  )
+  const agreement = (
+    <p className="text-center text-xs leading-relaxed text-text-faint">
+      By creating an account you agree to RecBuddy’s{' '}
+      <Link to="/terms" className="underline hover:text-text-mute">Terms & Conditions</Link> and{' '}
+      <Link to="/privacy" className="underline hover:text-text-mute">Privacy Policy</Link>.
+    </p>
+  )
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setBusy(true)
@@ -82,7 +135,23 @@ export default function SignupPage() {
 
         {/* Form panel */}
         <div className="flex items-center justify-center p-8 md:p-12">
-          {promoted ? (
+          {session ? (
+            <form onSubmit={finishSso} className="w-full max-w-[400px]">
+              <h2 className="text-[30px] font-bold tracking-tight">Finish your coach account</h2>
+              <p className="mt-1 text-[15px] text-text-mute">
+                Signed in as <span className="font-semibold text-text">{session.user.email}</span>. Pick your title to start coaching.
+              </p>
+              <div className="mt-8 flex flex-col gap-4">
+                {titlePicker}
+                <Turnstile onToken={setCaptcha} />
+                {err && <p className="text-sm text-missed">{err}</p>}
+                <Button type="submit" disabled={busy || !captcha} className="w-full">{busy ? 'Setting up…' : 'Start coaching'}</Button>
+                {agreement}
+                <button type="button" onClick={() => supabase.auth.signOut()}
+                  className="text-center text-sm text-text-mute hover:text-text">Not you? Sign out</button>
+              </div>
+            </form>
+          ) : promoted ? (
             <div className="w-full max-w-[400px]">
               <h2 className="text-[30px] font-bold tracking-tight">Coaching added</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-text-mute">
@@ -110,6 +179,7 @@ export default function SignupPage() {
               <p className="mt-1 text-[15px] text-text-mute">Free to start. Add athletes and build plans in minutes.</p>
 
               <div className="mt-8 flex flex-col gap-4">
+                <ProviderButtons returnPath="/signup" verb="Sign up with" dividerBelow="or with email" onError={setErr} />
                 <IconField label="Full name" icon={<UserIcon />} placeholder="Coach name" required
                   value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 <IconField label="Work email" type="email" icon={<MailIcon />} placeholder="you@email.com" required
@@ -118,25 +188,13 @@ export default function SignupPage() {
                   value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
                   trailing={<button type="button" aria-label="Toggle visibility" onClick={() => setShow((s) => !s)} className="text-text-faint hover:text-text-mute">{show ? <EyeOffIcon /> : <EyeIcon />}</button>} />
 
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-mute">Coaching title</span>
-                  <div className="flex flex-wrap gap-2">
-                    {TITLES.map((t) => (
-                      <button type="button" key={t} onClick={() => setTitle(t)}
-                        className={`rounded-[12px] border px-3.5 py-2 text-sm font-medium transition ${title === t ? 'border-accent bg-surface2 text-accent' : 'border-line bg-surface2 text-text-mute hover:text-text'}`}>{t}</button>
-                    ))}
-                  </div>
-                </div>
+                {titlePicker}
 
                 <Turnstile onToken={setCaptcha} />
 
                 {err && <p className="text-sm text-missed">{err}</p>}
                 <Button type="submit" disabled={busy || !captcha} className="w-full">{busy ? 'Creating…' : 'Create account'}</Button>
-                <p className="text-center text-xs leading-relaxed text-text-faint">
-                  By creating an account you agree to RecBuddy’s{' '}
-                  <Link to="/terms" className="underline hover:text-text-mute">Terms & Conditions</Link> and{' '}
-                  <Link to="/privacy" className="underline hover:text-text-mute">Privacy Policy</Link>.
-                </p>
+                {agreement}
                 <p className="mt-1 text-center text-sm text-text-mute">
                   Already coaching here? <Link to="/login" className="font-semibold text-accent hover:brightness-110">Sign in</Link>
                 </p>

@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { admin, signIn } from './helpers'
 
-const FN_URL = `${process.env.SUPABASE_URL}/functions/v1/coach-signup`
+// FUNCTIONS_URL points the tests at another local functions runtime.
+const FN_URL = `${process.env.FUNCTIONS_URL ?? `${process.env.SUPABASE_URL}/functions/v1`}/coach-signup`
 
 // Cloudflare's dummy token; the function's default test secret accepts it.
 const CAPTCHA = 'XXXX.DUMMY.TOKEN.XXXX'
@@ -40,5 +41,53 @@ describe('coach-signup edge function', () => {
     await callSignup({ name: 'A', email, password: 'test-password-123', title: 'Head Coach' })
     const { status } = await callSignup({ name: 'B', email, password: 'test-password-123', title: 'Head Coach' })
     expect(status).toBeGreaterThanOrEqual(400)
+  })
+})
+
+describe('coach-signup with Google or Apple (sso mode)', () => {
+  async function callSso(accessToken: string | null, body: Record<string, unknown>) {
+    const res = await fetch(FN_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: process.env.SUPABASE_ANON_KEY!,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify({ captchaToken: CAPTCHA, sso: true, ...body }),
+    })
+    return { status: res.status, json: await res.json().catch(() => ({})) }
+  }
+
+  async function newSession(meta: Record<string, unknown> = {}) {
+    const email = `sso-${randomUUID()}@test.recbuddy.app`
+    const { data } = await admin().auth.admin.createUser({ email, password: 'test-password-123', email_confirm: true, user_metadata: { full_name: 'Sso Coach', ...meta } })
+    const client = await signIn(email, 'test-password-123')
+    const { data: s } = await client.auth.getSession()
+    return { id: data.user!.id, token: s.session!.access_token }
+  }
+
+  it('makes a brand-new account coach-only', async () => {
+    const { id, token } = await newSession()
+    const { status, json } = await callSso(token, { title: 'Strength Coach' })
+    expect(status).toBe(200)
+    expect(json.promoted).toBe(false)
+    const { data } = await admin().from('profiles').select('role,title,is_coach,is_athlete,name').eq('id', id).single()
+    expect(data).toMatchObject({ role: 'coach', title: 'Strength Coach', is_coach: true, is_athlete: false, name: 'Sso Coach' })
+  })
+
+  it('keeps the athlete role on an account with athlete activity', async () => {
+    const { id, token } = await newSession({ experience_level: 'returning' })
+    const { status, json } = await callSso(token, { title: 'Head Coach' })
+    expect(status).toBe(200)
+    expect(json.promoted).toBe(true)
+    const { data } = await admin().from('profiles').select('is_coach,is_athlete').eq('id', id).single()
+    expect(data).toMatchObject({ is_coach: true, is_athlete: true })
+  })
+
+  it('requires a signed-in caller, a valid title, and the captcha', async () => {
+    const { token } = await newSession()
+    expect((await callSso(null, { title: 'Head Coach' })).status).toBe(401)
+    expect((await callSso(token, { title: 'Wizard' })).status).toBe(400)
+    expect((await callSso(token, { title: 'Head Coach', captchaToken: '' })).status).toBe(400)
   })
 })

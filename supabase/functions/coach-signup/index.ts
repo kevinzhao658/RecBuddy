@@ -26,7 +26,8 @@ async function captchaOk(token: string): Promise<boolean> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const { name, email, password, title, captchaToken } = await req.json()
+    const { name, email, password, title, captchaToken, sso } = await req.json()
+    if (sso) return await ssoSignup(req, title, captchaToken)
     if (!name || !email || !password || !TITLES.includes(title)) {
       return json({ error: 'name, email, password, and a valid title are required' }, 400)
     }
@@ -83,6 +84,48 @@ Deno.serve(async (req) => {
     return json({ error: GENERIC }, 400)
   }
 })
+
+// Google or Apple signup: the person already signed in through the provider on
+// the signup page (which created their account, as an athlete, through the
+// profile trigger). Make it a coach account. A brand-new account with no
+// athlete activity becomes coach-only, like an email signup; an older account
+// keeps its athlete role and gains coaching (dual-role), like the password path.
+const FRESH_MS = 30 * 60 * 1000
+
+async function ssoSignup(req: Request, title: string, captchaToken: string) {
+  if (!TITLES.includes(title)) return json({ error: 'a valid title is required' }, 400)
+  if (!(await captchaOk(captchaToken))) {
+    return json({ error: 'Captcha verification failed — please try again.' }, 400)
+  }
+  const caller = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_ANON_KEY')!,
+    { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { autoRefreshToken: false, persistSession: false } },
+  )
+  const { data: u, error: uErr } = await caller.auth.getUser()
+  if (uErr || !u.user) return json({ error: 'Sign in with Google or Apple first.' }, 401)
+  const id = u.user.id
+
+  const admin = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  )
+  const [{ data: profile }, { count: plans }, { count: links }] = await Promise.all([
+    admin.from('profiles').select('is_coach, experience_level, primary_goal').eq('id', id).single(),
+    admin.from('plans').select('athlete_id', { count: 'exact', head: true }).eq('athlete_id', id),
+    admin.from('coach_athlete').select('athlete_id', { count: 'exact', head: true }).eq('athlete_id', id),
+  ])
+  if (!profile) return json({ error: GENERIC }, 500)
+  const fresh = Date.now() - new Date(u.user.created_at).getTime() < FRESH_MS
+    && !plans && !links && !profile.experience_level && !profile.primary_goal
+  const update = fresh
+    ? { role: 'coach', title, is_coach: true, is_athlete: false }
+    : { title, is_coach: true }
+  const { error } = await admin.from('profiles').update(update).eq('id', id)
+  if (error) { console.error('coach-signup sso', error); return json({ error: GENERIC }, 500) }
+  return json({ id, promoted: !fresh }, 200)
+}
 
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
