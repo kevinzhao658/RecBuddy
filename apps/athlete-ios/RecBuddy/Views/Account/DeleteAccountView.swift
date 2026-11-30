@@ -31,15 +31,14 @@ struct DeleteAccountView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Color.red)
-                            Text("This action is permanent")
+                            Text("This is permanent")
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(.white)
                         }
                         VStack(alignment: .leading, spacing: 6) {
-                            bulletPoint("Your profile and all training data will be permanently deleted.")
-                            bulletPoint("You will be unlinked from all coaches.")
-                            bulletPoint("All training logs and chat history will be removed.")
-                            bulletPoint("This cannot be undone.")
+                            bulletPoint("We'll delete your profile, training logs, and chat history.")
+                            bulletPoint("You'll be removed from your coaches' teams.")
+                            bulletPoint("You can't undo this.")
                         }
                     }
                     .padding(16)
@@ -62,7 +61,7 @@ struct DeleteAccountView: View {
                                 .accessibilityLabel("Current password")
                         }
                     case .provider(let p):
-                        Text("To confirm it's you, you'll sign in with \(p.label) once more before the account is deleted.")
+                        Text("To confirm it's you, sign in with \(p.label) once more before we delete your account.")
                             .font(.footnote)
                             .foregroundStyle(RB.textMute)
                     case nil:
@@ -96,7 +95,7 @@ struct DeleteAccountView: View {
                             Task { await deleteAccount() }
                         }
                     } message: {
-                        Text("This is permanent and cannot be undone.")
+                        Text("You can't undo this.")
                     }
                 }
                 .padding(.horizontal, 20)
@@ -149,14 +148,14 @@ struct DeleteAccountView: View {
                 }
             } catch {
                 if !ProviderAuth.isCancel(error) {
-                    self.error = "Couldn't confirm with \(p.label). Nothing was deleted."
+                    self.error = "We couldn't confirm it's you with \(p.label), so nothing was deleted."
                 }
                 return
             }
             // A different Google account signs in as a different person; never
             // delete that one by mistake.
             guard Supa.shared.auth.currentUser?.id == me else {
-                self.error = "That \(p.label) account belongs to a different RecBuddy account. Nothing was deleted."
+                self.error = "That \(p.label) account belongs to a different RecBuddy account, so nothing was deleted."
                 return
             }
         case nil:
@@ -170,9 +169,9 @@ struct DeleteAccountView: View {
             await session.signOut()
         } catch let FunctionsError.httpError(_, data) {
             let serverMsg = (try? JSONDecoder().decode([String: AnyJSON].self, from: data))?["error"]?.stringValue
-            error = serverMsg ?? "Incorrect password — please try again."
+            error = serverMsg ?? "That password isn't right. Please try again."
         } catch {
-            self.error = "Could not delete account — check your connection and try again."
+            self.error = "We couldn't delete your account. Please check your connection and try again."
         }
     }
 }

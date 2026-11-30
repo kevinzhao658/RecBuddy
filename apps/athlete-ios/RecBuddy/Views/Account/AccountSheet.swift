@@ -327,11 +327,11 @@ struct AccountSheet: View {
         defer { uploadBusy = false }
         do {
             guard let data = try await item.loadTransferable(type: Data.self) else {
-                uploadError = "Could not read the photo."
+                uploadError = "We couldn't read that photo."
                 return
             }
             guard data.count < 5 * 1_024 * 1_024 else {
-                uploadError = "Photo must be under 5 MB."
+                uploadError = "Please choose a photo under 5 MB."
                 return
             }
             try await Supa.shared.storage
@@ -357,7 +357,7 @@ struct AccountSheet: View {
             currentAvatarUrl = url
             await session.refreshProfile()
         } catch {
-            uploadError = "Photo upload failed — try again."
+            uploadError = "The photo didn't upload. Please try again."
         }
     }
 }
@@ -382,7 +382,7 @@ private struct ChatVideoStorageRow: View {
                 Text("Chat videos on this iPhone: \(Self.size(bytes))")
                     .font(.subheadline)
                     .foregroundStyle(.white)
-                Text("Clips older than 7 days can't be downloaded again.")
+                Text("Videos older than seven days can't be downloaded again.")
                     .font(.caption)
                     .foregroundStyle(RB.textFaint)
             }
@@ -400,7 +400,7 @@ private struct ChatVideoStorageRow: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Videos older than 7 days are gone from the server too, so you won't be able to watch them again.")
+            Text("Videos older than seven days are also gone from our servers, so you won't be able to watch them again.")
         }
     }
 }
