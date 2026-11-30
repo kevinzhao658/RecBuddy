@@ -109,7 +109,9 @@ name, user ID are already declared).
    create a Sign in with Apple key (.p8); register `recbuddy.app` sending domains
    in "Sign in with Apple for Email Communication" so relay addresses receive mail.
 2. Google Cloud: OAuth consent screen and a Web client with the Supabase callback.
-3. Supabase dashboard (dev and prod): enable Apple (client IDs: bundle ID and
-   Services ID; secret JWT from the key) and Google; add `recbuddy://login-callback`
-   and the web origins to redirect URLs; turn on manual linking.
+3. Supabase dashboard (dev and prod): enable Apple with client IDs
+   `app.recbuddy.web,app.recbuddy.athlete` (Services ID first: the web OAuth flow
+   uses the first ID) and the secret JWT from the key, which expires after at most
+   6 months; enable Google; add `recbuddy://login-callback` and the web origins to
+   redirect URLs; turn on manual linking.
 4. Edge function secrets for Apple revocation.
