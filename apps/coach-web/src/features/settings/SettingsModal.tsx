@@ -82,7 +82,7 @@ export function SettingsModal({ open, onClose, focus, notice }: {
     e.target.value = '' // let the same file be re-picked after an error
     if (!file) return
     if (!file.type.startsWith('image/')) return flash(false, 'Please choose an image file.')
-    if (file.size > 5 * 1024 * 1024) return flash(false, 'Image must be under 5 MB.')
+    if (file.size > 5 * 1024 * 1024) return flash(false, 'Please choose an image under 5 MB.')
     uploadAvatar.mutate(file, {
       onSuccess: () => flash(true, 'Photo updated.'),
       onError: (err: any) => flash(false, err.message),
@@ -107,16 +107,16 @@ export function SettingsModal({ open, onClose, focus, notice }: {
     const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email_change' })
     if (!error && me.data) await supabase.from('profiles').update({ email: email.trim() }).eq('id', me.data.id)
     setBusy(false)
-    if (error) return flash(false, error.message || 'Invalid or expired code.')
+    if (error) return flash(false, error.message || 'That code is wrong or has expired.')
     setEmailStage('idle'); setCode(''); qc.invalidateQueries({ queryKey: ['me'] }); flash(true, 'Email updated.')
   }
 
   const changePassword = async () => {
     if (!oldPassword) return flash(false, 'Enter your current password.')
-    if (password.length < 6) return flash(false, 'New password must be at least 6 characters.')
+    if (password.length < 6) return flash(false, 'Your new password needs at least six characters.')
     setBusy(true)
     const { error: vErr } = await supabase.auth.signInWithPassword({ email: me.data?.email ?? '', password: oldPassword })
-    if (vErr) { setBusy(false); return flash(false, 'Current password is incorrect.') }
+    if (vErr) { setBusy(false); return flash(false, 'Your current password isn’t right.') }
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
     if (error) flash(false, error.message)
@@ -177,7 +177,7 @@ export function SettingsModal({ open, onClose, focus, notice }: {
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-text-faint">Applies across the plan, editor, and stats.</p>
+          <p className="mt-1 text-xs text-text-faint">This applies to your plans, the editor, and stats.</p>
         </section>
 
         {/* Email */}
@@ -187,14 +187,14 @@ export function SettingsModal({ open, onClose, focus, notice }: {
             <>
               <input aria-label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
               <Button variant="ghost" onClick={sendEmailCode} disabled={busy || !email.trim() || email.trim() === me.data?.email} className="mt-2">Send code</Button>
-              <p className="mt-1 text-xs text-text-faint">We’ll email a 6-digit code to the new address.</p>
+              <p className="mt-1 text-xs text-text-faint">We’ll email a six-digit code to the new address.</p>
             </>
           ) : (
             <>
               <p className="mb-2 text-xs text-text-faint">Enter the code sent to <span className="text-text">{email.trim()}</span>.</p>
               <input aria-label="Email code" inputMode="numeric" value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="6-digit code" className={`${field} font-num tracking-[0.3em]`} />
+                placeholder="Six-digit code" className={`${field} font-num tracking-[0.3em]`} />
               <div className="mt-2 flex items-center gap-3">
                 <Button variant="ghost" onClick={verifyEmailCode} disabled={busy || code.length < 6}>Verify & update</Button>
                 <button type="button" onClick={sendEmailCode} disabled={cooldown > 0 || busy}
@@ -217,7 +217,7 @@ export function SettingsModal({ open, onClose, focus, notice }: {
             {eye}
           </div>
           <div className="relative">
-            <input aria-label="New password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (min 6 chars)" className={`${field} pr-10`} />
+            <input aria-label="New password" type={showPw ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (six characters or more)" className={`${field} pr-10`} />
             {eye}
           </div>
           <Button variant="ghost" onClick={changePassword} disabled={busy || !oldPassword || !password} className="mt-2">Change password</Button>
@@ -240,12 +240,12 @@ export function SettingsModal({ open, onClose, focus, notice }: {
           ) : (
             <div className="rounded-[12px] border border-missed/40 p-3">
               <p className="text-sm text-text">
-                This permanently deletes your account — your profile, workout library, invites, and chats.
+                We’ll permanently delete your account, including your profile, workout library, invites, and chats.
                 {(roster.data?.length ?? 0) > 0 && (
-                  <> Your <span className="font-semibold">{roster.data!.length} athlete{roster.data!.length === 1 ? '' : 's'}</span> will be unlinked (they keep their plans and workouts).</>
+                  <> We’ll unlink your <span className="font-semibold">{roster.data!.length} athlete{roster.data!.length === 1 ? '' : 's'}</span>, and they’ll keep their plans and workouts.</>
                 )}
                 <span className="block mt-1 text-xs text-text-faint">
-                  This cannot be undone. {noPassword
+                  You can’t undo this. {noPassword
                     ? focus === 'delete'
                       ? <>Deleting <span className="text-text">{me.data?.email}</span>.</>
                       : 'Confirm it’s you by signing in again.'

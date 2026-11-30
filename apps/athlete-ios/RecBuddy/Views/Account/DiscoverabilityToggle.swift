@@ -13,7 +13,7 @@ struct DiscoverabilityToggle: View {
             Toggle(isOn: Binding(get: { on }, set: { v in on = v; Task { await save(v) } })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Let my coach's other athletes find me").foregroundStyle(.white)
-                    Text("When off, other athletes can't start a chat with you. Your coaches still can.")
+                    Text("When this is off, other athletes can't start a chat with you, but your coaches still can.")
                         .font(.caption).foregroundStyle(RB.textFaint)
                 }
             }
@@ -43,7 +43,7 @@ struct DiscoverabilityToggle: View {
             on = row.discoverable_to_athletes
             loaded = true
         } catch {
-            self.error = "Couldn't load this setting."
+            self.error = "We couldn't load this setting."
         }
     }
 
@@ -54,7 +54,7 @@ struct DiscoverabilityToggle: View {
                 .eq("id", value: userId).execute()
         } catch {
             on = !value
-            self.error = "Couldn't save. Try again."
+            self.error = "We couldn't save that. Please try again."
         }
     }
 }
