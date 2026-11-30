@@ -35,7 +35,9 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned to the CLI in package-lock.json, which the backend tests use.
+          # "latest" broke this deploy when CLI 3.x started rejecting config.toml.
+          version: 2.105.0
 
       - name: Link to prod project
         run: supabase link --project-ref "$PROJECT_REF"
