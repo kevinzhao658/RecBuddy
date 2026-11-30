@@ -690,8 +690,6 @@ struct InviteFlowView: View {
                     primaryGoal: primaryGoal ?? "fit"))
                 return
             }
-            let confirmRedirect = (Bundle.main.object(forInfoDictionaryKey: "EmailConfirmRedirect") as? String)
-                .flatMap(URL.init(string:)) ?? URL(string: "https://recbuddy.app/confirmed")
             let res = try await Supa.shared.auth.signUp(
                 email: email.trimmingCharacters(in: .whitespaces),
                 password: password,
@@ -701,7 +699,7 @@ struct InviteFlowView: View {
                     "primary_goal": .string(primaryGoal ?? "fit"),
                     "terms_accepted_at": .string(ISO8601DateFormatter().string(from: Date()))
                 ],
-                redirectTo: confirmRedirect)
+                redirectTo: Self.confirmRedirect)
             // Existing account (e.g. a coach going dual-role): GoTrue returns
             // 200 with EMPTY identities and sends no email — waiting on a
             // confirmation that will never come stranded users. Say so and
@@ -743,10 +741,19 @@ struct InviteFlowView: View {
         }
     }
 
+    /// Where confirmation links land. A resend must pass it too: without it the
+    /// link falls back to the Site URL, which is the coach web app.
+    private static let confirmRedirect = (Bundle.main.object(forInfoDictionaryKey: "EmailConfirmRedirect") as? String)
+        .flatMap(URL.init(string:)) ?? URL(string: "https://recbuddy.app/confirmed")
+
     private func resend() async {
         busy = true; error = nil
-        do { try await Supa.shared.auth.resend(email: email, type: .signup) }
-        catch { self.error = "Could not resend — try again in a minute." }
+        do {
+            try await Supa.shared.auth.resend(
+                email: email.trimmingCharacters(in: .whitespaces),
+                type: .signup,
+                emailRedirectTo: Self.confirmRedirect)
+        } catch { self.error = "Could not resend — try again in a minute." }
         busy = false
     }
 }
