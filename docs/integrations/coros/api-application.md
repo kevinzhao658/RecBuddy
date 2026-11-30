@@ -89,8 +89,9 @@ Subject: Partner API application: RecBuddy
 > - OAuth redirect domains: https://recbuddy.app and https://dclxyvtxwibtilnatyqp.supabase.co
 > - Workout push endpoint (planned): https://dclxyvtxwibtilnatyqp.supabase.co/functions/v1/coros-webhook
 >
-> RecBuddy is new and still small, and I'm happy to share more detail or start
-> with a limited test integration if that helps your review.
+> RecBuddy is in an early stage, and we've already identified a small pilot
+> group of athletes who will use the COROS integration first. I'm happy to share
+> more detail or start with a limited test integration if that helps your review.
 >
 > Thank you,
 > Kevin Zhao
