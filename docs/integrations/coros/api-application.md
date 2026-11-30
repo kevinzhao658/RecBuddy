@@ -8,8 +8,9 @@ and to use support@ plus his Gmail as contacts.
   (linked from COROS's "Submit an API Application" article)
 - COROS also asks for an email to **api@coros.com** with company details,
   technical contacts, and OAuth redirect URIs. That email is drafted below.
-- Logos: `docs/integrations/coros/logos/` (144, 102, 120, and 300 px PNGs,
-  rendered from the App Store icon).
+- Logos: `docs/integrations/coros/logos/` (144, 102, 120, and 300 px PNGs of
+  the neon bolt Kevin picked on 2026-11-29, plus a 1024 px master). The App
+  Store icon is still the flat bolt.
 
 ## Before submitting
 
