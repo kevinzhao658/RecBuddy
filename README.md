@@ -2,9 +2,9 @@
 
 A coaching platform where running coaches build custom training plans for their athletes.
 
-- **Coach app** — desktop web plan-builder (React) · *sub-project B, not started*
-- **Athlete app** — native iOS (SwiftUI) plan calendar + chat · *sub-project C, not started*
-- **Backend** — Supabase (Postgres + Auth + Realtime) · *✅ sub-project A, complete*
+- **Coach app** — desktop web plan-builder (React), live at recbuddy.app
+- **Athlete app** — native iOS (SwiftUI) plan calendar + chat, on the App Store
+- **Backend** — Supabase (Postgres + Auth + Realtime + Storage + Edge Functions)
 
 The original design handoff (high-fidelity prototype, design system, data model) lives in
 [`design_handoff_recbuddy/`](design_handoff_recbuddy/) and is the source of truth for UX and
@@ -53,18 +53,16 @@ design_handoff_recbuddy/ original design handoff (UX + visual source of truth)
 package.json             backend tooling commands (db:*, seed, test)
 ```
 
-> Layout note: backend tooling is being consolidated under `supabase/` and the frontends under
-> `apps/` as part of sub-project B. Until that lands, `tests/` and `scripts/` still sit at the repo
-> root.
-
 ## Backend: local development
 
-The local backend runs the full Supabase stack (Postgres, Auth, API) in **Docker** via the
-Supabase CLI. Data persists in Docker volumes across restarts and reboots.
+The Supabase CLI runs the local backend (Postgres, Auth, API, Realtime, Storage, Edge Functions)
+as containers, so it needs a Docker-compatible runtime. [OrbStack](https://orbstack.dev) is the
+lighter choice on a Mac; Docker Desktop also works. Data persists in volumes across restarts and
+reboots.
 
 ### First-time setup (once)
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it
+1. Install OrbStack (`brew install --cask orbstack`) or Docker Desktop, and start it
 2. `npm install`
 3. `npm run db:start` — boots the local Supabase stack
 4. `npx supabase status` — copy the `anon` and `service_role` keys into `.env`
@@ -74,7 +72,7 @@ Supabase CLI. Data persists in Docker volumes across restarts and reboots.
 
 ### Every session after that
 
-1. Make sure Docker Desktop is running
+1. Make sure OrbStack or Docker Desktop is running
 2. `npm run db:start`
 
 That's it — your data persisted. Only reset/reseed when you want a clean slate or after new
@@ -89,10 +87,22 @@ npm run db:reset && npm run seed
 | Command | What it does |
 |---|---|
 | `npm run db:start` / `db:stop` | start / stop the local stack |
+| `npm run db:start:lean` | start only what the tests need (no Studio, logs or mail inbox); faster and lighter |
 | `npm run db:reset` | wipe + re-apply all migrations (destructive, local only) |
 | `npm run seed` | create demo users + sample data |
 | `npm test` | run the integration test suite against the local stack |
 | `npm run migrate:new <name>` | scaffold a new migration |
+
+GitHub Actions runs the same suite on every PR that touches the backend
+(`.github/workflows/test-backend.yml`), on a fresh lean stack.
+
+### Grants on fresh databases
+
+The Supabase CLI no longer grants new `public` tables to the API roles (`anon`,
+`authenticated`, `service_role`) by default. Our migrations rely on the old default, so
+`supabase/roles.sql` restores it on local stacks before the migrations run. `db push` skips
+that file, so cloud projects are unaffected. When a new migration creates a table, add explicit
+`grant` statements for the roles that need it, so it works even on a project with the new default.
 
 ### Demo credentials (local only)
 
