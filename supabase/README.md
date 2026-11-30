@@ -3,12 +3,12 @@
 Local Postgres + Auth + Realtime for the coach web app and athlete iOS app.
 
 ## Prerequisites
-- Docker Desktop running
+- OrbStack or Docker Desktop running
 - Node 20+
 
 ## First-time setup
 1. `npm install`
-2. `npm run db:start` — starts the local Supabase stack (Docker)
+2. `npm run db:start` — starts the local Supabase stack (`npm run db:start:lean` skips Studio, logs and mail)
 3. `npx supabase status` — copy the `anon` and `service_role` keys into `.env` (see `.env.example`)
 4. `npm run db:reset` — applies all migrations from scratch
 5. `npm run seed` — creates demo users + sample data
@@ -25,8 +25,9 @@ Every seeded user's password is `recbuddy-dev`.
 
 ## What's here
 - `migrations/` — schema, RLS, and RPCs (the source of truth)
-- `../scripts/seed.ts` — admin-API seed (real auth users + sample data)
-- `../tests/` — integration tests acting as specific signed-in users
+- `roles.sql` — local-only default grants, applied before migrations (see the root README)
+- `scripts/seed.ts` — admin-API seed (real auth users + sample data)
+- `tests/` — integration tests acting as specific signed-in users
 
 ## Notes
 - **Roles are assigned safely.** The `handle_new_user` trigger creates every
