@@ -6,7 +6,7 @@
 > top-level section (12 sections vs this file's 11) — content is identical.
 
 **Effective date:** July 31, 2026
-**Last updated:** October 25, 2026
+**Last updated:** November 27, 2026
 
 RecBuddy ("RecBuddy," "we," "us," or "our") provides a running-training app that
 connects athletes with their coaches. This Privacy Policy explains what we
@@ -31,6 +31,16 @@ your data.
 - Name and initials
 - Optional profile details you choose to add (title, avatar image)
 - Account role (athlete or coach)
+
+**Sign in with Apple or Google**
+- If you sign in with Apple or Google, that provider shares your name, email
+  address, and an account identifier with us. We use them only to create and
+  sign you in to your RecBuddy account. We don't receive your Apple or Google
+  password.
+- With Apple's "Hide My Email," we receive a private relay address that forwards
+  to your inbox, not your real email address.
+- You can connect or disconnect Apple and Google from Settings. Any connected
+  method signs you in to the same account.
 
 **Training profile**
 - Experience level and primary running goal
@@ -116,6 +126,9 @@ We do not use your information for advertising, and we do not sell or rent it.
   Resend to deliver safety-report notifications to our support team (these
   include the reported content and the names and emails of the users involved).
   They process data only to provide these services to us.
+- **Sign-in providers.** If you choose to sign in with Apple or Google, the
+  provider confirms your identity to us. Their own privacy policies cover what
+  they do with that sign-in.
 - **Legal reasons.** We may disclose information if required by law or to protect
   the rights, safety, or security of users or the public.
 - **Business transfers.** If ownership of RecBuddy changes, information may be
@@ -137,6 +150,8 @@ account is deleted, so we can act on them and protect other users. Videos you se
 - **Delete your account.** RecBuddy includes in-app account deletion
   (Settings → Account → Delete account). Deleting your account permanently
   removes your personal data from our systems. This action cannot be undone.
+  If you signed in with Apple, we also revoke RecBuddy's access to your Apple
+  sign-in.
 - **Disconnect a coach.** You can remove a coach connection in the app at any
   time.
 - **Who can find you.** Turn off “Let my coach's other athletes find me” in

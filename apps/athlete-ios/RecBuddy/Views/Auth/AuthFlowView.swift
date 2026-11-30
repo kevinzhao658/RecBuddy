@@ -15,6 +15,7 @@ struct AuthFlowView: View {
     @State private var sendingReset = false
     /// Resends are locked until this time, since each new email invalidates the previous link.
     @State private var resendAvailableAt: Date?
+    @State private var providerPending: SignInProvider?
 
     private var trimmedEmail: String { email.trimmingCharacters(in: .whitespaces) }
 
@@ -80,7 +81,7 @@ struct AuthFlowView: View {
                             Task { await submit() }
                         }
                         .buttonStyle(VoltButtonStyle())
-                        .disabled(busy || email.isEmpty || password.isEmpty)
+                        .disabled(busy || providerPending != nil || email.isEmpty || password.isEmpty)
                         .accessibilityLabel("Log in")
 
                         if resetSent {
@@ -118,6 +119,10 @@ struct AuthFlowView: View {
                             .disabled(resetEmail.trimmingCharacters(in: .whitespaces).isEmpty)
                         } message: {
                             Text("Enter the email you signed up with and we'll send you a link to reset your password.")
+                        }
+
+                        ProviderButtons(disabled: busy, pending: providerPending, dividerAbove: "or", termsNote: true) { provider in
+                            Task { await continueWith(provider) }
                         }
 
                         Divider().overlay(RB.line)
@@ -166,6 +171,21 @@ struct AuthFlowView: View {
         } catch {
             self.error = "Sign-in failed — check your email and password."
             busy = false
+        }
+    }
+
+    /// Google or Apple. A first sign-in creates a solo athlete account, the
+    /// same as "Sign up solo"; a matching email opens the existing account.
+    private func continueWith(_ provider: SignInProvider) async {
+        providerPending = provider; error = nil; resetSent = false
+        do {
+            try await session.signIn(with: provider)
+            // Stay pending: the session pipeline replaces this view (see submit()).
+        } catch {
+            providerPending = nil
+            if !ProviderAuth.isCancel(error) {
+                self.error = "Couldn't sign in with \(provider.label). Please try again."
+            }
         }
     }
 

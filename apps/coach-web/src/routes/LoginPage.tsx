@@ -6,7 +6,10 @@ import { emailHasAccount } from '../lib/queries/account'
 import { Button } from '../components/ui/Button'
 import { Wordmark } from '../components/ui/Wordmark'
 import { IconField } from '../components/ui/IconField'
-import { MailIcon, LockIcon, GoogleIcon, EyeIcon, EyeOffIcon } from '../components/ui/FormIcons'
+import { MailIcon, LockIcon, EyeIcon, EyeOffIcon } from '../components/ui/FormIcons'
+import { ProviderButtons } from '../components/ui/ProviderButtons'
+import { useAuth } from '../auth/AuthProvider'
+import { parseAuthError } from '../lib/authRedirect'
 import { Footer } from '../components/ui/Footer'
 
 // Matches Supabase's default per-address email interval. Every new reset email also
@@ -18,7 +21,11 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
+  // A Google or Apple sign-in that failed comes back with the reason in the hash.
+  const [err, setErr] = useState<string | null>(() => {
+    const failed = parseAuthError(window.location.hash)
+    return failed ? failed.description || 'Sign-in failed. Please try again.' : null
+  })
   const [busy, setBusy] = useState(false)
   const [forgot, setForgot] = useState(false)
   // The reset screen keeps its own email and in-flight flag, so using it never
@@ -27,6 +34,7 @@ export default function LoginPage() {
   const [sending, setSending] = useState(false)
   const [resetMsg, setResetMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const cooldown = useCooldown()
+  const { session } = useAuth()
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setBusy(true)
@@ -75,7 +83,20 @@ export default function LoginPage() {
 
         {/* Form panel */}
         <div className="flex items-center justify-center p-8 md:p-12">
-          {forgot ? (
+          {session ? (
+            // Signed in (usually through Google or Apple) but not a coach:
+            // RedirectIfCoach sends coaches and admins on before this renders.
+            <div className="w-full max-w-[380px]">
+              <h2 className="text-[30px] font-bold tracking-tight">Not a coach account yet</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-text-mute">
+                <span className="font-semibold text-text">{session.user.email}</span> doesn’t have coaching set up.
+                Finish coach signup to start building your roster, or sign out and use a different account.
+              </p>
+              <Button onClick={() => nav('/signup')} className="mt-6 w-full">Finish coach signup</Button>
+              <button type="button" onClick={() => supabase.auth.signOut()}
+                className="mt-3 w-full text-center text-sm text-text-mute hover:text-text">Sign out</button>
+            </div>
+          ) : forgot ? (
             <div className="w-full max-w-[380px]">
               <h2 className="text-[30px] font-bold tracking-tight">Reset your password</h2>
               <p className="mt-1 text-[15px] text-text-mute">Enter your email and we’ll send a reset link.</p>
@@ -103,13 +124,7 @@ export default function LoginPage() {
                 {err && <p className="text-sm text-missed">{err}</p>}
                 <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Log in'}</Button>
 
-                <div className="my-1 flex items-center gap-3 text-xs text-text-faint">
-                  <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
-                </div>
-                <button type="button" onClick={() => setErr('Google sign-in is coming soon — use email + password for now.')}
-                  className="flex w-full items-center justify-center gap-2 rounded-[12px] border border-line bg-surface2 py-2.5 text-sm font-semibold text-text hover:border-text-mute">
-                  <GoogleIcon /> Continue with Google
-                </button>
+                <ProviderButtons returnPath="/login" dividerAbove="or" onError={setErr} />
 
                 <div className="mt-1 flex items-center justify-between text-sm">
                   <button type="button" onClick={() => { setResetEmail(email); setForgot(true); setErr(null) }} className="text-text-mute hover:text-text">Forgot password?</button>

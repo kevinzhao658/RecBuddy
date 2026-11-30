@@ -160,6 +160,13 @@ struct AccountSheet: View {
                 navRow(icon: "envelope.fill", title: "Email", caption: profile.email)
             }
             .buttonStyle(.plain)
+
+            NavigationLink {
+                SignInMethodsView(profile: profile)
+            } label: {
+                navRow(icon: "key.fill", title: "Sign-in methods", caption: "Email, Apple, Google")
+            }
+            .buttonStyle(.plain)
         }
     }
 

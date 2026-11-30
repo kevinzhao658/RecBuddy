@@ -11,6 +11,7 @@ import TermsPage from './routes/legal/TermsPage'
 import SupportPage from './routes/legal/SupportPage'
 import { RequireCoach, RedirectIfCoach } from './auth/RequireCoach'
 import { RequireAdmin } from './auth/RequireAdmin'
+import { SettingsFromLink } from './features/settings/SettingsFromLink'
 
 // Admin console is code-split: coaches never download it.
 const AdminPage = lazy(() => import('./routes/admin/AdminPage'))
@@ -26,7 +27,8 @@ export default function App() {
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/support" element={<SupportPage />} />
-      <Route path="/coach" element={<RequireCoach><CoachPage /></RequireCoach>} />
+      {/* SettingsFromLink reopens Settings after a Google or Apple round trip. */}
+      <Route path="/coach" element={<RequireCoach><CoachPage /><SettingsFromLink /></RequireCoach>} />
       <Route path="/coach/messages" element={<RequireCoach><MessagesPage /></RequireCoach>} />
       <Route path="/coach/messages/:threadId" element={<RequireCoach><MessagesPage /></RequireCoach>} />
       <Route path="/admin/login" element={

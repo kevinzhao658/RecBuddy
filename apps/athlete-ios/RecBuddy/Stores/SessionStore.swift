@@ -39,6 +39,20 @@ final class SessionStore {
         set { UserDefaults.standard.set(newValue, forKey: "pendingGoalRace") }
     }
 
+    /// Details a Google or Apple signup collected before the account existed
+    /// (the wizard's name, experience, and goal, or the name Apple shares).
+    /// Applied once, only to a brand-new account, so linking an existing
+    /// account never overwrites what it already has.
+    struct PendingProfile: Codable, Equatable {
+        var name: String?
+        var experienceLevel: String?
+        var primaryGoal: String?
+    }
+    var pendingProfile: PendingProfile? {
+        get { UserDefaults.standard.data(forKey: "pendingProfile").flatMap { try? JSONDecoder().decode(PendingProfile.self, from: $0) } }
+        set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "pendingProfile") }
+    }
+
     func start() async {
         for await (event, session) in Supa.shared.auth.authStateChanges {
             guard [.initialSession, .signedIn, .signedOut, .userUpdated].contains(event) else { continue }
@@ -66,6 +80,7 @@ final class SessionStore {
                 }
             }
         }
+        await applyPendingProfile()
         do {
             guard let uid = Supa.shared.auth.currentUser?.id.uuidString.lowercased() else {
                 state = .signedOut; return
@@ -125,6 +140,49 @@ final class SessionStore {
             p_goal_date: plan.goal_date,
             p_goal_time: plan.goal_time
         )).execute()
+    }
+
+    /// A new account counts as new for this long after it's created.
+    static let newAccountWindow: TimeInterval = 15 * 60
+
+    private func applyPendingProfile() async {
+        guard let pending = pendingProfile else { return }
+        pendingProfile = nil
+        guard let user = Supa.shared.auth.currentUser,
+              Date().timeIntervalSince(user.createdAt) < Self.newAccountWindow else { return }
+        struct Patch: Encodable {
+            let name: String?
+            let experience_level: String?
+            let primary_goal: String?
+        }
+        let name = pending.name?.trimmingCharacters(in: .whitespaces)
+        _ = try? await Supa.shared.from("profiles")
+            .update(Patch(name: name?.isEmpty == false ? name : nil,
+                          experience_level: pending.experienceLevel,
+                          primary_goal: pending.primaryGoal))
+            .eq("id", value: user.id.uuidString.lowercased())
+            .execute()
+    }
+
+    /// Google or Apple. `profile` carries what a signup collected; it's only
+    /// used if this creates the account.
+    func signIn(with provider: SignInProvider, profile: PendingProfile = .init()) async throws {
+        var pending = profile
+        do {
+            switch provider {
+            case .apple:
+                let cred = try await ProviderAuth.appleCredential()
+                if pending.name == nil { pending.name = cred.fullName }
+                pendingProfile = pending // before the session lands: onSignedIn reads it
+                try await ProviderAuth.signIn(apple: cred)
+            case .google:
+                pendingProfile = pending
+                try await ProviderAuth.signInWithGoogle()
+            }
+        } catch {
+            pendingProfile = nil
+            throw error
+        }
     }
 
     func signIn(email: String, password: String) async throws {
