@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let threadId = notification.request.content.userInfo["thread_id"] as? String
-        return await MainActor.run { AppRouter.shared.showsBanner(forThread: threadId) } ? [.banner, .sound] : []
+        return await MainActor.run { AppRouter.shared.presentationOptions(forThread: threadId) }
     }
 
     // Tap -> chat tab; inline reply -> background send.
