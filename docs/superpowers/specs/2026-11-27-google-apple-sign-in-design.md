@@ -115,7 +115,7 @@ name, user ID are already declared).
    6 months; enable Google; add `recbuddy://login-callback` and the web origins to
    redirect URLs; turn on manual linking.
 4. Edge function secrets for Apple revocation.
-5. Renew the Apple secret before it expires (the current one expires
-   2027-05-29). With the .p8 from the password manager and a Supabase access
-   token, run `npm run apple:secret -- --key <path to .p8> --apply`. The script
-   checks the new secret with Apple, then saves it to dev and prod.
+5. The Apple secret lasts at most six months. The "Renew Apple sign-in
+   secret" workflow renews it for dev and prod on the 1st of each month, using
+   the `APPLE_SIWA_KEY` (the .p8's contents) and `SUPABASE_ACCESS_TOKEN` GitHub
+   secrets. To renew by hand: `npm run apple:secret -- --key <path to .p8> --apply`.

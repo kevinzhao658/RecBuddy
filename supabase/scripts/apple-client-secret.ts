@@ -11,6 +11,9 @@
 //   npm run apple:secret -- --key ~/AuthKey_KM295D926V.p8 --apply
 //       also saves it to the dev and prod Supabase projects (needs
 //       SUPABASE_ACCESS_TOKEN, a Supabase personal access token)
+//
+// Without --key, the key's contents come from APPLE_SIWA_KEY. The monthly
+// "Renew Apple sign-in secret" workflow runs it that way, so nobody has to.
 import { createPrivateKey, sign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -27,9 +30,10 @@ function fail() {
 
 async function main() {
   const args = process.argv.slice(2)
-  const keyPath = args[args.indexOf('--key') + 1]?.replace(/^~/, homedir())
-  if (!args.includes('--key') || !keyPath) {
-    console.error('Usage: npm run apple:secret -- --key <path to AuthKey_KM295D926V.p8> [--apply]')
+  const keyPath = args.includes('--key') ? args[args.indexOf('--key') + 1]?.replace(/^~/, homedir()) : undefined
+  const keyPem = keyPath ? readFileSync(keyPath, 'utf8') : process.env.APPLE_SIWA_KEY
+  if (!keyPem) {
+    console.error('Usage: npm run apple:secret -- --key <path to AuthKey_KM295D926V.p8> [--apply], or set APPLE_SIWA_KEY.')
     return fail()
   }
 
@@ -40,7 +44,7 @@ async function main() {
     iss: TEAM_ID, iat: now, exp, aud: 'https://appleid.apple.com', sub: SERVICES_ID,
   })}`
   const signature = sign('sha256', Buffer.from(input), {
-    key: createPrivateKey(readFileSync(keyPath)), dsaEncoding: 'ieee-p1363',
+    key: createPrivateKey(keyPem), dsaEncoding: 'ieee-p1363',
   })
   const secret = `${input}.${signature.toString('base64url')}`
   const expires = new Date(exp * 1000).toISOString().slice(0, 10)
