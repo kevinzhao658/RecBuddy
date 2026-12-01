@@ -12,8 +12,8 @@ configFiles:
 # read these, so the widget extension always matches the app.
 settings:
   base:
-    MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "5"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "6"
 packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift
