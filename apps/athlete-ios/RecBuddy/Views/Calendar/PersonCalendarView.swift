@@ -13,10 +13,13 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     let onPhoto: (() -> Void)?
     var onBack: (() -> Void)? = nil
     let refresh: () async -> Void
+    /// Runs in place of `refresh` after adding or editing a workout.
+    var onSaved: (() async -> Void)? = nil
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let banners: Banners
 
     @State private var selected: Workout?
+    @State private var adding = false
     @State private var selectedExtra: WorkoutActual?
     // Which volume the weekly mileage gauge shows (chip only appears when the
     // week has any cross volume).
@@ -63,6 +66,8 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                 // activity, key figure emphasized.
                 headlinerSection
 
+                addRow
+
                 modeToggle
 
                 if mode == .week { weekSection } else { monthSection }
@@ -76,7 +81,11 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         .background(RB.bg.ignoresSafeArea())
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in
-            WorkoutDetailSheet(workout: w, store: store, unit: unit)
+            WorkoutDetailSheet(workout: w, store: store, unit: unit, onEdited: showSaved)
+        }
+        .sheet(isPresented: $adding) {
+            WorkoutFormView(form: WorkoutForm(athleteId: person.id, isOwn: person.isOwn, day: selectedDate),
+                            onDone: showSaved)
         }
         .sheet(item: $selectedExtra) { a in
             ExtraActivitySheet(actual: a, store: store, unit: unit)
@@ -395,7 +404,16 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     private var emptyDayCard: some View {
         let rest = WeekStripLogic.isRestOnly(workouts: store.workoutsByDate[selectedDate] ?? [],
                                              extras: todayExtras)
-        return VStack(spacing: 6) {
+        // A rest day is a workout too: open it to change or delete it.
+        let restWorkout = rest ? store.workoutsByDate[selectedDate]?.first : nil
+        return Button { selected = restWorkout } label: { emptyDayLabel(rest: rest) }
+            .buttonStyle(.plain)
+            .allowsHitTesting(restWorkout != nil)
+            .accessibilityRemoveTraits(restWorkout == nil ? .isButton : [])
+    }
+
+    private func emptyDayLabel(rest: Bool) -> some View {
+        VStack(spacing: 6) {
             Image(systemName: rest ? TypeBadge.symbol(for: "rest") : "calendar")
                 .foregroundStyle(RB.textFaint)
             Text(rest ? "Rest day" : "Nothing scheduled")
@@ -407,6 +425,26 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         .background(RB.surface)
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(RB.line, lineWidth: 1))
+    }
+
+    // MARK: - Adding
+
+    @ViewBuilder private var addRow: some View {
+        if person.canAdd {
+            Button { adding = true } label: { DashedAdd("Add workout") }.buttonStyle(.plain)
+        } else {
+            Text("You can view this athlete's plan but not change it.")
+                .font(.footnote).foregroundStyle(RB.textMute)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// Reload, and go to the workout if it isn't on the day being shown.
+    private func showSaved(_ days: Set<String>) {
+        Task {
+            if let onSaved { await onSaved() } else { await refresh() }
+            if !days.contains(selectedDate), let first = days.min() { pickDay(first) }
+        }
     }
 
     // MARK: - Mode Toggle

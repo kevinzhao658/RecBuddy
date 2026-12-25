@@ -27,7 +27,12 @@ struct OwnCalendarScreen: View {
         PersonCalendarView(
             person: CalendarPerson(me: profile), store: store, windowWeeks: 2,
             emptyWeekText: session.hasCoach == true ? "Your coach hasn't built your plan yet." : "No workouts this week.",
-            onPhoto: { accountOpen = true }, refresh: syncAndRefresh
+            onPhoto: { accountOpen = true }, refresh: syncAndRefresh,
+            onSaved: {
+                // A coach's first workout of their own makes them an athlete too.
+                if !profile.athleteAccess { await session.refreshProfile() }
+                await syncAndRefresh()
+            }
         ) {
             if health.state.connected { healthSyncBadge }
         } banners: {
@@ -37,7 +42,7 @@ struct OwnCalendarScreen: View {
             linkRequestBanner
             confirmBanner
         }
-        .task {
+        .task(id: profile.athleteAccess) {
             // Someone who only coaches hasn't been asked for Health access.
             if profile.athleteAccess { health.startObservingIfNeeded(athleteId: profile.id) }
             await syncAndRefresh()

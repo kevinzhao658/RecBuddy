@@ -7,9 +7,12 @@ struct WorkoutDetailSheet: View {
     /// Pre-fetched actual for workouts outside the store's loaded week —
     /// the chat trace passes it so the logged-run section still renders.
     var fetchedActual: WorkoutActual? = nil
+    /// Runs after an edit, with the days it touched. Nil hides Edit (from chat).
+    var onEdited: ((Set<String>) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var session
     @State private var logOpen = false
+    @State private var editOpen = false
     @State private var busy = false
     @State private var error: String?
 
@@ -33,6 +36,7 @@ struct WorkoutDetailSheet: View {
                         typeChip
                         Spacer()
                         if isMine, session.hasCoach == true { messageCoachButton }
+                        if live.isEditable, onEdited != nil { editButton }
                         closeButton
                     }
 
@@ -44,6 +48,9 @@ struct WorkoutDetailSheet: View {
                         Text(live.title)
                             .font(.largeTitle.bold())
                             .foregroundStyle(.white)
+                        if let line = live.attribution(isOwn: store.isOwn) {
+                            Text(line).font(.subheadline).foregroundStyle(RB.textMute)
+                        }
                     }
 
                     // Stat tiles
@@ -60,7 +67,7 @@ struct WorkoutDetailSheet: View {
                     // Coach's note (lighter option: text only with "Coach" caption)
                     if let note = live.note, !note.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("COACH'S NOTE")
+                            RBLabel(live.createdByCoach == false ? "NOTE" : "COACH'S NOTE")
                             noteCard(note)
                         }
                     }
@@ -115,6 +122,12 @@ struct WorkoutDetailSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sheet(isPresented: $editOpen) {
+            WorkoutFormView(form: WorkoutForm(isOwn: store.isOwn, editing: live)) { days in
+                onEdited?(days)
+                dismiss() // it may have moved or be gone
+            }
+        }
         .sheet(isPresented: $logOpen) {
             // Done + actual present -> edit that log; otherwise a fresh completion.
             LogRunSheet(workout: live, store: store, unit: unit,
@@ -143,6 +156,16 @@ struct WorkoutDetailSheet: View {
         .accessibilityLabel("Message coach about this workout")
     }
 
+    private var editButton: some View {
+        Button { editOpen = true } label: {
+            Label("Edit", systemImage: "pencil")
+                .font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
+                .padding(.horizontal, 14).frame(height: 36)
+                .background(RB.surface2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Type Chip
 
     private var typeChip: some View {
@@ -150,7 +173,7 @@ struct WorkoutDetailSheet: View {
             Image(systemName: TypeBadge.symbol(for: live.type))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(TypeBadge.tint(for: live.type))
-            Text(live.type.capitalized)
+            Text(TypeBadge.name(for: live.type))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
         }
@@ -197,7 +220,7 @@ struct WorkoutDetailSheet: View {
                 type: live.type, estMinutes: live.estMinutes,
                 dist: live.dist, pace: live.pace, dur: live.dur)
             if est > 0 {
-                statTile(label: "EST. TIME", main: "\(est)m", sub: "")
+                statTile(label: "EST. TIME", main: DialMath.timeText(est), sub: "")
             }
         }
     }
@@ -270,9 +293,11 @@ struct WorkoutDetailSheet: View {
 
     private func noteCard(_ note: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Coach")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(RB.textMute)
+            if live.createdByCoach != false {
+                Text("Coach")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(RB.textMute)
+            }
             Text(note)
                 .font(.body)
                 .foregroundStyle(.white)
@@ -318,7 +343,10 @@ struct WorkoutDetailSheet: View {
 
     private func setStatus(_ status: String) async {
         busy = true; error = nil
-        do { try await store.setStatus(live, to: status) }
+        do {
+            try await store.setStatus(live, to: status)
+            await store.refresh() // unlocking it can make it editable again
+        }
         catch { self.error = "Couldn't update — try again." }
         busy = false
     }
