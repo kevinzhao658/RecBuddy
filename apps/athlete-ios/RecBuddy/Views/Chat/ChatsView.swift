@@ -31,6 +31,7 @@ struct ChatsView: View {
                 case .loading, .list: list
                 }
             }
+            .pagedTitleMargin()
             .navigationTitle("Chats")
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
@@ -48,6 +49,7 @@ struct ChatsView: View {
                          conversation: store.conversations.first { $0.id == threadId })
                     .id(threadId)   // swapping the open thread must not reuse the old chat's state
                     .toolbar(.hidden, for: .navigationBar)
+                    .swipeToGoBack()
             }
         }
         .task { await store.load(); await store.subscribe(me: profile.id) }
@@ -57,7 +59,7 @@ struct ChatsView: View {
             if phase == .active { Task { await store.load() } }
         }
         .onChange(of: path) {
-            router.inConversation = !path.isEmpty
+            router.setPushed(!path.isEmpty, on: .chat)
             if path.isEmpty { Task { await store.load() } }  // unread refresh on return
         }
         // Push tap → open that thread.

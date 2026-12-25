@@ -7,15 +7,25 @@ import UserNotifications
 @Observable @MainActor
 final class AppRouter {
     static let shared = AppRouter()
+    /// The tab on screen.
+    var tab: AppTab = .calendar
     /// Set by a notification tap; MainTabs switches to the chat tab and resets it.
     var openChat = false
     /// Set with openChat by a push tap: ChatsView opens this conversation.
     var openThreadId: String?
-    /// A conversation is pushed inside the Chat tab: the tab bar hides (like
-    /// Messages) so it doesn't cover the composer.
-    var inConversation = false
+    /// Tabs showing a screen on top of their main one: a conversation in Chat,
+    /// or an athlete's calendar in Athletes.
+    private(set) var pushedTabs: Set<AppTab> = []
+    func setPushed(_ pushed: Bool, on tab: AppTab) {
+        if pushed { pushedTabs.insert(tab) } else { pushedTabs.remove(tab) }
+    }
+    /// On a tab's main screen, where swiping sideways switches tabs.
+    var atTabRoot: Bool { !pushedTabs.contains(tab) }
+    /// A conversation is open: the tab bar hides (like Messages) so it doesn't
+    /// cover the composer.
+    var inConversation: Bool { tab == .chat && !atTabRoot }
     /// True while the chat tab is frontmost.
-    var chatVisible = false
+    var chatVisible: Bool { tab == .chat }
     /// The conversation on screen in the chat tab, if any.
     var viewingThreadId: String?
     /// "Message coach about this" from a workout: ChatView attaches it to the

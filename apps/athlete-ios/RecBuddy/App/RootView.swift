@@ -38,125 +38,35 @@ struct RootView: View {
             .padding(32)
         case .signedOut:
             AuthFlowView()
-        case .wrongRole:
-            CoachJoinAsAthleteView()
-        case .athlete(let profile):
+        case .signedIn(let profile):
             MainTabs(profile: profile)
-        }
-    }
-}
-
-/// A coach-only account signed into the athlete app. Dual-role: redeeming an
-/// athlete invite code here grants the athlete role (roles add, never replace),
-/// after which the tabs open like any athlete.
-struct CoachJoinAsAthleteView: View {
-    @Environment(SessionStore.self) private var session
-    @State private var code = ""
-    @State private var busy = false
-    @State private var error: String?
-
-    /// Show why an auto-redeem (queued from the signup wizard) failed, then
-    /// clear it so the message doesn't reappear on the next visit.
-    private func adoptRedeemNotice() {
-        if let notice = session.redeemNotice {
-            error = notice
-            session.clearRedeemNotice()
-        }
-    }
-
-    var body: some View {
-        ZStack {
-            RB.bg.ignoresSafeArea()
-            VStack(spacing: 14) {
-                Text("RecBuddy for athletes")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                Text("This account is a coach account — coaches use the web app. To train here too, redeem an invite code from your own coach.")
-                    .multilineTextAlignment(.center)
-                    .font(.subheadline)
-                    .foregroundStyle(RB.textMute)
-
-                TextField("Invite code", text: $code)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(RB.surface2)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(RB.line, lineWidth: 1))
-                    .accessibilityLabel("Invite code")
-
-                if let error {
-                    Text(error).font(.footnote).foregroundStyle(.red)
-                }
-
-                Button(busy ? "Joining…" : "Join as an athlete") { Task { await join() } }
-                    .buttonStyle(VoltButtonStyle())
-                    .disabled(busy || code.trimmingCharacters(in: .whitespaces).isEmpty)
-
-                Button("Sign out") { Task { await session.signOut() } }
-                    .font(.footnote)
-                    .foregroundStyle(RB.textMute)
-            }
-            .padding(32)
-        }
-        .onAppear { adoptRedeemNotice() }
-    }
-
-    private func join() async {
-        busy = true; error = nil
-        defer { busy = false }
-        do {
-            let trimmed = code.trimmingCharacters(in: .whitespaces).uppercased()
-            try await Supa.shared.rpc("redeem_invite", params: ["p_code": trimmed]).execute()
-            await session.refreshProfile()   // is_athlete now set → tabs open
-        } catch {
-            self.error = InviteErrors.friendly(error)
         }
     }
 }
 
 struct MainTabs: View {
     let profile: Profile
+    @Environment(SessionStore.self) private var session
     @Environment(HealthSyncService.self) private var health
-    @State private var tab = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var router = AppRouter.shared
     @AppStorage("pushEnabled") private var pushEnabled = false
     @AppStorage("askedStartupPermissions") private var askedStartupPermissions = false
-    /// A conversation is open in the Chat tab: hide the bar (like Messages).
-    private var hideTabBar: Bool { tab == 1 && router.inConversation }
+
+    private var tabs: [AppTab] { AppTab.available(isCoach: profile.coachAccess) }
+
+    /// The landing tab is chosen once, before the pages build, so the app never
+    /// opens on one tab and jumps to another.
+    @State private var landed = false
 
     var body: some View {
-        // Both tabs stay ALIVE (opacity toggle, not if/else): switching is
-        // instant — no refetch, and the chat's realtime subscription persists.
-        ZStack {
-            CalendarView(profile: profile)
-                .opacity(tab == 0 ? 1 : 0)
-                .allowsHitTesting(tab == 0)
-                .accessibilityHidden(tab != 0)
-            ChatsView(profile: profile)
-                .opacity(tab == 1 ? 1 : 0)
-                .allowsHitTesting(tab == 1)
-                .accessibilityHidden(tab != 1)
-        }
-        .safeAreaInset(edge: .bottom) {
-            if !hideTabBar { RBTabBar(tab: $tab) }
+        Group {
+            if landed { pager } else { Color.clear }
         }
         .onAppear {
-            router.chatVisible = (tab == 1)
-            Task { await PushRegistrar.reregisterIfEnabled() }
-        }
-        .task { await askPermissionsOnce() }
-        .onChange(of: tab) { _, t in router.chatVisible = (t == 1) }
-        // initial: a tap that launched the app set this before the tabs
-        // existed (they build after the splash), so check it on appear too.
-        .onChange(of: router.openChat, initial: true) { _, open in
-            if open {
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { tab = 1 }
-                router.openChat = false
-            }
+            guard !landed else { return }
+            router.tab = AppTab.landing(isCoach: profile.coachAccess, hasTarget: router.openChat)
+            landed = true
         }
         .background(
             ZStack { // metal treatment: near-black base + ambient lime radial
@@ -165,6 +75,37 @@ struct MainTabs: View {
             }
             .ignoresSafeArea()
         )
+    }
+
+    private var pager: some View {
+        TabPager(tabs: tabs, tab: $router.tab, canSwipe: router.atTabRoot) { tab in
+            switch tab {
+            case .calendar: CalendarView(profile: profile)
+            case .athletes: Color.clear
+            case .chat: ChatsView(profile: profile)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !router.inConversation { RBTabBar(tabs: tabs, tab: router.tab, onPick: go) }
+        }
+        .onAppear { Task { await PushRegistrar.reregisterIfEnabled() } }
+        .task { await askPermissionsOnce() }
+        .onChange(of: router.openChat, initial: true) { _, open in
+            if open {
+                go(.chat)
+                router.openChat = false
+            }
+        }
+        .alert("Couldn't use your invite code", isPresented: Binding(
+            get: { session.redeemNotice != nil }, set: { if !$0 { session.clearRedeemNotice() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(session.redeemNotice ?? "")
+        }
+    }
+
+    private func go(_ tab: AppTab) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82)) { router.tab = tab }
     }
 }
 
@@ -178,20 +119,23 @@ extension MainTabs {
         askedStartupPermissions = true
         let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         if status == .notDetermined { pushEnabled = await PushRegistrar.enable() }
-        if !health.state.connected { await health.connect(athleteId: profile.id) }
+        if profile.athleteAccess, !health.state.connected { await health.connect(athleteId: profile.id) }
     }
 }
 
 /// Floating capsule dock — modern/minimal: inactive tabs are bare icons, the
 /// active tab is a sliding lime pill (spring matchedGeometryEffect) with label.
 struct RBTabBar: View {
-    @Binding var tab: Int
+    let tabs: [AppTab]
+    let tab: AppTab
+    let onPick: (AppTab) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var pill
     var body: some View {
         HStack(spacing: 4) {
-            tabButton(0, icon: "calendar", label: "Calendar")
-            tabButton(1, icon: "bubble.left", label: "Chat")
+            ForEach(tabs, id: \.self) { tabButton($0) }
         }
+        .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82), value: tab) // follows a swipe too
         .padding(5)
         .background(RB.metalSurface2, in: Capsule())
         .overlay(Capsule().stroke(RB.line, lineWidth: 1))
@@ -199,22 +143,22 @@ struct RBTabBar: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity) // centered, floating — content shows around it
     }
-    private func tabButton(_ i: Int, icon: String, label: String) -> some View {
+    private func tabButton(_ t: AppTab) -> some View {
         Button {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { tab = i }
+            onPick(t)
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 15, weight: .semibold))
-                if tab == i {
-                    Text(label).font(.footnote.weight(.semibold))
+                Image(systemName: t.icon).font(.system(size: 15, weight: .semibold))
+                if tab == t {
+                    Text(t.label).font(.footnote.weight(.semibold))
                         .transition(.opacity)
                 }
             }
-            .foregroundStyle(tab == i ? RB.onAccent : RB.textMute)
-            .padding(.horizontal, tab == i ? 18 : 15)
+            .foregroundStyle(tab == t ? RB.onAccent : RB.textMute)
+            .padding(.horizontal, tab == t ? 18 : 15)
             .padding(.vertical, 10)
             .background {
-                if tab == i {
+                if tab == t {
                     Capsule().fill(RB.accent)
                         .matchedGeometryEffect(id: "activePill", in: pill)
                         .shadow(color: RB.accent.opacity(0.35), radius: 10, y: 2)
@@ -223,7 +167,7 @@ struct RBTabBar: View {
             .contentShape(Capsule()) // inactive tab (no bg) stays tappable
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(tab == i ? .isSelected : [])
+        .accessibilityLabel(t.label)
+        .accessibilityAddTraits(tab == t ? .isSelected : [])
     }
 }
