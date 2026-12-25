@@ -14,7 +14,8 @@ struct AthletesView: View {
     @State private var settingsOpen = false
     @State private var goneNotice: String?
     @State private var router = AppRouter.shared
-    private let windowWeeks: Int? = 2
+    @Environment(CoachSettingsStore.self) private var coachSettings
+    private var windowWeeks: Int? { coachSettings.settings.raceWindowWeeks }
     private var today: String { Week.todayISO() }
 
     var body: some View {
@@ -42,7 +43,7 @@ struct AthletesView: View {
             .background(RB.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: CalendarPerson.self) { person in
-                AthleteCalendarScreen(person: person, windowWeeks: windowWeeks) { gone in
+                AthleteCalendarScreen(person: person, viewerId: profile.id, windowWeeks: windowWeeks) { gone in
                     path = []
                     Task {
                         // An alert that opens mid-transition stops the calendar from closing.
@@ -65,7 +66,7 @@ struct AthletesView: View {
         }
         .sheet(isPresented: $inviting) { InviteAthleteSheet() }
         .sheet(isPresented: $settingsOpen, onDismiss: { Task { await reload() } }) {
-            AccountSheet(profile: profile, plan: myPlan)
+            SettingsView(profile: profile, plan: myPlan)
         }
     }
 

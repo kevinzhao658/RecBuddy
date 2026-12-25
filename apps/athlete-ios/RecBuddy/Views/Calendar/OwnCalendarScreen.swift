@@ -7,6 +7,7 @@ struct OwnCalendarScreen: View {
     let profile: Profile
     @Environment(SessionStore.self) private var session
     @Environment(HealthSyncService.self) private var health
+    @Environment(CoachSettingsStore.self) private var coachSettings
     @State private var store: PlanStore
     @State private var accountOpen = false
     @State private var confirmOpen = false
@@ -25,7 +26,8 @@ struct OwnCalendarScreen: View {
 
     var body: some View {
         PersonCalendarView(
-            person: CalendarPerson(me: profile), store: store, windowWeeks: 2,
+            person: CalendarPerson(me: profile), store: store, 
+            windowWeeks: profile.coachAccess ? coachSettings.settings.raceWindowWeeks : 2,
             emptyWeekText: session.hasCoach == true ? "Your coach hasn't built your plan yet." : "No workouts this week.",
             onPhoto: { accountOpen = true }, refresh: syncAndRefresh,
             onSaved: {
@@ -52,7 +54,7 @@ struct OwnCalendarScreen: View {
             Task { await loadLinkRequests() }
             Task { await store.refresh() }   // the race may have changed in there
         }) {
-            AccountSheet(profile: profile, plan: store.plan)
+            SettingsView(profile: profile, plan: store.plan)
         }
         .sheet(isPresented: $confirmOpen) {
             ConfirmActivitySheet(store: store, unit: unit)

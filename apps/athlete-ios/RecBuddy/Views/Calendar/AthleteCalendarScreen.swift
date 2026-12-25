@@ -3,14 +3,17 @@ import Supabase
 
 /// An athlete's calendar, opened by one of their coaches.
 struct AthleteCalendarScreen: View {
+    let viewerId: String
     let windowWeeks: Int?
     /// The athlete is no longer linked to this coach.
     let onGone: (CalendarPerson) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var person: CalendarPerson
     @State private var store: PlanStore
+    @State private var teamOpen = false
 
-    init(person: CalendarPerson, windowWeeks: Int?, onGone: @escaping (CalendarPerson) -> Void) {
+    init(person: CalendarPerson, viewerId: String, windowWeeks: Int?, onGone: @escaping (CalendarPerson) -> Void) {
+        self.viewerId = viewerId
         self.windowWeeks = windowWeeks
         self.onGone = onGone
         _person = State(initialValue: person)
@@ -19,11 +22,23 @@ struct AthleteCalendarScreen: View {
 
     var body: some View {
         PersonCalendarView(person: person, store: store, windowWeeks: windowWeeks,
-                           onPhoto: nil, onBack: { dismiss() }, refresh: refresh,
+                           onPhoto: { teamOpen = true }, onBack: { dismiss() }, refresh: refresh,
                            trailing: { EmptyView() }, banners: { EmptyView() })
             .task { await refresh() }
             .toolbar(.hidden, for: .navigationBar)
             .swipeToGoBack()
+            .sheet(isPresented: $teamOpen) {
+                NavigationStack {
+                    TeamListView(athleteId: person.id, viewerId: viewerId, athleteName: person.firstName,
+                                 onTeamChanged: refresh)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Done") { teamOpen = false }.foregroundStyle(RB.accent)
+                            }
+                        }
+                }
+                .presentationDragIndicator(.visible)
+            }
     }
 
     private func refresh() async {
@@ -36,7 +51,9 @@ struct AthleteCalendarScreen: View {
         case .linked(let permission):
             person = CalendarPerson(id: person.id, name: person.name, initials: person.initials,
                                     avatarUrl: person.avatarUrl, access: .coach(permission: permission))
-        case .gone: onGone(person)
+        case .gone:
+            teamOpen = false
+            onGone(person)
         case .unknown: break
         }
     }

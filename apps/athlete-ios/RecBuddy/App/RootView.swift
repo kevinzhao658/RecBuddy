@@ -50,8 +50,14 @@ struct MainTabs: View {
     @Environment(HealthSyncService.self) private var health
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var router = AppRouter.shared
+    @State private var coachSettings: CoachSettingsStore
     @AppStorage("pushEnabled") private var pushEnabled = false
     @AppStorage("askedStartupPermissions") private var askedStartupPermissions = false
+
+    init(profile: Profile) {
+        self.profile = profile
+        _coachSettings = State(initialValue: CoachSettingsStore(coachId: profile.id))
+    }
 
     private var tabs: [AppTab] { AppTab.available(isCoach: profile.coachAccess) }
 
@@ -63,6 +69,8 @@ struct MainTabs: View {
         Group {
             if landed { pager } else { Color.clear }
         }
+        .environment(coachSettings)
+        .task(id: profile.coachAccess) { if profile.coachAccess { await coachSettings.load() } }
         .onAppear {
             guard !landed else { return }
             router.tab = AppTab.landing(isCoach: profile.coachAccess, hasTarget: router.openChat)

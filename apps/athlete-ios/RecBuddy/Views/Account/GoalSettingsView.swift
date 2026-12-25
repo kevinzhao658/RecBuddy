@@ -285,12 +285,7 @@ struct GoalSettingsView: View {
             await session.refreshProfile()
             saved = true
         } catch {
-            let msg = error.localizedDescription
-            if msg.lowercased().contains("no plan yet") {
-                self.error = "Your coach needs to create your plan first."
-            } else {
-                self.error = "We couldn't save that. Please try again."
-            }
+            self.error = "We couldn't save that. Please try again."
         }
     }
 }

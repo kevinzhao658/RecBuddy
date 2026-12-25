@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Lets the athlete edit their display name, experience level, and primary goal.
+/// Photo and name for everyone, plus experience level and primary goal for people who train.
 struct NameProfileView: View {
     let profile: Profile
     @Environment(SessionStore.self) private var session
@@ -33,6 +33,8 @@ struct NameProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
 
+                    ProfilePhotoPicker(profile: profile)
+
                     // ── Name ──────────────────────────────────────────────
                     VStack(alignment: .leading, spacing: 8) {
                         RBLabel("FULL NAME")
@@ -43,6 +45,7 @@ struct NameProfileView: View {
                             .onChange(of: name) { _, _ in saved = false }
                     }
 
+                    if profile.athleteAccess {
                     // ── Experience level ──────────────────────────────────
                     VStack(alignment: .leading, spacing: 10) {
                         RBLabel("EXPERIENCE LEVEL")
@@ -66,6 +69,8 @@ struct NameProfileView: View {
                         }
                     }
 
+                    }
+
                     // ── Error ─────────────────────────────────────────────
                     if let error {
                         Text(error)
@@ -85,7 +90,7 @@ struct NameProfileView: View {
                 .padding(.bottom, 40)
             }
         }
-        .navigationTitle("Name & running profile")
+        .navigationTitle("Profile")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
     }

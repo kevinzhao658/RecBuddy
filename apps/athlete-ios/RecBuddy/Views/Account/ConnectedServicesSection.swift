@@ -45,8 +45,6 @@ struct ConnectedServicesSection: View {
                     .font(.caption2).foregroundStyle(RB.textFaint)
             }
         }
-        .padding(14)
-        .rbCard()
     }
 
     /// "Connected · Last synced 5 min. ago" once a pass has run.

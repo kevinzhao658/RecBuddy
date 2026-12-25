@@ -17,6 +17,7 @@ final class SessionStore {
         init(profile: Profile) { self = .signedIn(profile) }
     }
     private(set) var state: State = .loading
+    var profile: Profile? { if case .signedIn(let p) = state { p } else { nil } }
     /// Whether the athlete is linked to any coach. False after a coach removes
     /// them — their plan stays; the UI offers "add a coach" (invite code).
     /// nil until the first load completes.

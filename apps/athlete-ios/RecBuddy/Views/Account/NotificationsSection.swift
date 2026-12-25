@@ -17,7 +17,7 @@ struct NotificationsSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Message notifications").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    Text("Get notified when your coach messages you, and reply right from the notification.")
+                    Text("Get notified when someone messages you, and reply right from the notification.")
                         .font(.caption).foregroundStyle(RB.textMute)
                 }
                 Spacer()
@@ -33,8 +33,6 @@ struct NotificationsSection: View {
             Text("If you turned notifications off, you can turn them back on in Settings > Notifications > RecBuddy.")
                 .font(.caption2).foregroundStyle(RB.textFaint)
         }
-        .padding(14)
-        .rbCard()
     }
 
     private func set(_ on: Bool) async {

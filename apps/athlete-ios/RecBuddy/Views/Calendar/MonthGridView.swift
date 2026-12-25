@@ -144,6 +144,7 @@ struct TypeLegend: View {
                 legendItem("rest", "Rest")
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)   // larger sizes break the words apart
     }
 
     private func legendItem(_ type: String, _ label: String) -> some View {
