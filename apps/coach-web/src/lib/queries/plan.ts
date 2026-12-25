@@ -4,10 +4,18 @@ import { supabase } from '../supabase'
 import type { Workout } from '../types'
 import { weekDates, addDays, monthGridDates } from '../week'
 
+/** A workout plus what the server works out for the signed-in person. */
+export const WORKOUT_SELECT = '*, can_edit_workout, created_by_name'
+
+/** The database refuses a change by touching no rows, without an error. */
+function assertChanged(rows: unknown[] | null) {
+  if (!rows?.length) throw new Error("You can't change this workout. Ask the person who planned it.")
+}
+
 /** Returns a 7-slot array (Mon..Sun); each slot holds that day's workouts ordered by created_at. */
 export async function fetchWeek(client: SupabaseClient, athleteId: string, monday: string): Promise<Workout[][]> {
   const dates = weekDates(monday)
-  const { data, error } = await client.from('workouts').select('*')
+  const { data, error } = await client.from('workouts').select(WORKOUT_SELECT)
     .eq('athlete_id', athleteId).gte('date', dates[0]).lte('date', dates[6])
     .order('created_at')
   if (error) throw error
@@ -27,7 +35,7 @@ export function planQueryKey(athleteId: string | null, monday: string) { return 
 /** Workouts for a whole calendar-month grid, keyed by date (each day's list ordered by created_at). */
 export async function fetchMonth(client: SupabaseClient, athleteId: string, anchor: string): Promise<Record<string, Workout[]>> {
   const dates = monthGridDates(anchor)
-  const { data, error } = await client.from('workouts').select('*')
+  const { data, error } = await client.from('workouts').select(WORKOUT_SELECT)
     .eq('athlete_id', athleteId).gte('date', dates[0]).lte('date', dates[dates.length - 1])
     .order('created_at')
   if (error) throw error
@@ -87,8 +95,9 @@ export async function saveWorkout(
 ): Promise<void> {
   const status = draft.type === 'rest' ? 'rest' : 'planned'
   if (workoutId) {
-    const { error } = await client.from('workouts').update({ date, ...draft, status }).eq('id', workoutId)
+    const { data, error } = await client.from('workouts').update({ date, ...draft, status }).eq('id', workoutId).select('id')
     if (error) throw error
+    assertChanged(data)
     return
   }
   const planId = await getOrCreatePlanId(client, athleteId)
@@ -109,8 +118,9 @@ export function useUpsertWorkout(athleteId: string, monday: string) {
 }
 
 export async function deleteWorkout(client: SupabaseClient, workoutId: string): Promise<void> {
-  const { error } = await client.from('workouts').delete().eq('id', workoutId)
+  const { data, error } = await client.from('workouts').delete().eq('id', workoutId).select('id')
   if (error) throw error
+  assertChanged(data)
 }
 export function useDeleteWorkout(athleteId: string, monday: string) {
   const qc = useQueryClient()
@@ -125,8 +135,9 @@ export function useDeleteWorkout(athleteId: string, monday: string) {
 
 /** Move a workout to another date. Moving onto an occupied day appends. */
 export async function moveWorkout(client: SupabaseClient, workoutId: string, toDate: string): Promise<void> {
-  const { error } = await client.from('workouts').update({ date: toDate }).eq('id', workoutId)
+  const { data, error } = await client.from('workouts').update({ date: toDate }).eq('id', workoutId).select('id')
   if (error) throw error
+  assertChanged(data)
 }
 
 export function useMoveWorkout(athleteId: string, monday: string) {

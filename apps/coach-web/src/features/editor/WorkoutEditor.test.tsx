@@ -60,3 +60,30 @@ test('total time can be deleted to blank while editing (no snap-back to auto)', 
   fireEvent.blur(time)
   expect(time.value).toBe('38') // blur returns the live auto estimate
 })
+
+test("the title follows the type until it's typed over", () => {
+  render(<WorkoutEditor date="2026-09-08" workout={null} onSave={() => {}} onClear={() => {}} />)
+  const title = screen.getByLabelText(/title/i)
+  expect(title).toHaveValue('Easy Run')
+  fireEvent.click(screen.getByRole('button', { name: /^tempo$/i }))
+  expect(title).toHaveValue('Tempo Run')
+  fireEvent.change(title, { target: { value: 'Hill Repeats' } })
+  fireEvent.click(screen.getByRole('button', { name: /^long$/i }))
+  expect(title).toHaveValue('Hill Repeats')
+})
+
+test('a cleared title saves as the default', () => {
+  const onSave = vi.fn()
+  render(<WorkoutEditor date="2026-09-08" workout={{ ...base, type: 'long', title: 'Big One' }} onSave={onSave} onClear={() => {}} />)
+  fireEvent.change(screen.getByLabelText(/title/i), { target: { value: '  ' } })
+  fireEvent.click(screen.getByRole('button', { name: /^done$/i }))
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Long Run' }))
+})
+
+test('shows who made the workout, and why it is read-only', () => {
+  render(<WorkoutEditor date="2026-09-08" workout={{ ...base, created_by_coach: false, created_by_name: 'Maya' }} onSave={() => {}} onClear={() => {}}
+    readOnly readOnlyNote="Only Maya can change this workout." />)
+  expect(screen.getByText('Added by Maya')).toBeInTheDocument()
+  expect(screen.getByText('Only Maya can change this workout.')).toBeInTheDocument()
+  expect(screen.queryByText(/view-only access/i)).toBeNull()
+})

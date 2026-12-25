@@ -9,15 +9,16 @@ import { DOW, weekDates, fmtShortDate, todayISO } from '../../lib/week'
 // has always had, so adding a second workout never shrinks the headline card.
 const CARD_H = 'h-24'
 
-/** One workout card, individually draggable (id `w:<workoutId>`). Drag is
- *  disabled for read-only coaches. Fixed height + a raised z-index so the
+/** One workout card, individually draggable (id `w:<workoutId>`). Drag needs
+ *  permission to change this workout; copying needs only edit access. Fixed height + a raised z-index so the
  *  workouts behind it read as tabs poking out from underneath. */
 function DraggableWorkout({ workout, selected, canEdit, onClick, onCopy }: {
   workout: Workout; selected: boolean; canEdit: boolean; onClick: () => void; onCopy: () => void
 }) {
-  const drag = useDraggable({ id: `w:${workout.id}`, disabled: !canEdit })
+  const canMove = canEdit && workout.can_edit_workout
+  const drag = useDraggable({ id: `w:${workout.id}`, disabled: !canMove })
   return (
-    <div ref={drag.setNodeRef} {...(canEdit ? { ...drag.attributes, ...drag.listeners } : {})} className={`relative z-10 shrink-0 ${CARD_H}`}>
+    <div ref={drag.setNodeRef} {...(canMove ? { ...drag.attributes, ...drag.listeners } : {})} className={`relative z-10 shrink-0 ${CARD_H}`}>
       <DayCard workout={workout} selected={selected} canEdit={canEdit} onClick={onClick} onCopy={onCopy} />
     </div>
   )

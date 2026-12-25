@@ -10,6 +10,7 @@ import { PaceField } from './PaceField'
 import { NumberField } from './NumberField'
 import { useUnit } from '../../lib/useUnit'
 import { fromMiles, toMiles } from '../../lib/units'
+import { titleAfterTypeChange } from '../../lib/workoutTitle'
 
 export const WORKOUT_TYPES: WorkoutType[] = ['easy', 'long', 'speed', 'tempo', 'recovery', 'cross', 'rest', 'other']
 export const WORKOUT_TYPE_LABEL: Record<WorkoutType, string> = {
@@ -77,7 +78,10 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
         <div className="flex flex-wrap gap-1.5">
           {WORKOUT_TYPES.map((t) => (
             <button key={t}
-              onClick={() => set(t === 'cross' || t === 'other' ? { type: t, dist: null, pace: null } : { type: t })}
+              onClick={() => set({
+                type: t, title: titleAfterTypeChange(d.title, d.type, t),
+                ...(t === 'cross' || t === 'other' ? { dist: null, pace: null } : {}),
+              })}
               className={`flex items-center gap-1 rounded-[9px] border px-2 py-1 text-xs font-medium transition ${
                 d.type === t ? 'border-accent bg-surface2 text-accent' : 'border-line text-text-mute hover:border-text-mute'}`}>
               <TypeIcon type={t} className="h-3.5 w-3.5" />{WORKOUT_TYPE_LABEL[t]}

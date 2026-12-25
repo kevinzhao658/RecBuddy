@@ -6,6 +6,7 @@ import { avgSpeed, swimPace100, swimMeters } from '../../lib/sportMetrics'
 import { fmtShortDate } from '../../lib/week'
 import { useUnit } from '../../lib/useUnit'
 import { fmtDist, fmtPace } from '../../lib/units'
+import { creatorLabel } from '../../lib/workoutCreator'
 import { WorkoutFields } from '../../components/ui/WorkoutFields'
 
 const label = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
@@ -45,12 +46,15 @@ export function WorkoutResults({ workout, onClose, onMessage }: {
   const speed = a && sport === 'ride' ? avgSpeed(a.dist, a.time, unit) : null
   const per100 = a && sport === 'swim' ? swimPace100(a.dist, a.time) : null
 
+  const creator = creatorLabel(workout)
+
   return (
     <aside className="rb-surface flex h-full w-80 shrink-0 flex-col border-l border-line">
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Completed</p>
           <p className="font-display text-lg font-bold tracking-tight text-text">{fmtShortDate(workout.date)} · {workout.title}</p>
+          {creator && <p className="mt-0.5 text-xs text-text-mute">{creator}</p>}
           {onMessage && (
             <button onClick={onMessage}
               className="mt-2 rounded-[10px] border border-line px-3 py-1.5 text-xs font-semibold text-text-mute transition hover:border-text-mute hover:text-text">
