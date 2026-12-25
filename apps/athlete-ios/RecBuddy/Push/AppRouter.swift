@@ -43,7 +43,7 @@ final class AppRouter {
     var chatVisible: Bool { tab == .chat }
     /// The conversation on screen in the chat tab, if any.
     var viewingThreadId: String?
-    /// "Message coach about this" from a workout: ChatView attaches it to the
+    /// "Message about this" from a workout: ChatView attaches it to the
     /// composer and clears it. Set together with openChat.
     var pendingWorkoutQuote: WorkoutQuote?
 
@@ -67,4 +67,8 @@ struct WorkoutQuote: Equatable {
     let date: String
     let type: String
     let title: String
+    let athleteId: String
+
+    /// Coaches have a team chat for each athlete, so it must be this one's.
+    func belongs(inTeamChatOf athlete: String?) -> Bool { athlete == athleteId }
 }

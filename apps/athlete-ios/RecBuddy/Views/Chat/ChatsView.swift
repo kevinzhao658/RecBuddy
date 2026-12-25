@@ -70,8 +70,8 @@ struct ChatsView: View {
         }
         // "Message coach about this" → open the team chat; ChatView attaches the workout.
         .onChange(of: router.pendingWorkoutQuote, initial: true) { _, q in
-            guard q != nil else { return }
-            Task { await openTeamChat() }
+            guard let q else { return }
+            Task { await openTeamChat(athleteId: q.athleteId) }
         }
         .alert(openError ?? "", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -84,15 +84,15 @@ struct ChatsView: View {
         }
     }
 
-    private func openTeamChat() async {
-        if let team = store.conversations.first(where: { $0.isTeam && $0.teamAthleteId == profile.id }) {
+    private func openTeamChat(athleteId: String) async {
+        if let team = store.conversations.first(where: { $0.isTeam && $0.teamAthleteId == athleteId }) {
             path = [team.id]
-        } else if let id = try? await ChatShare.teamThreadId(athleteId: profile.id) {
+        } else if let id = try? await ChatShare.teamThreadId(athleteId: athleteId) {
             path = [id]
         } else {
             // Don't leave the workout queued for whichever chat opens next.
             router.pendingWorkoutQuote = nil
-            openError = "Couldn't open your team chat. Try again."
+            openError = "Couldn't open the team chat. Try again."
         }
     }
 

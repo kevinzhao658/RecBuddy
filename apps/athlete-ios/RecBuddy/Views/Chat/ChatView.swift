@@ -80,6 +80,16 @@ struct ChatView: View {
 
     /// Chat title = the other members' names (never the athlete's own):
     /// "Sarah" / "Sarah & Mike" / "Sarah, Mike & Dana".
+    private var teamAthleteId: String? { store.thread?.athleteId ?? conversation?.teamAthleteId }
+
+    /// Only that athlete's team chat takes a workout from their calendar.
+    private func attachPendingQuote() {
+        guard let q = router.pendingWorkoutQuote, !isChat, q.belongs(inTeamChatOf: teamAthleteId) else { return }
+        workoutQuote = q
+        router.pendingWorkoutQuote = nil
+        composerFocused = true
+    }
+
     private var isChat: Bool { store.thread.map { !$0.isTeam } ?? (conversation.map { !$0.isTeam } ?? false) }
     private var readOnly: Bool { store.thread?.readOnly ?? conversation?.readOnly ?? false }
 
@@ -439,13 +449,8 @@ struct ChatView: View {
                                fetchedActual: traceActual)
         }
         // "Message coach about this" from a workout sheet.
-        .onChange(of: router.pendingWorkoutQuote, initial: true) { _, q in
-            // Only the team chat takes a workout from the calendar.
-            guard let q, !isChat else { return }
-            workoutQuote = q
-            router.pendingWorkoutQuote = nil
-            composerFocused = true
-        }
+        .onChange(of: router.pendingWorkoutQuote, initial: true) { attachPendingQuote() }
+        .onChange(of: teamAthleteId) { attachPendingQuote() } // known once the chat loads
         .onChange(of: imageItems) { _, newItems in
             guard !newItems.isEmpty else { return }
             Task { await stageImagesFromPicker(newItems) }
@@ -702,7 +707,7 @@ struct ChatView: View {
                                  onPasteVideo: { url in Task { await stageVideo(url) } })
                     .overlay(alignment: .topLeading) {
                         if draft.isEmpty {
-                            Text(staged.isEmpty && stagedVideo == nil ? (isChat ? "Message" : "Message your coach…") : "Add a caption…")
+                            Text(staged.isEmpty && stagedVideo == nil ? (teamAthleteId == profile.id ? "Message your coach…" : "Message") : "Add a caption…")
                                 .foregroundStyle(RB.textFaint)
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)

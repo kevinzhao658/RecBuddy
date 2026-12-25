@@ -9,8 +9,13 @@ struct WorkoutDetailSheet: View {
     var fetchedActual: WorkoutActual? = nil
     /// Runs after an edit, with the days it touched. Nil hides Edit (from chat).
     var onEdited: ((Set<String>) -> Void)? = nil
+    /// The athlete, when a coach opened this from their calendar.
+    var athleteName: String? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var session
+    @Environment(CoachSettingsStore.self) private var coachSettings
+    @Environment(CelebrationRain.self) private var rain
+    @State private var celebrations: CelebrationsStore?
     @State private var logOpen = false
     @State private var editOpen = false
     @State private var busy = false
@@ -23,6 +28,9 @@ struct WorkoutDetailSheet: View {
 
     /// False when a coach opened an athlete's workout from chat: view only.
     private var isMine: Bool { store.canLog(workout) }
+    private var athleteFirstName: String? { athleteName?.split(separator: " ").first.map(String.init) }
+    /// Hidden while the workout isn't done; they come back when it is.
+    private var shownCelebrations: CelebrationsStore? { live.status == "done" ? celebrations : nil }
 
     var body: some View {
         // NOTE: previously a ZStack with an ignoresSafeArea gradient overlay +
@@ -42,7 +50,7 @@ struct WorkoutDetailSheet: View {
 
                     // Date + title
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(Week.fmtDayDate(live.date))
+                        Text([athleteName, Week.fmtDayDate(live.date)].compactMap { $0 }.joined(separator: ", "))
                             .font(.caption)
                             .foregroundStyle(RB.textMute)
                         Text(live.title)
@@ -51,6 +59,10 @@ struct WorkoutDetailSheet: View {
                         if let line = live.attribution(isOwn: store.isOwn) {
                             Text(line).font(.subheadline).foregroundStyle(RB.textMute)
                         }
+                    }
+
+                    if let items = shownCelebrations?.items, !items.isEmpty {
+                        CelebrationBadges(items: items)
                     }
 
                     // Stat tiles
@@ -119,8 +131,17 @@ struct WorkoutDetailSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
                 .background(RB.bg.opacity(0.96))
+            } else if !isMine {
+                coachBar
             }
         }
+        .task(id: live.status) {
+            guard live.status == "done", let me = session.profile?.id else { return }
+            let store = celebrations ?? CelebrationsStore(workoutId: live.id, me: me)
+            celebrations = store
+            await store.load()
+        }
+        .onChange(of: rain.arrivals) { Task { await celebrations?.load() } }
         .presentationDetents([.large])
         .sheet(isPresented: $editOpen) {
             WorkoutFormView(form: WorkoutForm(isOwn: store.isOwn, editing: live)) { days in
@@ -135,16 +156,38 @@ struct WorkoutDetailSheet: View {
         }
     }
 
-    // MARK: - Message coach about this
+    // MARK: - Coach's actions
 
-    /// Opens chat with this workout attached to the composer.
+    @ViewBuilder private var coachBar: some View {
+        let celebrate = shownCelebrations.flatMap { $0.loaded ? $0 : nil }
+        if athleteFirstName != nil || celebrate != nil {
+            VStack(spacing: 14) {
+                if let athleteFirstName {
+                    Button("Message \(athleteFirstName)") { messageAboutThis() }
+                        .buttonStyle(VoltButtonStyle(prominent: false))
+                }
+                if let celebrate {
+                    CelebrateBar(store: celebrate, saved: coachSettings.settings.celebrationEmojis, athlete: athleteFirstName)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .background(RB.bg.opacity(0.96))
+        }
+    }
+
+    // MARK: - Message about this
+
+    /// Opens the athlete's team chat with this workout attached to the composer.
+    private func messageAboutThis() {
+        AppRouter.shared.pendingWorkoutQuote = WorkoutQuote(
+            workoutId: live.id, date: live.date, type: live.type, title: live.title, athleteId: workout.athleteId)
+        AppRouter.shared.openChat = true
+        dismiss()
+    }
+
     private var messageCoachButton: some View {
-        Button {
-            AppRouter.shared.pendingWorkoutQuote = WorkoutQuote(
-                workoutId: live.id, date: live.date, type: live.type, title: live.title)
-            AppRouter.shared.openChat = true
-            dismiss()
-        } label: {
+        Button(action: messageAboutThis) {
             Image(systemName: "bubble.left.and.text.bubble.right")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)

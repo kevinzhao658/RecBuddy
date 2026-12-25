@@ -69,6 +69,7 @@ struct MainTabs: View {
         Group {
             if landed { pager } else { Color.clear }
         }
+        .celebrationRain(athleteId: profile.id)
         .environment(coachSettings)
         .task(id: profile.coachAccess) { if profile.coachAccess { await coachSettings.load() } }
         .onAppear {

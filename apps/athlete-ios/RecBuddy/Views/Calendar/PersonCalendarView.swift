@@ -83,7 +83,8 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         .background(RB.bg.ignoresSafeArea())
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in
-            WorkoutDetailSheet(workout: w, store: store, unit: unit, onEdited: showSaved)
+            WorkoutDetailSheet(workout: w, store: store, unit: unit, onEdited: showSaved,
+                               athleteName: person.isOwn ? nil : person.name)
         }
         .sheet(isPresented: $adding) {
             WorkoutFormView(form: WorkoutForm(athleteId: person.id, isOwn: person.isOwn, day: selectedDate),
