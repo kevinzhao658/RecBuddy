@@ -18,6 +18,9 @@ struct WorkoutDetailSheet: View {
     }
     private var actual: WorkoutActual? { store.actualsByWorkout[workout.id] ?? fetchedActual }
 
+    /// False when a coach opened an athlete's workout from chat: view only.
+    private var isMine: Bool { store.canLog(workout) }
+
     var body: some View {
         // NOTE: previously a ZStack with an ignoresSafeArea gradient overlay +
         // .presentationBackground — that combination drove an AttributeGraph
@@ -29,7 +32,7 @@ struct WorkoutDetailSheet: View {
                     HStack {
                         typeChip
                         Spacer()
-                        if session.hasCoach == true { messageCoachButton }
+                        if isMine, session.hasCoach == true { messageCoachButton }
                         closeButton
                     }
 
@@ -65,7 +68,7 @@ struct WorkoutDetailSheet: View {
                     // Logged run card
                     if let a = actual {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("YOUR LOGGED RUN")
+                            RBLabel(isMine ? "YOUR LOGGED RUN" : "LOGGED RUN")
                             loggedRunCard(a)
                         }
                     }
@@ -80,7 +83,7 @@ struct WorkoutDetailSheet: View {
         }
         .background(RB.bg.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {
-            if live.type != "rest" {
+            if isMine, live.type != "rest" {
                 VStack(spacing: 10) {
                     if live.status == "done" {
                         // Edit in place — no unmark-and-relog needed to fix a note.

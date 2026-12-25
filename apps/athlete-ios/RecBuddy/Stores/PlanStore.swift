@@ -7,6 +7,16 @@ import Supabase
 /// 'done'/'planned'); logging inserts workout_actuals (source 'manual').
 @Observable @MainActor
 final class PlanStore {
+    /// Whose plan this is. Access rules also let a coach read their athletes'
+    /// rows, so every read must name the athlete; never rely on RLS for scope.
+    let athleteId: String
+    private let client: SupabaseClient
+
+    init(athleteId: String, client: SupabaseClient = Supa.shared) {
+        self.athleteId = athleteId
+        self.client = client
+    }
+
     enum Phase: Equatable { case idle, loading, error(String) }
     private(set) var phase: Phase = .idle
     private(set) var workoutsByDate: [String: [Workout]] = [:]  // date -> that day's workouts (created_at order)
@@ -95,26 +105,26 @@ final class PlanStore {
     func refresh() async {
         phase = .loading
         do {
-            // Fetch the athlete's plan once (RLS scopes to the signed-in athlete).
+            // Fetch the athlete's plan once (named explicitly: a coach can read other plans).
             // Plan is week-independent so we do this before the stale-week guard.
             if plan == nil {
-                let plans: [Plan] = try await Supa.shared.from("plans")
-                    .select().limit(1).execute().value
+                let plans: [Plan] = try await client.from("plans")
+                    .select().eq("athlete_id", value: athleteId).limit(1).execute().value
                 if plan == nil { plan = plans.first }
             }
 
             let from = weekMonday
             let to = Week.addDays(weekMonday, 6)
-            let workouts: [Workout] = try await Supa.shared.from("workouts")
-                .select().gte("date", value: from).lte("date", value: to)
+            let workouts: [Workout] = try await client.from("workouts")
+                .select().eq("athlete_id", value: athleteId).gte("date", value: from).lte("date", value: to)
                 .order("date").order("created_at").execute().value
             guard weekMonday == from else { return } // stale response — a newer week won
             workoutsByDate = Dictionary(grouping: workouts, by: \.date)
             let ids = workouts.map(\.id)
             if ids.isEmpty { actualsByWorkout = [:] }
             else {
-                let actuals: [WorkoutActual] = try await Supa.shared.from("workout_actuals")
-                    .select().in("workout_id", values: ids)
+                let actuals: [WorkoutActual] = try await client.from("workout_actuals")
+                    .select().eq("athlete_id", value: athleteId).in("workout_id", values: ids)
                     .order("recorded_at", ascending: false).execute().value
                 guard weekMonday == from else { return } // stale response — a newer week won
                 // Newest-first + keep-first: legacy duplicate rows resolve to the latest log.
@@ -125,8 +135,8 @@ final class PlanStore {
             // Standalone extras: fetch a padded UTC range, bucket by local day.
             let padFrom = Week.addDays(from, -1) + "T00:00:00+00:00"
             let padTo = Week.addDays(to, 2) + "T00:00:00+00:00"
-            let extras: [WorkoutActual] = try await Supa.shared.from("workout_actuals")
-                .select().is("workout_id", value: nil)
+            let extras: [WorkoutActual] = try await client.from("workout_actuals")
+                .select().eq("athlete_id", value: athleteId).is("workout_id", value: nil)
                 .gte("recorded_at", value: padFrom).lt("recorded_at", value: padTo)
                 .order("recorded_at").execute().value
             guard weekMonday == from else { return } // stale response — a newer week won
@@ -159,14 +169,18 @@ final class PlanStore {
         let dates = Week.monthGridDates(anchor: anchor)
         guard let first = dates.first, let last = dates.last else { return }
         do {
-            let workouts: [Workout] = try await Supa.shared.from("workouts")
-                .select().gte("date", value: first).lte("date", value: last)
+            let workouts: [Workout] = try await client.from("workouts")
+                .select().eq("athlete_id", value: athleteId).gte("date", value: first).lte("date", value: last)
                 .order("date").order("created_at").execute().value
             monthWorkouts = Dictionary(grouping: workouts, by: \.date)
         } catch {
             // Silently ignore — month grid dots are best-effort.
         }
     }
+
+    /// Only the athlete logs, edits, or completes their own workouts. A coach
+    /// who opens an athlete's workout from chat just looks at it.
+    func canLog(_ workout: Workout) -> Bool { workout.athleteId == athleteId }
 
     /// Optimistic mark-done/undo via the mark_workout_status RPC; rolls back on failure.
     /// Uses explicit entry reassignment (not optional-chain mutation) so @Observable
@@ -183,7 +197,7 @@ final class PlanStore {
         setMonthStatus(workoutId: workout.id, date: workout.date, to: status)
         publishTodaySnapshot()
         do {
-            try await Supa.shared.rpc("mark_workout_status",
+            try await client.rpc("mark_workout_status",
                 params: ["p_workout_id": workout.id, "p_status": status]).execute()
         } catch {
             // Roll back optimistic update.
@@ -217,7 +231,7 @@ final class PlanStore {
                 hr: Int?, feel: Int?, note: String?, activity: String? = nil,
                 avgWatts: Int? = nil) async throws {
         struct ExistingRow: Decodable { let id: String }
-        let existing: [ExistingRow] = try await Supa.shared.from("workout_actuals")
+        let existing: [ExistingRow] = try await client.from("workout_actuals")
             .select("id").eq("workout_id", value: workout.id).limit(1).execute().value
         if let row = existing.first {
             try await updateRun(actualId: row.id, dist: dist, time: time, pace: pace,
@@ -241,7 +255,7 @@ final class PlanStore {
                                 dist: dist, pace: pace, time: time, hr: hr, feel: feel,
                                 note: note, source: "manual", activity: activity,
                                 avg_watts: avgWatts)
-            try await Supa.shared.from("workout_actuals").insert(row).execute()
+            try await client.from("workout_actuals").insert(row).execute()
         }
         do {
             try await setStatus(workout, to: "done")
@@ -270,7 +284,7 @@ final class PlanStore {
         // it); other flows leave a synced value untouched.
         if activity == "ride" { patch["avg_watts"] = avgWatts.map { .integer($0) } ?? .null }
         else if let avgWatts { patch["avg_watts"] = .integer(avgWatts) }
-        try await Supa.shared.from("workout_actuals")
+        try await client.from("workout_actuals")
             .update(patch).eq("id", value: actualId).execute()
         await refresh()
     }
@@ -296,13 +310,13 @@ final class PlanStore {
         let row = NewExtra(athlete_id: athleteId, dist: dist, pace: pace, time: time,
                            source: "manual", recorded_at: Week.localNoonTimestamp(date),
                            activity: activity, avg_watts: avgWatts)
-        try await Supa.shared.from("workout_actuals").insert(row).execute()
+        try await client.from("workout_actuals").insert(row).execute()
     }
 
     /// Delete an actual row (used by the extra-card delete flow; the caller
     /// records the source_id in the excluded set so sync never re-imports it).
     func deleteActual(id: String) async throws {
-        try await Supa.shared.from("workout_actuals").delete().eq("id", value: id).execute()
+        try await client.from("workout_actuals").delete().eq("id", value: id).execute()
         await refresh()
     }
 

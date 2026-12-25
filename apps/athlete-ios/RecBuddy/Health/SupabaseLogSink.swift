@@ -1,6 +1,8 @@
 import Foundation
 import Supabase
 
+/// Every read names the athlete: access rules also let a coach read their
+/// athletes' rows, and a run must only ever match the runner's own workouts.
 /// ActivityLogSink backed by Supabase directly — no dependence on PlanStore's
 /// week cache, so a background wake can classify and write on its own. A
 /// unique-violation on (athlete_id, source, source_id) means "already synced"
@@ -8,25 +10,30 @@ import Supabase
 @MainActor
 final class SupabaseLogSink: ActivityLogSink {
     private let athleteId: String
-    init(athleteId: String) { self.athleteId = athleteId }
+    private let client: SupabaseClient
+    init(athleteId: String, client: SupabaseClient = Supa.shared) {
+        self.athleteId = athleteId
+        self.client = client
+    }
 
     func dayContext(_ day: String) async throws
         -> (workouts: [Workout], loggedWorkoutIds: Set<String>, knownSourceIds: Set<String>) {
-        let workouts: [Workout] = try await Supa.shared.from("workouts")
-            .select().eq("date", value: day).order("created_at").execute().value
+        let workouts: [Workout] = try await client.from("workouts")
+            .select().eq("athlete_id", value: athleteId).eq("date", value: day).order("created_at").execute().value
         struct Row: Decodable { let workout_id: String?; let source_id: String? }
         var logged = Set<String>(), known = Set<String>()
         if !workouts.isEmpty {
-            let rows: [Row] = try await Supa.shared.from("workout_actuals")
+            let rows: [Row] = try await client.from("workout_actuals")
                 .select("workout_id, source_id")
+                .eq("athlete_id", value: athleteId)
                 .in("workout_id", values: workouts.map(\.id)).execute().value
             logged = Set(rows.compactMap(\.workout_id))
             known = Set(rows.compactMap(\.source_id))
         }
         // Standalone rows near this day (padded UTC window) also count as known.
         struct SRow: Decodable { let source_id: String? }
-        let srows: [SRow] = try await Supa.shared.from("workout_actuals")
-            .select("source_id").is("workout_id", value: nil)
+        let srows: [SRow] = try await client.from("workout_actuals")
+            .select("source_id").eq("athlete_id", value: athleteId).is("workout_id", value: nil)
             .gte("recorded_at", value: Week.addDays(day, -1) + "T00:00:00+00:00")
             .lt("recorded_at", value: Week.addDays(day, 2) + "T00:00:00+00:00")
             .execute().value
@@ -51,12 +58,12 @@ final class SupabaseLogSink: ActivityLogSink {
                             activity: sample.kind.activityString,
                             avg_watts: sample.avgWatts)
         do {
-            try await Supa.shared.from("workout_actuals").insert(row).execute()
+            try await client.from("workout_actuals").insert(row).execute()
         } catch {
             // 23505 unique violation on the dedup index = already synced -> success.
             guard "\(error)".contains("23505") || "\(error)".contains("duplicate key") else { throw error }
         }
-        try await Supa.shared.rpc("mark_workout_status",
+        try await client.rpc("mark_workout_status",
             params: ["p_workout_id": workoutId, "p_status": "done"]).execute()
     }
 
@@ -77,7 +84,7 @@ final class SupabaseLogSink: ActivityLogSink {
                                 activity: sample.kind.activityString,
                                 avg_watts: sample.avgWatts)
         do {
-            try await Supa.shared.from("workout_actuals").insert(row).execute()
+            try await client.from("workout_actuals").insert(row).execute()
         } catch {
             guard "\(error)".contains("23505") || "\(error)".contains("duplicate key") else { throw error }
         }
