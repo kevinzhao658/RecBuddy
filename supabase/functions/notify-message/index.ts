@@ -32,7 +32,13 @@ Deno.serve(async (req) => {
     if (error) { console.error('members query', error); return new Response('retry', { status: 500 }) }
     members = data ?? []
   }
-  let to = recipients(thread as ThreadInfo, members, from)
+  let coachIds: string[] = []
+  if (thread.kind === 'team' && thread.athlete_id) {
+    const { data, error } = await supa.from('coach_athlete').select('coach_id').eq('athlete_id', thread.athlete_id)
+    if (error) { console.error('coaches query', error); return new Response('retry', { status: 500 }) }
+    coachIds = (data ?? []).map((c) => c.coach_id)
+  }
+  let to = recipients(thread as ThreadInfo, members, from, coachIds)
   if (to.length === 0) return new Response('skip')
 
   // Nobody gets pushed a message from someone they blocked.

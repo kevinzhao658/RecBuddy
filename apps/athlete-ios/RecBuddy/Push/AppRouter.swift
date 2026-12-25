@@ -13,6 +13,21 @@ final class AppRouter {
     var openChat = false
     /// Set with openChat by a push tap: ChatsView opens this conversation.
     var openThreadId: String?
+    /// Set by tapping a celebration: your calendar opens this workout and clears it.
+    var openWorkoutId: String?
+    /// The tab a tapped notification is waiting to open.
+    var target: AppTab? { openWorkoutId != nil ? .calendar : openChat ? .chat : nil }
+
+    /// Celebrations carry the workout they're about. Everything else is a message.
+    func open(notification info: [AnyHashable: Any]) {
+        if let workoutId = info["workout_id"] as? String {
+            openWorkoutId = workoutId
+        } else {
+            openThreadId = info["thread_id"] as? String
+            openChat = true
+        }
+    }
+
     /// Tabs showing a screen on top of their main one: a conversation in Chat,
     /// or an athlete's calendar in Athletes.
     private(set) var pushedTabs: Set<AppTab> = []

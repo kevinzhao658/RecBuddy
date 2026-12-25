@@ -419,6 +419,10 @@ verify_jwt = false
 # Database Webhook on message_reactions INSERT/UPDATE; guarded by x-webhook-secret.
 verify_jwt = false
 
+[functions.notify-celebration]
+# Database Webhook on workout_celebrations INSERT; guarded by x-webhook-secret.
+verify_jwt = false
+
 [functions.notify-report]
 # Database Webhook on content_reports INSERT (no user JWT); guarded by x-webhook-secret.
 verify_jwt = false

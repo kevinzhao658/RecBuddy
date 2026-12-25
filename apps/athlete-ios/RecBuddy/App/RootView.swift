@@ -73,7 +73,7 @@ struct MainTabs: View {
         .task(id: profile.coachAccess) { if profile.coachAccess { await coachSettings.load() } }
         .onAppear {
             guard !landed else { return }
-            router.tab = AppTab.landing(isCoach: profile.coachAccess, hasTarget: router.openChat)
+            router.tab = AppTab.landing(isCoach: profile.coachAccess, target: router.target)
             landed = true
         }
         .background(
@@ -104,6 +104,8 @@ struct MainTabs: View {
                 router.openChat = false
             }
         }
+        // The calendar picks the workout up from there.
+        .onChange(of: router.openWorkoutId, initial: true) { _, id in if id != nil { go(.calendar) } }
         .alert("Couldn't use your invite code", isPresented: Binding(
             get: { session.redeemNotice != nil }, set: { if !$0 { session.clearRedeemNotice() } })) {
             Button("OK", role: .cancel) {}

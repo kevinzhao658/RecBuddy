@@ -15,6 +15,8 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     let refresh: () async -> Void
     /// Runs in place of `refresh` after adding or editing a workout.
     var onSaved: (() async -> Void)? = nil
+    /// A workout to open once its week has loaded. Cleared when it opens.
+    var openWorkout: Binding<Workout?> = .constant(nil)
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let banners: Banners
 
@@ -89,6 +91,11 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         }
         .sheet(item: $selectedExtra) { a in
             ExtraActivitySheet(actual: a, store: store, unit: unit)
+        }
+        .onChange(of: openWorkout.wrappedValue, initial: true) { _, workout in
+            guard let workout else { return }
+            openWorkout.wrappedValue = nil
+            Task { await show(day: workout.date); selected = workout }
         }
         .onChange(of: store.weekMonday) { _, _ in
             selectedDate = WeekStripLogic.defaultSelection(weekDates: store.weekDates,
@@ -373,12 +380,14 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                 selectedDate = date
             }
         } else {
-            Task {
-                store.weekMonday = Week.mondayOf(date)
-                await store.refresh()
-                selectedDate = date
-            }
+            Task { await show(day: date) }
         }
+    }
+
+    private func show(day: String) async {
+        store.weekMonday = Week.mondayOf(day)
+        await store.refresh()
+        selectedDate = day
     }
 
     private var todayChip: some View {

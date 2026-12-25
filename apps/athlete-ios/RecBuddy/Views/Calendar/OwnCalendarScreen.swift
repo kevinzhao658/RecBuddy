@@ -11,6 +11,9 @@ struct OwnCalendarScreen: View {
     @State private var store: PlanStore
     @State private var accountOpen = false
     @State private var confirmOpen = false
+    @State private var openWorkout: Workout?
+    @State private var workoutGone = false
+    @State private var router = AppRouter.shared
     @State private var linkRequests: [LinkRequest] = []
     // Drives the sync badge's arrow rotation while a pass runs.
     @State private var syncSpin = false
@@ -34,7 +37,8 @@ struct OwnCalendarScreen: View {
                 // A coach's first workout of their own makes them an athlete too.
                 if !profile.athleteAccess { await session.refreshProfile() }
                 await syncAndRefresh()
-            }
+            },
+            openWorkout: $openWorkout
         ) {
             if health.state.connected { healthSyncBadge }
         } banners: {
@@ -50,6 +54,20 @@ struct OwnCalendarScreen: View {
             await syncAndRefresh()
         }
         .task { await loadLinkRequests() }
+        .onChange(of: router.openWorkoutId, initial: true) { _, id in
+            guard let id else { return }
+            router.openWorkoutId = nil
+            accountOpen = false; confirmOpen = false   // one sheet at a time
+            Task {
+                do {
+                    openWorkout = try await store.ownWorkout(id: id)
+                    workoutGone = openWorkout == nil
+                } catch {}   // offline: the calendar already says so
+            }
+        }
+        .alert("That workout was removed from your plan.", isPresented: $workoutGone) {
+            Button("OK", role: .cancel) {}
+        }
         .sheet(isPresented: $accountOpen, onDismiss: {
             Task { await loadLinkRequests() }
             Task { await store.refresh() }   // the race may have changed in there

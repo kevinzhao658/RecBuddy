@@ -168,6 +168,13 @@ final class PlanStore {
         }
     }
 
+    /// One of this person's workouts, or nil if it's gone.
+    func ownWorkout(id: String) async throws -> Workout? {
+        let rows: [Workout] = try await client.from("workouts").select(Workout.columns)
+            .eq("id", value: id).eq("athlete_id", value: athleteId).execute().value
+        return rows.first
+    }
+
     /// Fetch all workouts in the calendar grid for the month containing `anchor`.
     /// Updates monthWorkouts; silently ignores network errors (dots are best-effort).
     func loadMonth(anchor: String) async {

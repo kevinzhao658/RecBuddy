@@ -8,9 +8,8 @@ enum AppTab: Hashable {
     }
 
     /// Where the app opens. A tapped notification wins over the usual tab.
-    static func landing(isCoach: Bool, hasTarget: Bool) -> AppTab {
-        if hasTarget { return .chat }
-        return isCoach ? .athletes : .calendar
+    static func landing(isCoach: Bool, target: AppTab?) -> AppTab {
+        target ?? (isCoach ? .athletes : .calendar)
     }
 
     /// The tab `step` places over, or nil past either end.
