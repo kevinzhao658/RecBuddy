@@ -287,9 +287,9 @@ struct GoalSettingsView: View {
         } catch {
             let msg = error.localizedDescription
             if msg.lowercased().contains("no plan yet") {
-                self.error = "No plan yet — your coach creates the plan first."
+                self.error = "Your coach needs to create your plan first."
             } else {
-                self.error = "Couldn't save — try again."
+                self.error = "We couldn't save that. Please try again."
             }
         }
     }

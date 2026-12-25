@@ -20,7 +20,7 @@ struct ConnectedServicesSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Apple Health").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    Text(health.state.connected ? connectedCaption : "Log runs & rides automatically")
+                    Text(health.state.connected ? connectedCaption : "Log runs and rides automatically")
                         .font(.caption).foregroundStyle(RB.textMute)
                 }
                 Spacer()
@@ -41,7 +41,7 @@ struct ConnectedServicesSection: View {
                 Toggle("Auto-sync", isOn: $state.autoSyncEnabled)
                     .font(.subheadline).foregroundStyle(.white)
                     .tint(RB.accent)
-                Text("If Health access was denied, enable it in iOS Settings > Privacy & Security > Health.")
+                Text("If you turned off Health access, you can turn it back on in Settings > Privacy & Security > Health.")
                     .font(.caption2).foregroundStyle(RB.textFaint)
             }
         }
