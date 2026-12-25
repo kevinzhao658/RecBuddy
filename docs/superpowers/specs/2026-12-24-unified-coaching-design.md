@@ -3,7 +3,7 @@
 **Date:** 2026-12-24
 **Branch:** `feat/unified-coaching` (off `dev`)
 **Status:** awaiting Kevin's approval
-**Mockups:** `2026-12-24-unified-coaching-mockups.html`, in this folder. The mockups set the look, and this document sets the behavior. Where they disagree, this document wins.
+**Mockups:** `2026-12-24-unified-coaching-mockups.html`, in this folder. The mockups set the look, and this document sets the behavior. Where they disagree, this document wins. One known difference is that the mockups show access as read-only for the athlete, but the athlete can change it.
 
 Choices marked **(my call)** are Claude's. Kevin decided everything else.
 
@@ -25,7 +25,7 @@ He doesn't want a second app inside the first. Everyone is a user with the same 
 
 - Becoming a coach on iPhone. Coach signup stays on the web.
 - The workout library, drag and drop, week duplication, and goal editing for an athlete on iPhone. Those stay on the web.
-- Sending or showing celebrations on the web.
+- Read receipts, and separate read marks for each coach in a team chat. Kevin chose to leave these out for now.
 - Workouts linked across days, so that changing one changes the rest.
 - Other new notification types, the people directory, and the new App Store icon. Each is separate work.
 
@@ -103,8 +103,8 @@ Shipping any of these counts as a failure.
 ### Coaches lists
 
 - Both the coach's view of an athlete's coaches and the athlete's own Settings > Coaches show plain rows with name, role, and access. A light line separates the head coach from the others.
-- Tapping a coach opens their page. The head coach can change role and access there, and can remove the coach from the athlete. Everyone else sees it read-only.
-- The athlete's version of that page also has **Can edit workouts I add**, Remove coach, and Block.
+- Tapping a coach opens their page. The head coach can change role and access there, and can remove the coach from the athlete. Other coaches see it read-only.
+- The athlete can change access, but not role. Their version of the page also has **Can edit workouts I add**, Remove coach, and Block. Those work on every coach, including the head coach.
 
 ### Settings
 
@@ -117,9 +117,11 @@ Shipping any of these counts as a failure.
 | Celebration emojis | 🎉 | Up to four saved emojis |
 | Race countdown | 2 weeks | When the ring turns lime: 1, 2, 3, or 4 weeks, or never |
 
-These three are saved on the coach's account, so they follow the coach to a new phone. **(my call)**
+These three are saved on the coach's account, so they follow the coach to a new phone.
 
 ### Celebrations
+
+Coaches can celebrate from the iPhone app and the website. The website needs its own mockup, approved by Kevin, before that part is built. It sends the coach's saved emojis, which are changed in the iPhone app's Coach settings. **(my call)**
 
 - On a completed workout, the coach's saved emojis appear as circles under the Message button, spread across its width. A **…** circle at the end picks any other emoji.
 - Pressing one sends it. It fades and can't be pressed again on that workout. There is no undo. Coaches can send several.
@@ -133,9 +135,11 @@ These three are saved on the coach's account, so they follow the coach to a new 
 
 ## Who can change a workout
 
+The athlete has master rights over their plan. The one exception is a workout created by a coach who is still on their team.
+
 | Workout | Who can change it by default | Who can adjust that |
 |---|---|---|
-| Planned by a coach | That athlete's coaches with Edit or Admin access | The head coach, by changing a coach's access |
+| Planned by a coach | That athlete's coaches with Edit or Admin access | The head coach or the athlete, by changing a coach's access |
 | Planned by a coach, changed by the athlete | Nobody | The coach who planned it, in Coach settings |
 | Added by the athlete | Only the athlete | The athlete, for each coach |
 
@@ -143,18 +147,20 @@ These three are saved on the coach's account, so they follow the coach to a new 
 
 - A coach needs Edit or Admin access **and** the athlete's switch to change a workout the athlete added. All linked coaches can always see it.
 - Editing someone's workout doesn't change who planned it. **(my call)**
-- If the coach who planned a workout is unknown, has left the athlete, or deleted their account, the head coach's switch applies. If there's no head coach either, the athlete can edit it. **(my call)**
-- An athlete with no coaches can edit everything. **(my call)**
+- Once the coach who planned a workout has left, been removed or blocked, or deleted their account, the athlete can always edit it.
+- Workouts from before this release have no recorded creator, but only coaches could create them. They follow the head coach's switch, or are the athlete's to edit if there's no head coach. **(my call)**
+- An athlete with no coaches can edit everything.
 - When a coach coaches themselves, they can edit everything on their own calendar. **(my call)**
 
 **Roles.** Read sees the plan, messages, and celebrates. Edit also adds and changes workouts. Admin also invites other coaches.
 
-- Only the head coach sets another coach's role and access.
+- Only the head coach sets another coach's role. The head coach and the athlete can both set access.
 - An athlete has at most one head coach. Naming a new one asks for confirmation, gives them Admin, and makes the old head an assistant who keeps Admin access. **(my call)**
 - If there is no head coach, the athlete can set roles. **(my call)**
-- The athlete can always remove or block a coach. Any coach can remove themselves. **(my call)**
+- The athlete can always remove or block any coach, including the head coach.
+- Any coach can remove themselves. **(my call)**
 
-**This changes the live product.** Today the athlete and any Admin coach can set access, and any Admin coach can remove coaches. Both lose that on iPhone and web.
+**This changes the live product.** Today any Admin coach can set access and remove coaches. Admin coaches who aren't the head coach lose both, on iPhone and web. Athletes keep what they have.
 
 ## Data and access
 
@@ -162,7 +168,7 @@ The database is the only place these rules live. Clients ask it and never work t
 
 ### Changes
 
-- **`workouts.created_by`**: nullable, references `profiles`, set to null when that profile is deleted. A trigger fills it with the signed-in user on insert and refuses later changes. Existing rows stay null.
+- **`workouts.created_by`**: nullable, and kept when that person's account is deleted, so a departed coach isn't confused with an unknown one. A trigger fills it with the signed-in user on insert and refuses later changes. Existing rows stay null.
 - **`coach_athlete.can_edit_athlete_workouts`**: boolean, default false.
 - **`coach_settings`**: one row per coach, holding `athletes_can_edit`, `celebration_emojis` (one to four), and `race_window_weeks` (1 to 4, null for never). A missing row means the defaults. Coaches read and write only their own.
 - **`workout_celebrations`**: `workout_id`, `athlete_id`, `coach_id`, `emoji`, `created_at`, and `seen_at`. The combination of workout, coach, and emoji is unique. Rows are deleted with their workout or coach.
@@ -172,15 +178,15 @@ The database is the only place these rules live. Clients ask it and never work t
 - One function, `can_edit_workout`, decides every update and delete on `workouts`. It is exposed as a computed field so that both apps can request it with each workout.
 - Inserts are allowed for the athlete, or for a coach with Edit or Admin access.
 - A `save_workout` RPC takes the fields and the list of days, creates the plan if there isn't one, and saves everything in one transaction. It refuses completed workouts. The iPhone app uses it. The web keeps its current queries, which the same rules cover.
-- Direct updates and inserts on `coach_athlete` are closed. Changes go through RPCs: `set_coach_role` and `set_coach_permission` for the head coach, and `set_coach_can_edit_mine` for the athlete. Invites and requests already use RPCs.
+- Direct updates and inserts on `coach_athlete` are closed. Changes go through RPCs: `set_coach_role` for the head coach, `set_coach_permission` for the head coach and the athlete, and `set_coach_can_edit_mine` for the athlete. Invites and requests already use RPCs.
 - Deleting a link is allowed for the athlete, the head coach, and the coach on that link.
 - A partial unique index enforces one head coach per athlete. Check prod for duplicates before adding it.
 - A `celebrate_workout` RPC checks that the workout is done, the coach is linked and not blocked, the value is a single emoji, and the limit of five isn't passed. A `mark_celebrations_seen` RPC is for the athlete.
 - The suspended-account write block and account deletion must cover both new tables.
 
-### Existing problem to fix first
+### Fixed ahead of this build
 
-The iPhone app loads workouts, plans, and runs without naming the person, because an athlete could only ever read their own. A coach can also read their athletes' rows. Every read in `PlanStore` and `SupabaseLogSink` must filter by `athlete_id`. This already affects anyone who both coaches and trains, since their calendar can show an athlete's workouts and Health sync can match a run to one.
+The iPhone app used to load workouts, plans, and runs without naming the person, so anyone who both coaches and trains could see athletes' workouts as their own. Branch `fix/own-data-only` fixes that and must merge first. It gives `PlanStore` an `athleteId`, which the shared calendar builds on, and makes other people's workouts view only.
 
 The widget and Health sync only ever use the signed-in person's own data.
 
@@ -193,12 +199,13 @@ The widget and Health sync only ever use the signed-in person's own data.
 ## Website changes
 
 - Hide Edit, drag, and delete on any workout the coach can't change. Show "Planned by" and "Added by".
-- Limit role and access controls in `TeamPopover` to the head coach.
+- Limit role, access, and remove controls in `TeamPopover` to the head coach.
+- Add celebration buttons to completed workouts, once the web mockup is approved.
 - Give new workouts the same title default. Today they always start as "Easy Run", whatever the type.
 
 ## Known limit
 
-Team chats store one "read" mark per message, shared by everyone. When one coach reads an athlete's message, it stops being bold for that athlete's other coaches too. The website's unread badge already works this way. Fixing it means tracking reads per person, so it's left for later. **(my call)**
+Team chats store one "read" mark per message, shared by everyone. When one coach reads an athlete's message, it stops being bold for that athlete's other coaches too. The website's unread badge already works this way. Kevin chose to leave it for now.
 
 ## Errors and empty states
 
@@ -223,7 +230,7 @@ All of this ships in the same PR, with the "Last updated" dates bumped.
 - **iPhone:** title defaults, solving the third value, unit conversion, day selection, ring progress, badge stacking, and landing tab.
 - **Push:** who receives team messages, and one push per coach per workout.
 - **By hand:** a coach and an athlete in two simulators, then a real iPhone for pushes and rain.
-- **Old app:** 1.2 still signs in, loads, logs runs, and chats against the new database. Its access buttons will show the existing "couldn't update" message.
+- **Old app:** 1.2 still signs in, loads, logs runs, and chats against the new database. Athletes can still change a coach's access from it.
 
 ## Build order
 
@@ -233,7 +240,7 @@ Each step works and is tested before the next begins.
 2. Person-scoped reads, the tabs, the Athletes list, and the shared calendar.
 3. Adding and editing workouts.
 4. Settings, Coach settings, and the coaches pages.
-5. Celebrations and notifications.
+5. Celebrations and notifications, on iPhone and then the website.
 6. Legal documents, store copy, and a full check.
 
 The database and website go live before the App Store build, because the app depends on them.
