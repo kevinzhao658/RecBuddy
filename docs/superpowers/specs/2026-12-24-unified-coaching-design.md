@@ -49,6 +49,15 @@ Shipping any of these counts as a failure.
 - A coach-only account gets its own empty calendar. Adding a first workout there creates its plan and turns on `is_athlete`. The app doesn't ask that account for Health access before then. **(my call)**
 - The "coaches use the web app" screen goes away.
 
+**Swiping between tabs**
+
+- Everyone can swipe left or right to move to the next or previous tab, in the same order as the tab bar. Tapping the bar still works.
+- The screen follows the finger, and the bar's highlight moves with it. A short swipe springs back. The first and last tabs don't wrap around. **(my call)**
+- Swiping across the week strip still changes the week, and swiping left on a chat still shows its actions. Those win over switching tabs. **(my call)**
+- Swiping works only on a tab's main screen. Inside a conversation or an athlete's calendar, a swipe from the left edge goes back instead. It's also off while a sheet is open. **(my call)**
+- With Reduce Motion on, the tab changes without the slide. **(my call)**
+- Every tab stays loaded, as today, so switching never reloads a screen or drops live chat.
+
 ### Calendar
 
 - One calendar screen serves every person. It takes the person being viewed.
@@ -227,9 +236,9 @@ All of this ships in the same PR, with the "Last updated" dates bumped.
 
 - **Database:** every row of the permission table, from both sides, including the unknown, departed, and self-coached cases. Also that direct table writes can't get around the RPCs.
 - **Mixed data:** an account that coaches and trains sees only its own workouts on its own calendar, widget, and Health sync.
-- **iPhone:** title defaults, solving the third value, unit conversion, day selection, ring progress, badge stacking, and landing tab.
+- **iPhone:** title defaults, solving the third value, unit conversion, day selection, ring progress, badge stacking, landing tab, and which tab a swipe leads to.
 - **Push:** who receives team messages, and one push per coach per workout.
-- **By hand:** a coach and an athlete in two simulators, then a real iPhone for pushes and rain.
+- **By hand:** swiping from every tab, including over the week strip, a chat row, and a scrolling list. Also a coach and an athlete in two simulators, then a real iPhone for pushes and rain.
 - **Old app:** 1.2 still signs in, loads, logs runs, and chats against the new database. Athletes can still change a coach's access from it.
 
 ## Build order
@@ -237,7 +246,7 @@ All of this ships in the same PR, with the "Last updated" dates bumped.
 Each step works and is tested before the next begins.
 
 1. Database rules and website changes.
-2. Person-scoped reads, the tabs, the Athletes list, and the shared calendar.
+2. The tabs and swiping between them, the Athletes list, and the shared calendar.
 3. Adding and editing workouts.
 4. Settings, Coach settings, and the coaches pages.
 5. Celebrations and notifications, on iPhone and then the website.
