@@ -70,7 +70,9 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 56) // clears the tab bar so the month legend is fully visible
         }
-        .refreshable { await refresh() }
+        // In its own task: SwiftUI cancels a pull to refresh when the screen
+        // redraws, and loading redraws it right away.
+        .refreshable { await Task { await refresh() }.value }
         .background(RB.bg.ignoresSafeArea())
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in

@@ -81,7 +81,7 @@ struct MainTabs: View {
         TabPager(tabs: tabs, tab: $router.tab, canSwipe: router.atTabRoot) { tab in
             switch tab {
             case .calendar: OwnCalendarScreen(profile: profile)
-            case .athletes: Color.clear
+            case .athletes: AthletesView(profile: profile)
             case .chat: ChatsView(profile: profile)
             }
         }
