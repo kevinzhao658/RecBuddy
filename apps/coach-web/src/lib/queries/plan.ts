@@ -68,13 +68,12 @@ export interface WorkoutDraft {
   type: Workout['type']; title: string; dist: number | null; pace: string | null
   est_minutes: number | null; dur: number | null; note: string; sets: [string, string][]
 }
+/** The athlete's one plan, created on first use. The server handles two people
+ *  adding a first workout at the same moment. */
 export async function getOrCreatePlanId(client: SupabaseClient, athleteId: string): Promise<string> {
-  const { data: existing, error } = await client.from('plans').select('id').eq('athlete_id', athleteId).limit(1).maybeSingle()
+  const { data, error } = await client.rpc('ensure_plan', { p_athlete_id: athleteId })
   if (error) throw error
-  if (existing) return existing.id
-  const { data: created, error: insErr } = await client.from('plans').insert({ athlete_id: athleteId }).select('id').single()
-  if (insErr) throw insErr
-  return created!.id
+  return data as string
 }
 
 /** Save a workout: update the row when `workoutId` is given, otherwise insert a
