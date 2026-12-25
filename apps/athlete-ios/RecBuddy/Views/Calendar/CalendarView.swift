@@ -4,7 +4,7 @@ struct CalendarView: View {
     let profile: Profile
     @Environment(SessionStore.self) private var session
     @Environment(HealthSyncService.self) private var health
-    @State private var store = PlanStore()
+    @State private var store: PlanStore
     @State private var selected: Workout?
     @State private var selectedExtra: WorkoutActual?
     @State private var accountOpen = false
@@ -23,6 +23,11 @@ struct CalendarView: View {
     enum Mode { case month, week }
     @State private var mode: Mode = .week
     @State private var monthAnchor: String = Week.todayISO()
+
+    init(profile: Profile) {
+        self.profile = profile
+        _store = State(initialValue: PlanStore(athleteId: profile.id))
+    }
 
     // The headliner shows the SELECTED day (today by default) — the week
     // columns pilot it. selectedDate is always inside the displayed week.

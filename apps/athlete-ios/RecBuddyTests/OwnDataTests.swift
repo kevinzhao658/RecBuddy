@@ -1,0 +1,89 @@
+import Testing
+import Foundation
+import Supabase
+@testable import RecBuddy
+
+/// Answers every request locally and remembers it, so tests can check exactly
+/// what the app asks the server for.
+private final class RecordingProtocol: URLProtocol {
+    nonisolated(unsafe) static var requests: [URLRequest] = []
+    static let lock = NSLock()
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        Self.lock.withLock { Self.requests.append(request) }
+        let body = request.url!.lastPathComponent == "workouts" ? Self.workout : "[]"
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(
+            url: request.url!, statusCode: 200, httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    // One workout, so the follow-up "runs for these workouts" query also happens.
+    static let workout = """
+        [{"id":"w1","plan_id":"p1","athlete_id":"me","date":"2026-12-24","type":"easy","title":"Easy Run",
+          "dist":5,"pace":null,"est_minutes":null,"dur":null,"note":null,"sets":[],"status":"planned"}]
+        """
+}
+
+private struct NoStorage: AuthLocalStorage {
+    func store(key: String, value: Data) throws {}
+    func retrieve(key: String) throws -> Data? { nil }
+    func remove(key: String) throws {}
+}
+
+/// A coach can read their athletes' rows, so any read that doesn't name the
+/// athlete mixes other people's training into the coach's own.
+@Suite(.serialized) @MainActor struct OwnDataTests {
+    private func recordingClient() -> SupabaseClient {
+        RecordingProtocol.lock.withLock { RecordingProtocol.requests = [] }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [RecordingProtocol.self]
+        return SupabaseClient(
+            supabaseURL: URL(string: "https://example.test")!, supabaseKey: "key",
+            options: .init(auth: .init(storage: NoStorage(), autoRefreshToken: false, accessToken: { nil }),
+                           global: .init(session: URLSession(configuration: config))))
+    }
+
+    private func expectOnlyMine(tables: [String], count: Int) {
+        let urls = RecordingProtocol.lock.withLock { RecordingProtocol.requests.compactMap(\.url) }
+        #expect(urls.count == count)
+        #expect(Set(urls.map(\.lastPathComponent)) == Set(tables))
+        for url in urls {
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            #expect(items.contains { $0.name == "athlete_id" && $0.value == "eq.me" }, "unscoped: \(url)")
+        }
+    }
+
+    @Test func theCalendarWeekAsksOnlyForMyRows() async {
+        let store = PlanStore(athleteId: "me", client: recordingClient())
+        await store.refresh()
+        #expect(store.phase == .idle)
+        expectOnlyMine(tables: ["plans", "workouts", "workout_actuals"], count: 4)
+    }
+
+    @Test func theCalendarMonthAsksOnlyForMyRows() async {
+        let store = PlanStore(athleteId: "me", client: recordingClient())
+        await store.loadMonth(anchor: "2026-12-24")
+        expectOnlyMine(tables: ["workouts"], count: 1)
+    }
+
+    @Test func healthSyncMatchesOnlyAgainstMyRows() async throws {
+        let sink = SupabaseLogSink(athleteId: "me", client: recordingClient())
+        _ = try await sink.dayContext("2026-12-24")
+        expectOnlyMine(tables: ["workouts", "workout_actuals"], count: 3)
+    }
+
+    @Test func onlyMyOwnWorkoutsCanBeLogged() {
+        let store = PlanStore(athleteId: "me", client: recordingClient())
+        func workout(of athlete: String) -> Workout {
+            Workout(id: "w", planId: "p", athleteId: athlete, date: "2026-12-24", type: "easy",
+                    title: "Easy Run", dist: 5, pace: nil, estMinutes: nil, dur: nil, note: nil,
+                    sets: [], status: "planned")
+        }
+        #expect(store.canLog(workout(of: "me")))
+        #expect(!store.canLog(workout(of: "my-athlete")))
+    }
+}

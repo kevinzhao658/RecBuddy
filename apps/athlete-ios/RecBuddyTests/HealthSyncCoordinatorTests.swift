@@ -168,6 +168,18 @@ final class FakeSink: ActivityLogSink {
         #expect(state.pending.first?.candidates.map(\.id) == ["w3", "w4"])
     }
 
+    @Test func aSyncDropsWaitingChoicesThatAreNotTheAthletesOwn() async {
+        let p = FakeProvider()   // the run is older than the sync window: not fetched again
+        let s = FakeSink(); s.workouts = [workout("mine", type: "easy")]
+        let (c, state) = make(p, s)
+        state.addPending(PendingActivity(sample: sample("r1"), candidates: [
+            PendingCandidate(id: "mine", title: "easy", type: "easy"),
+            PendingCandidate(id: "my-athletes", title: "tempo", type: "tempo"),
+        ]))
+        let newPending = await c.sync()
+        #expect(state.pending.first?.candidates.map(\.id) == ["mine"])
+        #expect(newPending == 0)
+    }
     @Test func duplicateRecordingsOfOneRunAutoLogOnce() async {
         // Coros + Watch both wrote the same run; only the richer copy imports.
         let p = FakeProvider()

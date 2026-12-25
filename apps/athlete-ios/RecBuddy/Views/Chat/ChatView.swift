@@ -6,9 +6,9 @@ import UIKit
 struct ChatView: View {
     let profile: Profile
     /// The conversation to open; nil = the athlete's team chat.
-    var threadId: String? = nil
+    let threadId: String?
     /// Inbox row for this thread (title / members), when pushed from ChatsView.
-    var conversation: Conversation? = nil
+    let conversation: Conversation?
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -41,7 +41,7 @@ struct ChatView: View {
     // sheet (prescribed + logged run) for that workout.
     @State private var traceWorkout: Workout?
     @State private var traceActual: WorkoutActual?
-    @State private var tracePlanStore = PlanStore()
+    @State private var tracePlanStore: PlanStore
 
     // Report / block (App Store guideline 1.2) — long-press a coach's message.
     @State private var reportTarget: ReportSheet.Target?
@@ -61,6 +61,13 @@ struct ChatView: View {
     private let router = AppRouter.shared
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
+
+    init(profile: Profile, threadId: String? = nil, conversation: Conversation? = nil) {
+        self.profile = profile
+        self.threadId = threadId
+        self.conversation = conversation
+        _tracePlanStore = State(initialValue: PlanStore(athleteId: profile.id))
+    }
 
     private struct StagedImage: Identifiable {
         let id = UUID()

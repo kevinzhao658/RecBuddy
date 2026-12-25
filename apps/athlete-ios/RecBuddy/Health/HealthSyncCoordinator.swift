@@ -78,8 +78,26 @@ final class HealthSyncCoordinator {
                 }
             }
         }
+        await pruneWaitingChoices()
         if allDaysSucceeded { state.markSynced(at: passStart) }
         return newPending
+    }
+
+    /// Waiting activities older than the sync window aren't classified again,
+    /// so their choices can go stale: a workout deleted or logged since, or one
+    /// that was never the athlete's (saved before reads were athlete-scoped).
+    private func pruneWaitingChoices() async {
+        let waiting = Dictionary(grouping: state.pending) {
+            HealthMatcher.localDay(of: $0.sample.startDate, calendar: calendar)
+        }
+        for (day, items) in waiting {
+            guard let ctx = try? await sink.dayContext(day) else { continue }
+            let open = Set(ctx.workouts.map(\.id)).subtracting(ctx.loggedWorkoutIds)
+            for item in items {
+                state.addPending(PendingActivity(sample: item.sample,
+                                                 candidates: item.candidates.filter { open.contains($0.id) }))
+            }
+        }
     }
 
     enum Resolution { case attach(workoutId: String), standalone, dismiss }
