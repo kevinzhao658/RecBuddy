@@ -4,6 +4,8 @@ import SwiftUI
 struct MonthGridView: View {
     @Binding var anchor: String
     let workouts: [String: [Workout]]
+    /// Choosing days fills each one; the calendar only outlines the day it shows.
+    var fillsSelection = false
     let isSelected: (String) -> Bool
     let onPick: (String) -> Void
 
@@ -63,7 +65,11 @@ struct MonthGridView: View {
         } label: {
             VStack(spacing: 3) {
                 ZStack {
-                    if isToday {
+                    if fillsSelection, selected {
+                        Circle()
+                            .fill(RB.accent)
+                            .frame(width: 28, height: 28)
+                    } else if isToday {
                         Circle()
                             .fill(Color.white)
                             .frame(width: 28, height: 28)
@@ -75,6 +81,7 @@ struct MonthGridView: View {
                     Text(dayNum)
                         .font(.caption.weight(isToday || selected ? .bold : .regular))
                         .foregroundStyle(
+                            fillsSelection && selected ? RB.onAccent :
                             isToday ? Color.black :
                             selected ? RB.accent :
                             currentMonth ? Color.white : RB.textFaint
