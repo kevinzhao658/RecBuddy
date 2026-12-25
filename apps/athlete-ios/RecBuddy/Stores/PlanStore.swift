@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import Supabase
 
-/// The athlete's own plan + workouts, fetched per week (Mon..Sun window).
+/// One person's plan + workouts, fetched per week (Mon..Sun window).
 /// Mark-done goes through the mark_workout_status RPC (athlete-settable
 /// 'done'/'planned'); logging inserts workout_actuals (source 'manual').
 @Observable @MainActor
@@ -10,11 +10,19 @@ final class PlanStore {
     /// Whose plan this is. Access rules also let a coach read their athletes'
     /// rows, so every read must name the athlete; never rely on RLS for scope.
     let athleteId: String
+    /// False when a coach is looking at an athlete's calendar.
+    let isOwn: Bool
     private let client: SupabaseClient
+    /// Told about today's workouts whenever they load or change. Only your own
+    /// calendar passes one, so nobody else's day can reach your widget.
+    private let onDayLoaded: ((String, [Workout]) -> Void)?
 
-    init(athleteId: String, client: SupabaseClient = Supa.shared) {
+    init(athleteId: String, isOwn: Bool = true, client: SupabaseClient = Supa.shared,
+         onDayLoaded: ((String, [Workout]) -> Void)? = nil) {
         self.athleteId = athleteId
+        self.isOwn = isOwn
         self.client = client
+        self.onDayLoaded = onDayLoaded
     }
 
     enum Phase: Equatable { case idle, loading, error(String) }
@@ -105,18 +113,16 @@ final class PlanStore {
     func refresh() async {
         phase = .loading
         do {
-            // Fetch the athlete's plan once (named explicitly: a coach can read other plans).
-            // Plan is week-independent so we do this before the stale-week guard.
-            if plan == nil {
-                let plans: [Plan] = try await client.from("plans")
-                    .select().eq("athlete_id", value: athleteId).limit(1).execute().value
-                if plan == nil { plan = plans.first }
-            }
+            // Reloaded every time: the header's countdown comes from it, and the
+            // race can change here, in Settings, or on a coach's phone.
+            let plans: [Plan] = try await client.from("plans")
+                .select().eq("athlete_id", value: athleteId).limit(1).execute().value
+            plan = plans.first
 
             let from = weekMonday
             let to = Week.addDays(weekMonday, 6)
             let workouts: [Workout] = try await client.from("workouts")
-                .select().eq("athlete_id", value: athleteId).gte("date", value: from).lte("date", value: to)
+                .select(Workout.columns).eq("athlete_id", value: athleteId).gte("date", value: from).lte("date", value: to)
                 .order("date").order("created_at").execute().value
             guard weekMonday == from else { return } // stale response — a newer week won
             workoutsByDate = Dictionary(grouping: workouts, by: \.date)
@@ -146,7 +152,7 @@ final class PlanStore {
                 return wanted.contains(day)
             }, by: { Week.localDay(fromTimestamp: $0.recordedAt ?? "") ?? "" })
             phase = .idle
-            publishTodaySnapshot()
+            shareToday()
             // The month grid has its own cache: reload it too, or a workout
             // marked done elsewhere (Health confirm, background sync, a coach)
             // kept its plain dot there until the month changed.
@@ -170,7 +176,7 @@ final class PlanStore {
         guard let first = dates.first, let last = dates.last else { return }
         do {
             let workouts: [Workout] = try await client.from("workouts")
-                .select().eq("athlete_id", value: athleteId).gte("date", value: first).lte("date", value: last)
+                .select(Workout.columns).eq("athlete_id", value: athleteId).gte("date", value: first).lte("date", value: last)
                 .order("date").order("created_at").execute().value
             monthWorkouts = Dictionary(grouping: workouts, by: \.date)
         } catch {
@@ -180,7 +186,7 @@ final class PlanStore {
 
     /// Only the athlete logs, edits, or completes their own workouts. A coach
     /// who opens an athlete's workout from chat just looks at it.
-    func canLog(_ workout: Workout) -> Bool { workout.athleteId == athleteId }
+    func canLog(_ workout: Workout) -> Bool { isOwn && workout.athleteId == athleteId }
 
     /// Optimistic mark-done/undo via the mark_workout_status RPC; rolls back on failure.
     /// Uses explicit entry reassignment (not optional-chain mutation) so @Observable
@@ -195,7 +201,7 @@ final class PlanStore {
             workoutsByDate[workout.date] = day
         }
         setMonthStatus(workoutId: workout.id, date: workout.date, to: status)
-        publishTodaySnapshot()
+        shareToday()
         do {
             try await client.rpc("mark_workout_status",
                 params: ["p_workout_id": workout.id, "p_status": status]).execute()
@@ -207,7 +213,7 @@ final class PlanStore {
                 workoutsByDate[workout.date] = day
             }
             if let old { setMonthStatus(workoutId: workout.id, date: workout.date, to: old) }
-            publishTodaySnapshot()   // roll the widget back too
+            shareToday()   // undo it there too
             throw error
         }
     }
@@ -320,12 +326,11 @@ final class PlanStore {
         await refresh()
     }
 
-    /// Publish today's prescribed workouts to the widget. Only when the LOADED
-    /// week contains today — browsing another week must never clobber the
-    /// widget with an empty/wrong day.
-    private func publishTodaySnapshot() {
+    /// Only when the LOADED week contains today: browsing another week must
+    /// never replace today with an empty or wrong day.
+    private func shareToday() {
         let today = Week.todayISO()
         guard weekDates.contains(today) else { return }
-        TodaySnapshot(day: today, workouts: workoutsByDate[today] ?? []).write()
+        onDayLoaded?(today, workoutsByDate[today] ?? [])
     }
 }

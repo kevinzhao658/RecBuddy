@@ -24,7 +24,8 @@ private final class RecordingProtocol: URLProtocol {
     // One workout, so the follow-up "runs for these workouts" query also happens.
     static let workout = """
         [{"id":"w1","plan_id":"p1","athlete_id":"me","date":"2026-12-24","type":"easy","title":"Easy Run",
-          "dist":5,"pace":null,"est_minutes":null,"dur":null,"note":null,"sets":[],"status":"planned"}]
+          "dist":5,"pace":null,"est_minutes":null,"dur":null,"note":null,"sets":[],"status":"planned",
+          "created_by_coach":true,"can_edit_workout":false,"created_by_name":"Dani Brooks"}]
         """
 }
 
@@ -85,5 +86,65 @@ private struct NoStorage: AuthLocalStorage {
         }
         #expect(store.canLog(workout(of: "me")))
         #expect(!store.canLog(workout(of: "my-athlete")))
+    }
+
+    // MARK: - Viewing someone else's calendar
+
+    private func queries(for table: String) -> [[URLQueryItem]] {
+        RecordingProtocol.lock.withLock { RecordingProtocol.requests.compactMap(\.url) }
+            .filter { $0.lastPathComponent == table }
+            .map { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems ?? [] }
+    }
+
+    @Test func anAthletesWeekAndMonthNameTheAthlete() async {
+        let store = PlanStore(athleteId: "maya", isOwn: false, client: recordingClient())
+        await store.refresh()
+        await store.loadMonth(anchor: "2026-12-24")
+        for q in queries(for: "workouts") + queries(for: "plans") + queries(for: "workout_actuals") {
+            #expect(q.contains { $0.name == "athlete_id" && $0.value == "eq.maya" })
+        }
+        #expect(queries(for: "workouts").count == 2)
+    }
+
+    @Test func workoutsArriveWithTheirEditingRules() async {
+        let store = PlanStore(athleteId: "me", client: recordingClient())
+        await store.refresh()
+        await store.loadMonth(anchor: "2026-12-24")
+        for q in queries(for: "workouts") {
+            let select = q.first { $0.name == "select" }?.value ?? ""
+            #expect(select.contains("can_edit_workout"))
+            #expect(select.contains("created_by_name"))
+        }
+        let w = store.workoutsByDate["2026-12-24"]?.first
+        #expect(w?.canEdit == false)
+        #expect(w?.createdByCoach == true)
+        #expect(w?.createdByName == "Dani Brooks")
+    }
+
+    @Test func onlyAStoreThatAsksHearsAboutToday() async {
+        var heard: [(String, Int)] = []
+        let mine = PlanStore(athleteId: "me", client: recordingClient()) { day, workouts in heard.append((day, workouts.count)) }
+        await mine.refresh()
+        #expect(heard.count == 1)
+        #expect(heard.first?.0 == Week.todayISO())
+
+        mine.weekMonday = Week.addDays(mine.weekMonday, 7)
+        await mine.refresh()
+        #expect(heard.count == 1, "browsing another week must not touch the widget")
+    }
+
+    @Test func aCoachCannotLogAnAthletesRun() {
+        let store = PlanStore(athleteId: "maya", isOwn: false, client: recordingClient())
+        let w = Workout(id: "w", planId: "p", athleteId: "maya", date: "2026-12-24", type: "easy",
+                        title: "Easy Run", dist: 5, pace: nil, estMinutes: nil, dur: nil, note: nil,
+                        sets: [], status: "planned")
+        #expect(!store.canLog(w))
+    }
+
+    @Test func aChangedRaceShowsAfterARefresh() async {
+        let store = PlanStore(athleteId: "me", client: recordingClient())
+        await store.refresh()
+        await store.refresh()
+        #expect(queries(for: "plans").count == 2)
     }
 }

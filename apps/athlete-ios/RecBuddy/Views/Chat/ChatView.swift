@@ -959,7 +959,7 @@ struct ChatView: View {
     private func openTrace(_ workoutId: String) async {
         sendError = nil
         let rows: [Workout] = (try? await Supa.shared.from("workouts")
-            .select().eq("id", value: workoutId).limit(1).execute().value) ?? []
+            .select(Workout.columns).eq("id", value: workoutId).limit(1).execute().value) ?? []
         guard let w = rows.first else {
             sendError = "Couldn't open that workout — it may have been removed."
             return

@@ -1,33 +1,34 @@
 import SwiftUI
 
-struct CalendarView: View {
-    let profile: Profile
-    @Environment(SessionStore.self) private var session
-    @Environment(HealthSyncService.self) private var health
-    @State private var store: PlanStore
+/// The calendar everyone sees, for any person. It only knows how to show and
+/// pick days. Whatever belongs to your own account (Apple Health, the widget,
+/// coach requests) lives in OwnCalendarScreen and must stay out of this file,
+/// so opening an athlete's calendar can never touch it.
+struct PersonCalendarView<Trailing: View, Banners: View>: View {
+    let person: CalendarPerson
+    let store: PlanStore
+    /// When the ring turns green; nil means never.
+    let windowWeeks: Int?
+    var emptyWeekText = "No workouts this week."
+    let onPhoto: (() -> Void)?
+    var onBack: (() -> Void)? = nil
+    let refresh: () async -> Void
+    @ViewBuilder let trailing: Trailing
+    @ViewBuilder let banners: Banners
+
     @State private var selected: Workout?
     @State private var selectedExtra: WorkoutActual?
-    @State private var accountOpen = false
-    @State private var linkRequests: [LinkRequest] = []
-    @State private var confirmOpen = false
     // Which volume the weekly mileage gauge shows (chip only appears when the
     // week has any cross volume).
     @State private var showCrossMileage = false
     // The week strip's selected day (today when the week contains it).
     @State private var selectedDate: String = Week.todayISO()
-    // Drives the sync badge's arrow rotation while a pass runs.
-    @State private var syncSpin = false
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
 
-    enum Mode { case month, week }
+    private enum Mode { case month, week }
     @State private var mode: Mode = .week
     @State private var monthAnchor: String = Week.todayISO()
-
-    init(profile: Profile) {
-        self.profile = profile
-        _store = State(initialValue: PlanStore(athleteId: profile.id))
-    }
 
     // The headliner shows the SELECTED day (today by default) — the week
     // columns pilot it. selectedDate is always inside the displayed week.
@@ -45,81 +46,32 @@ struct CalendarView: View {
     private var uncompletedToday: [Workout] { todayWorkouts.filter { $0.status != "done" } }
     private var orderedToday: [Workout] { uncompletedToday + todayWorkouts.filter { $0.status == "done" } }
 
-
     var body: some View {
-        ZStack {
-            RB.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    headerRow
-                        .padding(.top, 12)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                CalendarHeader(person: person, plan: store.plan, weekMonday: store.weekMonday,
+                               date: selectedDate, windowWeeks: windowWeeks,
+                               onPhoto: onPhoto, onBack: onBack) { trailing }
+                    .padding(.top, 12)
 
-                    // Coachless (e.g. removed from a roster): the plan stays
-                    // theirs — offer the re-attach path (Settings → Coaches).
-                    if session.hasCoach == false {
-                        noCoachBanner
-                    }
+                banners
 
-                    if let line = LinkRequestText.banner(linkRequests) {
-                        Button { accountOpen = true } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "person.badge.plus").foregroundStyle(RB.accent)
-                                Text(line).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                                Spacer()
-                                Text("Review").font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
-                            }
-                            .padding(14)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .rbCard(highlighted: true)
-                        .accessibilityHint("Opens Settings to accept or decline")
-                    }
+                // Always present: an unplanned week just reads zero.
+                mileageBlock
 
-                    if !health.state.pending.isEmpty {
-                        Button { confirmOpen = true } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "heart.text.square.fill").foregroundStyle(RB.accent)
-                                Text("\(health.state.pending.count) \(health.state.pending.count == 1 ? "activity" : "activities") to confirm")
-                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(RB.textFaint)
-                            }
-                            .padding(14)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .rbCard(highlighted: true)
-                    }
+                // The selected day's activities as a to-do list, one row per
+                // activity, key figure emphasized.
+                headlinerSection
 
-                    // Always present — an unplanned week just reads zero.
-                    mileageBlock
+                modeToggle
 
-                    // Headliner: the selected day's activities as a to-do
-                    // list — one row per activity, key figure emphasized.
-                    headlinerSection
-
-                    modeToggle
-
-                    if mode == .week {
-                        weekSection
-                    } else {
-                        monthSection
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 56) // clears the tab bar so the month legend is fully visible
+                if mode == .week { weekSection } else { monthSection }
             }
-            .refreshable {
-                await health.syncNow(athleteId: profile.id)
-                await store.refresh()
-            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 56) // clears the tab bar so the month legend is fully visible
         }
-        .task {
-            health.startObservingIfNeeded(athleteId: profile.id)
-            await health.syncNow(athleteId: profile.id)
-            await store.refresh()
-        }
+        .refreshable { await refresh() }
+        .background(RB.bg.ignoresSafeArea())
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in
             WorkoutDetailSheet(workout: w, store: store, unit: unit)
@@ -127,159 +79,10 @@ struct CalendarView: View {
         .sheet(item: $selectedExtra) { a in
             ExtraActivitySheet(actual: a, store: store, unit: unit)
         }
-        .sheet(isPresented: $accountOpen, onDismiss: { Task { await loadLinkRequests() } }) {
-            AccountSheet(profile: profile, plan: store.plan)
-        }
-        .task { await loadLinkRequests() }
-        .sheet(isPresented: $confirmOpen) {
-            ConfirmActivitySheet(store: store, unit: unit)
-        }
         .onChange(of: store.weekMonday) { _, _ in
             selectedDate = WeekStripLogic.defaultSelection(weekDates: store.weekDates,
                                                            today: Week.todayISO())
         }
-    }
-
-    private func loadLinkRequests() async {
-        linkRequests = (try? await LinkRequestsAPI.mine()) ?? []
-    }
-
-    // MARK: - Header
-
-    /// WEEK x OF y derived from the training block (start -> race) and the week
-    /// on screen; falls back to the stored counters when no start date is set.
-    private func weekLabel(_ plan: Plan) -> String {
-        if let start = plan.startDate, let goal = plan.goalDate {
-            let total = Week.blockWeeks(start: start, goal: goal)
-            let w = Week.blockWeek(monday: store.weekMonday, start: start)
-            if w < 1 { return "STARTS \(Week.fmtShortDate(start).uppercased())" }
-            return "WEEK \(min(w, total)) OF \(total)"
-        }
-        return "WEEK \(plan.planWeek) OF \(plan.planWeeks)"
-    }
-
-    /// Quiet banner shown when no coach is linked: the plan is theirs to keep;
-    /// adding a coach (Settings → Coaches, invite code) restores adjustments.
-    private var noCoachBanner: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "person.crop.circle.badge.questionmark")
-                .font(.system(size: 18))
-                .foregroundStyle(RB.accent)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("You're not connected to a coach")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                Text("Your plan is yours to keep. Add a coach with an invite code to get adjustments again.")
-                    .font(.caption)
-                    .foregroundStyle(RB.textMute)
-                Button("Add a coach") { accountOpen = true }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(RB.accent)
-                    .padding(.top, 2)
-            }
-            Spacer()
-        }
-        .padding(14)
-        .rbCard()
-    }
-
-    private var headerRow: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let plan = store.plan {
-                    RBLabel(weekLabel(plan), color: RB.accent)
-                }
-                // The screen title IS the selected day — it follows the
-                // week strip / month grid selection.
-                Text(Week.fmtWeekday(selectedDate))
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.white)
-                Text(Week.fmtFullDate(selectedDate))
-                    .font(.subheadline)
-                    .foregroundStyle(RB.textMute)
-            }
-            Spacer()
-            if health.state.connected {
-                healthSyncBadge
-            }
-            Button { accountOpen = true } label: {
-                ZStack {
-                    Circle()
-                        .fill(RB.surface2)
-                        .frame(width: 40, height: 40)
-                    // Profile photo when set (cache-busted URL), else initials
-                    if let url = profile.avatarUrl.flatMap(URL.init(string:)) {
-                        AsyncImage(url: url) { image in
-                            image.resizable().scaledToFill()
-                        } placeholder: {
-                            Text(profile.initials)
-                                .font(.callout.weight(.semibold))
-                                .foregroundStyle(.white)
-                        }
-                        .frame(width: 40, height: 40)
-                        .clipShape(Circle())
-                    } else {
-                        Text(profile.initials)
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(.white)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Account")
-        }
-    }
-
-    /// Apple Health sync badge beside the profile icon. Synced = arrows with a
-    /// checkmark in the open center. Tapping it (or pull-to-refresh — both run
-    /// the same pass) hides the check and spins the arrows until the sync
-    /// completes, which reveals the checkmark again. Hidden until Health is
-    /// connected so non-Health users never see it.
-    private var healthSyncBadge: some View {
-        Button {
-            Task {
-                await health.syncNow(athleteId: profile.id)
-                await store.refresh()
-            }
-        } label: {
-            ZStack {
-                Circle()
-                    .fill(RB.surface2)
-                    .frame(width: 40, height: 40)
-                Image(systemName: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(health.isSyncing || health.state.lastSync != nil ? RB.accent : RB.textMute)
-                    .rotationEffect(.degrees(syncSpin ? 360 : 0))
-                // The check lives in the arrows' open center once synced;
-                // it disappears while a pass runs and pops back on completion.
-                if !health.isSyncing, health.state.lastSync != nil {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 8, weight: .heavy))
-                        .foregroundStyle(RB.accent)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(health.isSyncing)
-        .accessibilityLabel(syncBadgeLabel)
-        .animation(.spring(response: 0.28, dampingFraction: 0.7), value: health.isSyncing)
-        .onChange(of: health.isSyncing) { _, syncing in
-            if syncing {
-                withAnimation(.linear(duration: 0.8).repeatForever(autoreverses: false)) { syncSpin = true }
-            } else {
-                withAnimation(.easeOut(duration: 0.2)) { syncSpin = false }
-            }
-        }
-    }
-
-    /// "Apple Health synced 5 min. ago" — the badge's VoiceOver + long-press label.
-    private var syncBadgeLabel: String {
-        guard let last = health.state.lastSync else { return "Sync Apple Health" }
-        let rel = RelativeDateTimeFormatter()
-        rel.unitsStyle = .abbreviated
-        return "Apple Health synced \(rel.localizedString(for: last, relativeTo: Date()))"
     }
 
     // MARK: - Weekly Mileage Block
@@ -395,7 +198,7 @@ struct CalendarView: View {
     // MARK: - TODAY Headliner Stack
 
     /// The headliner deck (verbatim), overlaid with the Today chip when
-    /// the athlete has navigated off today. An empty/rest selected day shows
+    /// navigated off today. An empty/rest selected day shows
     /// a quiet placeholder card instead of nothing.
     private var headlinerSection: some View {
         ZStack(alignment: .topTrailing) {
@@ -692,7 +495,7 @@ struct CalendarView: View {
                     }
                 )
                 if weekIsEmpty && store.phase == .idle {
-                    Text("Your coach hasn't built your plan yet.")
+                    Text(emptyWeekText)
                         .font(.footnote)
                         .foregroundStyle(RB.textMute)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -700,7 +503,7 @@ struct CalendarView: View {
                 }
                 // Same type legend the month view shows — the strip's icons
                 // deserve the decoder too.
-                typeLegend
+                TypeLegend()
                     .padding(.top, 4)
             }
 
@@ -716,139 +519,9 @@ struct CalendarView: View {
 
     private var monthSection: some View {
         VStack(spacing: 12) {
-            // Month nav row
-            HStack {
-                Button {
-                    monthAnchor = Week.addMonths(Week.firstOfMonth(monthAnchor), -1)
-                } label: {
-                    Image(systemName: "chevron.left").foregroundStyle(RB.textMute).frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                Spacer()
-                Text(Week.fmtMonthYear(monthAnchor))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                Spacer()
-                Button {
-                    monthAnchor = Week.addMonths(Week.firstOfMonth(monthAnchor), 1)
-                } label: {
-                    Image(systemName: "chevron.right").foregroundStyle(RB.textMute).frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 4)
-
-            // Calendar grid card
-            VStack(spacing: 8) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 4) {
-                    // Weekday headers (Mon-first to match week math)
-                    ForEach(0..<7, id: \.self) { i in
-                        Text(["M", "T", "W", "T", "F", "S", "S"][i])
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(RB.textFaint)
-                            .frame(maxWidth: .infinity)
-                    }
-                    // Day cells
-                    ForEach(Week.monthGridDates(anchor: monthAnchor), id: \.self) { date in
-                        monthDayCell(date: date)
-                    }
-                }
-            }
-            .padding(12)
-            .rbCard()
-
-            // Type legend
-            typeLegend
-        }
-    }
-
-    private func monthDayCell(date: String) -> some View {
-        let currentMonth = Week.firstOfMonth(date) == Week.firstOfMonth(monthAnchor)
-        let isToday = date == Week.todayISO()
-        let isSelected = date == selectedDate
-        let workouts = store.monthWorkouts[date] ?? []
-        let dayNum = String(Int(date.suffix(2)) ?? 0)
-
-        return Button {
-            // Selecting a month day pilots the headliner — same model as the
-            // week strip (navigating the week under the hood when needed).
-            pickDay(date)
-        } label: {
-            VStack(spacing: 3) {
-                ZStack {
-                    if isToday {
-                        Circle()
-                            .fill(Color.white)
-                            .frame(width: 28, height: 28)
-                    } else if isSelected {
-                        Circle()
-                            .stroke(RB.accent, lineWidth: 1.5)
-                            .frame(width: 28, height: 28)
-                    }
-                    Text(dayNum)
-                        .font(.caption.weight(isToday || isSelected ? .bold : .regular))
-                        .foregroundStyle(
-                            isToday ? Color.black :
-                            isSelected ? RB.accent :
-                            currentMonth ? Color.white : RB.textFaint
-                        )
-                }
-                .frame(height: 28)
-
-                // One dot per workout in accent (a checkmark once done),
-                // up to three, then "+N".
-                if !workouts.isEmpty {
-                    HStack(spacing: 3) {
-                        ForEach(workouts.prefix(3)) { w in
-                            if w.status == "done" {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 7, weight: .bold))
-                                    .foregroundStyle(TypeBadge.tint(for: w.type))
-                            } else {
-                                Circle()
-                                    .fill(TypeBadge.tint(for: w.type))
-                                    .frame(width: 5, height: 5)
-                            }
-                        }
-                        if workouts.count > 3 {
-                            Text("+\(workouts.count - 3)")
-                                .font(.system(size: 8))
-                                .foregroundStyle(RB.textFaint)
-                        }
-                    }
-                    .frame(height: 6)
-                } else {
-                    Color.clear.frame(width: 4, height: 4)
-                }
-            }
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var typeLegend: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 14) {
-                legendItem("easy", "Easy")
-                legendItem("long", "Long")
-                legendItem("speed", "Intervals")
-                legendItem("tempo", "Tempo")
-            }
-            HStack(spacing: 14) {
-                legendItem("recovery", "Recovery")
-                legendItem("cross", "Cross")
-                legendItem("rest", "Rest")
-            }
-        }
-    }
-
-    private func legendItem(_ type: String, _ label: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: TypeBadge.symbol(for: type))
-                .font(.caption2)
-                .foregroundStyle(TypeBadge.tint(for: type))
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(RB.textMute)
+            MonthGridView(anchor: $monthAnchor, workouts: store.monthWorkouts,
+                          isSelected: { $0 == selectedDate }, onPick: pickDay)
+            TypeLegend()
         }
     }
 

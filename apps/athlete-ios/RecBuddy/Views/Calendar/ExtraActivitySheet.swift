@@ -59,12 +59,12 @@ struct ExtraActivitySheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             RBLabel(isSwim ? "DISTANCE (M)" : "DISTANCE (\(unit.rawValue.uppercased()))")
                             TextField(isSwim ? "1500" : "4.5", text: $dist).keyboardType(.decimalPad)
-                                .foregroundStyle(.white).rbField()
+                                .foregroundStyle(.white).rbField().disabled(!store.isOwn)
                         }
                         VStack(alignment: .leading, spacing: 8) {
                             RBLabel("TOTAL TIME")
                             TextField("45:00", text: $time)
-                                .foregroundStyle(.white).rbField()
+                                .foregroundStyle(.white).rbField().disabled(!store.isOwn)
                         }
                         // Sport-native readout: rides in avg speed (+ power
                         // when the recording has it), swims in /100m pace.
@@ -91,14 +91,17 @@ struct ExtraActivitySheet: View {
                         }
                         if let error { Text(error).font(.footnote).foregroundStyle(.red) }
 
-                        Button(busy ? "Saving…" : "Save changes") { Task { await save() } }
-                            .buttonStyle(VoltButtonStyle())
-                            .disabled(busy || miles == nil || seconds == nil)
+                        // Only the athlete changes their own runs.
+                        if store.isOwn {
+                            Button(busy ? "Saving…" : "Save changes") { Task { await save() } }
+                                .buttonStyle(VoltButtonStyle())
+                                .disabled(busy || miles == nil || seconds == nil)
 
-                        Button("Delete activity") { confirmDelete = true }
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.red)
-                            .frame(maxWidth: .infinity)
-                            .disabled(busy)
+                            Button("Delete activity") { confirmDelete = true }
+                                .font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                                .frame(maxWidth: .infinity)
+                                .disabled(busy)
+                        }
                     }
                     .padding(20)
                 }

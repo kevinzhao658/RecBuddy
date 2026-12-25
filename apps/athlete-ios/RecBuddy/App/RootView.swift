@@ -80,7 +80,7 @@ struct MainTabs: View {
     private var pager: some View {
         TabPager(tabs: tabs, tab: $router.tab, canSwipe: router.atTabRoot) { tab in
             switch tab {
-            case .calendar: CalendarView(profile: profile)
+            case .calendar: OwnCalendarScreen(profile: profile)
             case .athletes: Color.clear
             case .chat: ChatsView(profile: profile)
             }
