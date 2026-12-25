@@ -30,7 +30,7 @@ struct SignInMethodsView: View {
                         ProgressView().tint(RB.textMute).frame(maxWidth: .infinity).padding(.top, 24)
                     }
 
-                    Text("Any of these signs you in to this same account.")
+                    Text("You can use any of these to sign in to this account.")
                         .font(.footnote)
                         .foregroundStyle(RB.textFaint)
 
@@ -114,7 +114,7 @@ struct SignInMethodsView: View {
     private func load() async {
         enabled = await ProviderAuth.enabledProviders()
         do { identities = try await ProviderAuth.identities() }
-        catch { message = (false, "Couldn't load your sign-in methods. Check your connection.") }
+        catch { message = (false, "We couldn't load your sign-in methods. Please check your connection.") }
     }
 
     private func connect(_ p: SignInProvider) async {
@@ -129,7 +129,7 @@ struct SignInMethodsView: View {
             let text = "\(error)".lowercased()
             message = (false, text.contains("already") && text.contains("linked")
                 ? "That \(p.label) account already belongs to another RecBuddy account."
-                : "Couldn't connect \(p.label). Please try again.")
+                : "We couldn't connect \(p.label). Please try again.")
         }
     }
 
@@ -141,7 +141,7 @@ struct SignInMethodsView: View {
             await load()
             message = (true, "\(p.label) disconnected.")
         } catch {
-            message = (false, "Couldn't disconnect \(p.label). Please try again.")
+            message = (false, "We couldn't disconnect \(p.label). Please try again.")
         }
     }
 
@@ -156,7 +156,7 @@ struct SignInMethodsView: View {
             try await Supa.shared.auth.resetPasswordForEmail(profile.email, redirectTo: redirect)
             message = (true, "We emailed \(profile.email) a link to set your password.")
         } catch {
-            message = (false, "Couldn't send the email. Please try again in a minute.")
+            message = (false, "We couldn't send the email. Please try again in a minute.")
         }
     }
 }

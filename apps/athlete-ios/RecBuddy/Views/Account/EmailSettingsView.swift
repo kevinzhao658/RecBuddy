@@ -88,7 +88,7 @@ struct EmailSettingsView: View {
             .buttonStyle(VoltButtonStyle())
             .disabled(sendBusy || newEmail.trimmingCharacters(in: .whitespaces).isEmpty)
 
-            Text("A 6-digit code will be sent to the new address.")
+            Text("We'll send a six-digit code to the new address.")
                 .font(.caption)
                 .foregroundStyle(RB.textFaint)
         }
@@ -111,7 +111,7 @@ struct EmailSettingsView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(RB.accent)
-                    Text("Email updated successfully.")
+                    Text("Your email is updated.")
                         .font(.subheadline)
                         .foregroundStyle(.white)
                 }
@@ -124,7 +124,7 @@ struct EmailSettingsView: View {
                         .keyboardType(.numberPad)
                         .foregroundStyle(.white)
                         .rbField()
-                        .accessibilityLabel("6-digit verification code")
+                        .accessibilityLabel("Six-digit verification code")
                         .onChange(of: code) { _, new in
                             code = String(new.filter(\.isNumber).prefix(6))
                         }
@@ -143,7 +143,7 @@ struct EmailSettingsView: View {
                 .disabled(verifyBusy || code.count < 6)
 
                 HStack(spacing: 16) {
-                    Button(canResend ? "Resend code" : "Resend (wait 60 s)") {
+                    Button(canResend ? "Resend code" : "Resend in a minute") {
                         Task { await sendCode() }
                     }
                     .font(.footnote)
@@ -175,7 +175,7 @@ struct EmailSettingsView: View {
             code = ""
             verifyError = nil
         } catch {
-            sendError = "Couldn't send the code — check the address and try again."
+            sendError = "We couldn't send the code. Please check the address and try again."
         }
     }
 
@@ -192,7 +192,7 @@ struct EmailSettingsView: View {
             await session.refreshProfile()
             success = true
         } catch {
-            verifyError = "Invalid or expired code — try again or resend."
+            verifyError = "That code is wrong or has expired. Try again, or send a new one."
         }
     }
 }

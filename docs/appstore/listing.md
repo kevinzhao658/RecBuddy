@@ -1,4 +1,4 @@
-# RecBuddy — App Store Listing Copy (v1.1)
+# RecBuddy — App Store Listing Copy (v1.2)
 
 Draft copy for App Store Connect. Character limits noted; counts are approximate —
 verify in App Store Connect, which enforces them. Bracketed `[…]` items are
@@ -71,20 +71,15 @@ you, your coach, and the work.
 Questions or feedback? Reach us at support@recbuddy.app.
 ```
 
-## What's New (version 1.1)
+## What's New (version 1.2)
 ```
-Chat got a big upgrade:
-• Group chats with your coaching team and training partners
-• Send short videos (up to 60 seconds) as well as photos
-• React to messages, reply to a specific one, and edit or delete your own
-• Rename a chat, add or remove people, and see who's in it
-• Report a message or block someone right from the chat
-
-Also new:
-• Apple Health: confirm an activity that didn't match a planned workout, and
-  synced runs no longer show up twice
-• A new opening animation
-• A Privacy Policy link in Settings
+New in 1.2:
+• Sign in with Apple or Google, and connect either one to your existing account in Settings
+• Tapping a message notification opens that conversation
+• Chats catch up right away when you come back to the app
+• Messages that arrive while the app is open stay in Notification Center
+• RecBuddy asks to turn on notifications and Apple Health when you first open it
+• A new app icon and clearer wording in Settings
 ```
 
 ---
@@ -169,28 +164,25 @@ npm run seed:review
 | User name | `review-athlete@recbuddy.app` |
 | Password | the `REVIEW_PASSWORD` the seed ran with |
 
-**Notes** (paste as-is). Apple's 2.1 "Information Needed" (Sep 13) asked for these six items both here and as a reply in the submission thread, with a screen recording from a physical iPhone attached:
+**Notes** (paste as-is). These answer the questions from Apple's 2.1 "Information Needed" (Sep 13, 2026) for 1.0. Version 1.1 also attached a screen recording; 1.2 doesn't need one.
 ```
-RecBuddy is a running-coaching app. This build (1.1) is the athlete app; coaches build training plans and message athletes from the RecBuddy web app.
+RecBuddy is a running-coaching app. This build (1.2) is the athlete app; coaches build training plans and message athletes from the RecBuddy web app.
 
-1. SCREEN RECORDING
-Attached, recorded on a physical iPhone running the latest iOS. It starts at launch and shows sign-up with a coach code, login with the demo account, the calendar and logging a run, chat (photos, videos, reactions, replies), reporting a message, blocking a user, and account deletion.
-
-2. PURPOSE AND AUDIENCE
+1. PURPOSE AND AUDIENCE
 RecBuddy connects runners (13+, beginners to competitive racers) with their running coach. Coaches build personalized plans on the web; athletes use this app to see each day's workouts, log results (manually or from Apple Health), and message their coaching team. It replaces the spreadsheets and scattered texts most coached runners rely on with one shared plan and conversation.
 
-3. HOW TO ACCESS THE APP
+2. HOW TO ACCESS THE APP
 Sign in with the demo athlete in Sign-In Information. It has a two-coach team, a 14-week half-marathon plan, logged runs, a team chat, and a direct message, so no second device or coach account is needed.
 - Calendar tab: today's workouts, weekly mileage, week and month views. Tap a workout for the coach's structure and notes; "Mark as complete" logs a run.
 - Chat tab: the inbox. Send text, photos, and videos (up to 60 s; removed from our servers after 7 days). Press and hold a message to react, reply, copy, edit or delete your own, or report someone else's. Tap the names at the top for Chat Details (rename, add or remove people, block, leave).
 - Profile icon (top right): Settings with race goal, coaches, units, Apple Health, notifications, support, Terms, and Privacy Policy.
-Apple Health (optional): Settings > Connected services > Apple Health requests READ-ONLY access to workouts, distance, heart rate, and cycling power to log runs and rides against the plan. The app is fully usable if declined.
+Permissions on first open: RecBuddy asks to send notifications (new messages) and for READ-ONLY Apple Health access (workouts, distance, heart rate, and cycling power, to log runs and rides against the plan). Both are optional; the app is fully usable if declined, and both can be turned on later in Settings.
 Sign-up: on the sign-in screen tap "Create an account with a coach code" and enter APPREVIEW (email confirmation required), or "No code? Sign up solo".
 Sign in with Apple and Google: on the sign-in screen and in sign-up. Either opens the same account as email and password when the email matches; Settings > Sign-in methods connects or disconnects them.
 
 Account deletion: Settings > Account > "Delete account…", enter the password, confirm. Accounts made with Apple or Google confirm by signing in again instead, and deleting an account that uses Sign in with Apple revokes its Apple tokens. You may test it on the demo account.
 
-4. EXTERNAL SERVICES
+3. EXTERNAL SERVICES
 - Supabase: database, authentication and auth emails, file storage (photos and videos), realtime messaging, serverless functions (account deletion, push, video cleanup).
 - Resend: delivers safety-report notifications to our support team.
 - Apple HealthKit (optional, read-only) and Apple Push Notification service.
@@ -198,10 +190,10 @@ Account deletion: Settings > Account > "Delete account…", enter the password, 
 - Vercel: hosts the coach web app and legal pages.
 No AI services, payments, analytics, or advertising SDKs.
 
-5. REGIONAL DIFFERENCES
+4. REGIONAL DIFFERENCES
 None; the app works the same in every region.
 
-6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+5. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
 Not applicable. RecBuddy is a fitness tool, not a medical service, and has no protected third-party content. Health data is read only with permission and never written, sold, or used for advertising.
 
 USER-GENERATED CONTENT AND SAFETY

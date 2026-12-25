@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct RootView: View {
     @Environment(SessionStore.self) private var session
@@ -119,8 +120,11 @@ struct CoachJoinAsAthleteView: View {
 
 struct MainTabs: View {
     let profile: Profile
+    @Environment(HealthSyncService.self) private var health
     @State private var tab = 0
     @State private var router = AppRouter.shared
+    @AppStorage("pushEnabled") private var pushEnabled = false
+    @AppStorage("askedStartupPermissions") private var askedStartupPermissions = false
     /// A conversation is open in the Chat tab: hide the bar (like Messages).
     private var hideTabBar: Bool { tab == 1 && router.inConversation }
 
@@ -144,8 +148,11 @@ struct MainTabs: View {
             router.chatVisible = (tab == 1)
             Task { await PushRegistrar.reregisterIfEnabled() }
         }
+        .task { await askPermissionsOnce() }
         .onChange(of: tab) { _, t in router.chatVisible = (t == 1) }
-        .onChange(of: router.openChat) { _, open in
+        // initial: a tap that launched the app set this before the tabs
+        // existed (they build after the splash), so check it on appear too.
+        .onChange(of: router.openChat, initial: true) { _, open in
             if open {
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { tab = 1 }
                 router.openChat = false
@@ -158,6 +165,20 @@ struct MainTabs: View {
             }
             .ignoresSafeArea()
         )
+    }
+}
+
+extension MainTabs {
+    /// The first time the tabs open on this device, ask for notifications and
+    /// then Apple Health, so pushes and run sync work without a trip to
+    /// Settings. Notifications are asked only if iOS never has: someone who
+    /// allowed them but switched RecBuddy's toggle off keeps it off.
+    func askPermissionsOnce() async {
+        guard !askedStartupPermissions else { return }
+        askedStartupPermissions = true
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        if status == .notDetermined { pushEnabled = await PushRegistrar.enable() }
+        if !health.state.connected { await health.connect(athleteId: profile.id) }
     }
 }
 

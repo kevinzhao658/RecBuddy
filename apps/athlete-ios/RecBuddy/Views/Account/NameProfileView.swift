@@ -157,7 +157,7 @@ struct NameProfileView: View {
         busy = true; error = nil; saved = false
         defer { busy = false }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { error = "Name can't be empty."; return }
+        guard !trimmed.isEmpty else { error = "Please enter your name."; return }
         do {
             var updates: [String: String] = ["name": trimmed]
             if let lvl = experienceLevel { updates["experience_level"] = lvl }
@@ -169,7 +169,7 @@ struct NameProfileView: View {
             await session.refreshProfile()
             saved = true
         } catch {
-            self.error = "Couldn't save — try again."
+            self.error = "We couldn't save that. Please try again."
         }
     }
 }

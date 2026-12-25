@@ -5,6 +5,7 @@ import SwiftUI
 struct ChatsView: View {
     let profile: Profile
     @Environment(SessionStore.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
     @State private var store = ConversationsStore()
     @State private var path: [String] = []          // thread ids
     @State private var query = ""
@@ -51,6 +52,10 @@ struct ChatsView: View {
         }
         .task { await store.load(); await store.subscribe(me: profile.id) }
         .onChange(of: session.hasCoach) { Task { await store.load() } }
+        // Unread counts and previews missed while in the background.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await store.load() } }
+        }
         .onChange(of: path) {
             router.inConversation = !path.isEmpty
             if path.isEmpty { Task { await store.load() } }  // unread refresh on return

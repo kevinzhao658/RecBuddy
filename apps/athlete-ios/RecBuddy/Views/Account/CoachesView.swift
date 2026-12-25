@@ -34,7 +34,7 @@ struct CoachesView: View {
                     if !requests.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             RBLabel("REQUESTS")
-                            Text("A coach sees your plan, runs and chat only after you accept.")
+                            Text("Coaches can see your plan, runs, and chat only after you accept them.")
                                 .font(.caption)
                                 .foregroundStyle(RB.textFaint)
                             ForEach(requests) { requestRow($0) }
@@ -51,7 +51,7 @@ struct CoachesView: View {
                     } else {
                         VStack(alignment: .leading, spacing: 10) {
                             RBLabel("YOUR TEAM")
-                            Text("Read = view + chat · Edit = change the plan · Admin = manage coaches")
+                            Text("Read can view and chat, Edit can also change your plan, and Admin can also manage coaches.")
                                 .font(.caption)
                                 .foregroundStyle(RB.textFaint)
 
@@ -74,7 +74,7 @@ struct CoachesView: View {
                     if !blocked.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             RBLabel("BLOCKED")
-                            Text("Blocked users can't message you, see your chat, or rejoin your team.")
+                            Text("People you block can't message you, see your chat, or rejoin your team.")
                                 .font(.caption)
                                 .foregroundStyle(RB.textFaint)
                             ForEach(blocked) { user in
@@ -87,7 +87,7 @@ struct CoachesView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         RBLabel("ADD A COACH")
 
-                        Text("Add another coach with the code they give you — they join as a co-coach and share your existing plan. Your first coach stays your head coach.")
+                        Text("Enter the code another coach gives you to add them as a co-coach on your plan. Your first coach stays your head coach.")
                             .font(.caption)
                             .foregroundStyle(RB.textFaint)
 
@@ -110,7 +110,7 @@ struct CoachesView: View {
                                 .foregroundStyle(.red)
                         }
                         if joinSuccess {
-                            Text("Coach added!")
+                            Text("Coach added.")
                                 .font(.footnote)
                                 .foregroundStyle(RB.accent)
                         }
@@ -158,7 +158,7 @@ struct CoachesView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { member in
-            Text("\(member.name) will be removed from your team, can't message you or see your chat, and can't reconnect unless you unblock them.")
+            Text("We'll remove \(member.name) from your team. They won't be able to message you, see your chat, or reconnect unless you unblock them.")
         }
         .sheet(item: $reportTarget) { target in
             ReportSheet(target: target) {
@@ -369,7 +369,7 @@ struct CoachesView: View {
             if accept { await session.refreshProfile() }
         } catch {
             // The server explains refusals in words meant for people (e.g. a head-coach clash).
-            requestError = (error as? PostgrestError)?.message ?? "Couldn't answer that request. Please try again."
+            requestError = (error as? PostgrestError)?.message ?? "We couldn't send your answer. Please try again."
             await loadTeam()
         }
     }
@@ -381,7 +381,7 @@ struct CoachesView: View {
             await loadTeam()
             await session.refreshProfile()
         } catch {
-            teamError = "Couldn't block \(member.name). Please try again."
+            teamError = "We couldn't block \(member.name). Please try again."
         }
     }
 
@@ -393,7 +393,7 @@ struct CoachesView: View {
             await loadTeam()
             await session.refreshProfile()
         } catch {
-            teamError = "Couldn't unblock \(user.name). Please try again."
+            teamError = "We couldn't unblock \(user.name). Please try again."
         }
     }
 
@@ -407,7 +407,7 @@ struct CoachesView: View {
             ]).execute()
             await loadTeam()
         } catch {
-            teamError = "Couldn't update permission. Please try again."
+            teamError = "We couldn't update that permission. Please try again."
         }
     }
 
@@ -421,7 +421,7 @@ struct CoachesView: View {
                 .execute()
             await loadTeam()
         } catch {
-            teamError = "Couldn't remove coach. Please try again."
+            teamError = "We couldn't remove that coach. Please try again."
         }
     }
 
