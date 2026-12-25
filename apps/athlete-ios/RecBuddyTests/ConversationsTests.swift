@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import UserNotifications
 @testable import RecBuddy
 
 @Suite struct ConversationsTests {
@@ -120,6 +121,17 @@ import Foundation
         #expect(r.showsBanner(forThread: nil))
         r.chatVisible = false                           // switched to another tab
         #expect(r.showsBanner(forThread: "a"))
+    }
+
+    /// A foreground alert must also go to Notification Center (.list), or it
+    /// vanishes after the banner and never shows on the lock screen.
+    @Test func foregroundAlertsStayInNotificationCenter() {
+        let r = AppRouter()
+        #expect(r.presentationOptions(forThread: "a") == [.banner, .list, .sound])
+        r.chatVisible = true
+        r.viewingThreadId = "a"
+        #expect(r.presentationOptions(forThread: "a") == [])   // already on screen
+        #expect(r.presentationOptions(forThread: "b") == [.banner, .list, .sound])
     }
 }
 

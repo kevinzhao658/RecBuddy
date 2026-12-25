@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UserNotifications
 
 /// Notification tap routing + in-chat banner suppression. A singleton (not
 /// environment) because AppDelegate — outside the SwiftUI tree — writes it.
@@ -25,6 +26,12 @@ final class AppRouter {
     /// (realtime already paints it); every other conversation still alerts.
     func showsBanner(forThread threadId: String?) -> Bool {
         !(chatVisible && threadId != nil && threadId == viewingThreadId)
+    }
+
+    /// How a push arriving in the foreground is shown. `.list` keeps it in
+    /// Notification Center, so it is still on the lock screen afterwards.
+    func presentationOptions(forThread threadId: String?) -> UNNotificationPresentationOptions {
+        showsBanner(forThread: threadId) ? [.banner, .list, .sound] : []
     }
 }
 
