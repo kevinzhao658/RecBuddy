@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Branch:** `feat/unified-coaching` (off `dev`)
-**Status:** awaiting Kevin's approval
+**Status:** approved by Kevin
 **Mockups:** `2026-12-24-unified-coaching-mockups.html`, in this folder. The mockups set the look, and this document sets the behavior. Where they disagree, this document wins. One known difference is that the mockups show access as read-only for the athlete, but the athlete can change it.
 
 Choices marked **(my call)** are Claude's. Kevin decided everything else.
