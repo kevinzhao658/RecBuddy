@@ -8,6 +8,7 @@ import { useUnit } from '../../lib/useUnit'
 import { fmtDist, fmtPace } from '../../lib/units'
 import { creatorLabel } from '../../lib/workoutCreator'
 import { WorkoutFields } from '../../components/ui/WorkoutFields'
+import { CelebrateBar } from './CelebrateBar'
 
 const label = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
 
@@ -31,8 +32,8 @@ const feelLabel = (feel: number) => (feel <= 2 ? 'Easy' : feel === 3 ? 'Moderate
 
 /** Right-rail panel for a COMPLETED workout: read-only, defaults to the
  *  athlete's logged RESULTS with a toggle to the prescribed PLAN. */
-export function WorkoutResults({ workout, onClose, onMessage }: {
-  workout: Workout; onClose: () => void
+export function WorkoutResults({ workout, athleteName, onClose, onMessage }: {
+  workout: Workout; athleteName?: string; onClose: () => void
   /** Opens chat with this workout attached ("Message athlete about this"). */
   onMessage?: () => void
 }) {
@@ -61,6 +62,7 @@ export function WorkoutResults({ workout, onClose, onMessage }: {
               Message athlete about this
             </button>
           )}
+          <CelebrateBar workout={workout} athleteName={athleteName} />
         </div>
 
         {/* Results | Plan toggle */}

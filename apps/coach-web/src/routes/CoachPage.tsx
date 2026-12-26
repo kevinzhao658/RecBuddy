@@ -256,7 +256,7 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
         ? <aside className="rb-surface flex h-full w-80 shrink-0 items-center justify-center border-l border-line text-sm text-text-mute">Loading…</aside>
         : null)
     : selectedWorkout?.status === 'done'
-      ? <WorkoutResults key={selectedWorkoutId ?? selectedDate} workout={selectedWorkout} onClose={clearSelection}
+      ? <WorkoutResults key={selectedWorkoutId ?? selectedDate} workout={selectedWorkout} athleteName={entry?.athlete.name} onClose={clearSelection}
           onMessage={() => openTeamChat(selectedWorkout)} />
       : <WorkoutEditor key={`${selectedDate}:${selectedWorkoutId ?? 'new'}`} date={selectedDate} workout={selectedWorkout}
           canDelete={!!selectedWorkoutId} readOnly={!canEdit || locked} readOnlyNote={locked ? lockedNote : undefined}
