@@ -58,7 +58,7 @@ Shipping any of these counts as a failure.
 
 - Everyone can swipe left or right to move to the next or previous tab, in the same order as the tab bar. Tapping the bar still works.
 - The screen follows the finger, and the bar's highlight moves with it. A short swipe springs back. The first and last tabs don't wrap around. **(my call)**
-- Swiping across the week strip still changes the week, and swiping left on a chat still shows its actions. Those win over switching tabs. **(my call)**
+- Swiping across the calendar card changes the week, or the month when it's open, and swiping left on a chat still shows its actions. Those win over switching tabs. **(my call)**
 - Inside a conversation, a swipe from the left edge goes back instead of switching tabs. On a calendar a coach opened from the list, swiping left goes to Chat and swiping right goes back to the list. Swiping is off while a sheet is open. **(my call)**
 - With Reduce Motion on, the tab changes without the slide. **(my call)**
 - Every tab stays loaded, as today, so switching never reloads a screen or drops live chat.
@@ -81,6 +81,16 @@ Shipping any of these counts as a failure.
 - On an athlete's own calendar the window is always two weeks, because athletes have no setting for it. **(my call)**
 - Behind the number is a faint, see-through checkered flag in holographic green, about four large checks across, with soft folds.
 - With no race, or once race day has passed, no ring shows. On race day it shows 0. **(my call)**
+
+### Calendar layout and background (added 2026-12-26)
+
+- **Order:** header, weekly mileage bar, today's workout, Add workout, then one calendar card. Sections are 24 points apart; Add workout is 16 points below the workout.
+- **The day's workout leads.** The next workout to do is large, with distance, pace, and time. Other workouts that day are frosted glass rows below it, with their done circles in line with the first.
+- **Finishing one:** the done circle is small (26 and 22 points, with a 44-point target). The workout fades, then the next one moves up. A finished circle opens the workout, where it can be undone.
+- **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
+- **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
+- **Background:** Northern lights behind Calendar, Athletes, and Chat. It drifts slowly and holds still for Reduce Motion, Low Power Mode, and screens not in view. `AppScene` holds the scenes, so more can be added.
+- **(my call)** Arrows appear beside the month name, and the icon legend is gone from the calendar. It stays in the day picker.
 
 ### Athlete list (a coach's Calendar tab)
 

@@ -9,6 +9,14 @@ final class AppRouter {
     static let shared = AppRouter()
     /// The tab on screen.
     var tab: AppTab = .calendar
+    /// Goes up when the Calendar tab is tapped while it's already open: the
+    /// calendar on screen returns to today.
+    private(set) var todayRequests = 0
+    /// A tap in the tab bar.
+    func pick(_ picked: AppTab) {
+        if picked == tab, picked == .calendar { todayRequests += 1 }
+        tab = picked
+    }
     /// Set by a notification tap; MainTabs switches to the chat tab and resets it.
     var openChat = false
     /// Set with openChat by a push tap: ChatsView opens this conversation.

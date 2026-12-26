@@ -185,6 +185,7 @@ final class PlanStore {
             let workouts: [Workout] = try await client.from("workouts")
                 .select(Workout.columns).eq("athlete_id", value: athleteId).gte("date", value: first).lte("date", value: last)
                 .order("date").order("created_at").execute().value
+            guard loadedMonthAnchor == anchor else { return } // stale response: another month won
             monthWorkouts = Dictionary(grouping: workouts, by: \.date)
         } catch {
             // Silently ignore — month grid dots are best-effort.

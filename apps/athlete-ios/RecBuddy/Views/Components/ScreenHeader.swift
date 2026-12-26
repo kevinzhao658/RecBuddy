@@ -44,7 +44,7 @@ struct ScreenHeader<Trailing: View>: View {
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
-                line(subtitle).font(.footnote).foregroundStyle(RB.textMute)
+                line(subtitle).font(.footnote).foregroundStyle(.white.opacity(0.8))
             }
             .lineLimit(1)
             Spacer(minLength: 0)

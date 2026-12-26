@@ -27,7 +27,7 @@ struct ChatsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground(tab: .chat)
                 switch InboxDisplay.state(loaded: store.loaded, error: store.error, count: store.conversations.count) {
                 case .error: withHeader(errorState)
                 case .empty: withHeader(emptyState)
@@ -131,9 +131,9 @@ struct ChatsView: View {
             ForEach(filtered) { c in
                 Button { path.append(c.id) } label: { row(c) }
                     .buttonStyle(.plain)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                    .listRowSeparatorTint(RB.line)
+                    .listRowBackground(Color.clear.glassCard().padding(.horizontal, 16).padding(.vertical, 4))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 28, bottom: 8, trailing: 28))
+                    .listRowSeparator(.hidden)
                     .swipeActions(edge: .trailing) {
                         if !c.isTeam {
                             Button("Hide") { Task { try? await store.hide(threadId: c.id) } }
@@ -160,12 +160,12 @@ struct ChatsView: View {
                         .lineLimit(1)
                     Spacer(minLength: 6)
                     if let at = c.lastAt {
-                        Text(Self.timeLabel(at)).font(.caption2).foregroundStyle(RB.textFaint)
+                        Text(Self.timeLabel(at)).font(.caption2).foregroundStyle(.white.opacity(0.65))
                     }
                 }
                 Text(c.previewLine(me: profile.id))
                     .font(.caption)
-                    .foregroundStyle(c.unread > 0 ? .white : RB.textMute)
+                    .foregroundStyle(.white.opacity(c.unread > 0 ? 1 : 0.7))
                     .lineLimit(1)
             }
             if c.unread > 0 {

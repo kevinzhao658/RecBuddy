@@ -89,46 +89,42 @@ struct MonthGridView: View {
                 }
                 .frame(height: 28)
 
-                // One dot per workout in accent (a checkmark once done),
-                // up to three, then "+N".
-                if !dayWorkouts.isEmpty {
-                    HStack(spacing: 3) {
-                        ForEach(dayWorkouts.prefix(3)) { w in
-                            if w.status == "done" {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 7, weight: .bold))
-                                    .foregroundStyle(TypeBadge.tint(for: w.type))
-                            } else {
-                                Circle()
-                                    .fill(TypeBadge.tint(for: w.type))
-                                    .frame(width: 5, height: 5)
-                            }
-                        }
-                        if dayWorkouts.count > 3 {
-                            Text("+\(dayWorkouts.count - 3)")
-                                .font(.system(size: 8))
-                                .foregroundStyle(RB.textFaint)
-                        }
-                    }
-                    .frame(height: 6)
-                } else {
-                    Color.clear.frame(width: 4, height: 4)
-                }
+                MonthMarks(workouts: dayWorkouts)
             }
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(spokenDay(date, dayWorkouts))
+        .accessibilityLabel(([Week.fmtDayDate(date)] + MonthMarks.spoken(dayWorkouts)).joined(separator: ", "))
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func spokenDay(_ date: String, _ list: [Workout]) -> String {
-        let titles = list.map { $0.status == "done" ? "\($0.title), done" : $0.title }
-        return ([Week.fmtDayDate(date)] + titles).joined(separator: ", ")
     }
 }
 
-/// What each workout icon and color means, under both the week and the month.
+/// A dot per planned workout, a check once it's done: up to three, then "+N".
+struct MonthMarks: View {
+    let workouts: [Workout]
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(workouts.prefix(3)) { w in
+                if w.status == "done" {
+                    Image(systemName: "checkmark").font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(TypeBadge.tint(for: w.type))
+                } else {
+                    Circle().fill(TypeBadge.tint(for: w.type)).frame(width: 5, height: 5)
+                }
+            }
+            if workouts.count > 3 {
+                Text("+\(workouts.count - 3)").font(.system(size: 8)).foregroundStyle(RB.textFaint)
+            }
+        }
+        .frame(height: 6)
+    }
+
+    static func spoken(_ list: [Workout]) -> [String] {
+        list.map { $0.status == "done" ? "\($0.title), done" : $0.title }
+    }
+}
+
+/// What each workout icon and color means, under the day picker.
 struct TypeLegend: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

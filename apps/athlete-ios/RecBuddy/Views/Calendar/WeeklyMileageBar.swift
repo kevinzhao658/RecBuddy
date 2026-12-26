@@ -1,0 +1,81 @@
+import SwiftUI
+
+/// The week's running against the plan, in one slim line. Weeks with cross
+/// training get a Run/Cross switch; the two are never added together.
+struct WeeklyMileageBar: View {
+    let store: PlanStore
+    let unit: Unit
+    @State private var showCross = false
+
+    private var cross: Bool { showCross && store.weekHasCrossVolume }
+
+    var body: some View {
+        let planned = store.weekPlannedRunMiles, done = store.weekDoneRunMiles
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Weekly mileage").font(.footnote).foregroundStyle(.white.opacity(0.85))
+                if store.weekHasCrossVolume { modeSwitch }
+                Spacer()
+                if !cross {
+                    (Text(fmt(done)).fontWeight(.bold)
+                        + Text(planned > 0 ? " / \(fmt(planned)) \(unit.rawValue)" : " \(unit.rawValue)")
+                            .foregroundColor(.white.opacity(0.75)))
+                        .font(.footnote).foregroundStyle(.white)
+                }
+            }
+            .lineLimit(1).dynamicTypeSize(...DynamicTypeSize.xLarge)   // larger sizes break the words apart
+            if cross { crossTotals } else {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.22))
+                        Capsule().fill(RB.accent)
+                            .frame(width: proxy.size.width * (planned > 0 ? min(done / planned, 1) : 0))
+                    }
+                }
+                .frame(height: 5)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func fmt(_ miles: Double) -> String { String(format: "%.1f", Units.fromMiles(miles, unit)) }
+
+    @ViewBuilder private var crossTotals: some View {
+        let s = store.weekCrossDoneBySport
+        if s.ride > 0 || s.swim > 0 || s.run > 0 {
+            HStack(spacing: 16) {
+                if s.ride > 0 { total("bicycle", "\(fmt(s.ride)) \(unit.rawValue)") }
+                if s.swim > 0 { total("figure.pool.swim", SportMetrics.metersText(miles: s.swim)) }
+                if s.run > 0 { total("figure.run", "\(fmt(s.run)) \(unit.rawValue)") }
+            }
+        } else {
+            Text("No cross training logged yet").font(.caption).foregroundStyle(.white.opacity(0.75))
+        }
+    }
+
+    private func total(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol).font(.caption.weight(.semibold)).foregroundStyle(RB.accent)
+            Text(text).font(.footnote.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+        }
+        .fixedSize()
+    }
+
+    private var modeSwitch: some View {
+        HStack(spacing: 2) { chip("Run", isCross: false); chip("Cross", isCross: true) }
+            .padding(2).background(.black.opacity(0.35), in: Capsule())
+    }
+
+    private func chip(_ label: String, isCross: Bool) -> some View {
+        let on = showCross == isCross
+        return Button { withAnimation(.easeInOut(duration: 0.15)) { showCross = isCross } } label: {
+            Text(label).font(.caption2.weight(.semibold))
+                .foregroundStyle(on ? RB.accent : .white.opacity(0.7))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(on ? RB.accent.opacity(0.14) : .clear, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label) mileage")
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}

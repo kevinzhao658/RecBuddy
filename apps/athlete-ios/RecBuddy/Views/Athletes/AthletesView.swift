@@ -33,14 +33,18 @@ struct AthletesView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header.padding(.bottom, 14)
                     if store.athletes.count > 1 { search.padding(.bottom, 10) }
-                    if query.isEmpty {
-                        meRow
-                        Rectangle().fill(RB.line).frame(height: 1).padding(.vertical, 8)
-                    }
                     if let error = store.error {
                         Text(error).font(.footnote).foregroundStyle(.red).padding(.vertical, 8)
                     }
-                    athletes
+                    VStack(alignment: .leading, spacing: 0) {
+                        if query.isEmpty {
+                            meRow
+                            Rectangle().fill(RB.line).frame(height: 1).padding(.vertical, 8)
+                        }
+                        athletes
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .glassCard()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 56)
@@ -49,7 +53,7 @@ struct AthletesView: View {
             // redraws, and loading redraws it right away.
             .refreshable { await Task { await reload() }.value }
             .scrollDismissesKeyboard(.immediately)
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground(tab: .calendar))
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: CalendarPerson.self) { person in
                 if person.isOwn {
@@ -171,7 +175,7 @@ struct AthletesView: View {
                 Text(name).font(.body.weight(unread ? .bold : .regular))
                 Text(line).font(.footnote.weight(unread ? .semibold : .regular))
             }
-            .foregroundStyle(unread ? .white : RB.textMute)
+            .foregroundStyle(.white.opacity(unread ? 1 : 0.7))
             .lineLimit(1)
             Spacer(minLength: 8)
             if let ring { RaceRing(countdown: ring) }

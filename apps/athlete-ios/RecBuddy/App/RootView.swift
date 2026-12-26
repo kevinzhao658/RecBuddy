@@ -104,7 +104,7 @@ struct MainTabs: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !router.inConversation { RBTabBar(tabs: tabs, tab: router.tab, onPick: go) }
+            if !router.inConversation { RBTabBar(tabs: tabs, tab: router.tab, onPick: pick) }
         }
         .onAppear { Task { await PushRegistrar.reregisterIfEnabled() } }
         .task { await askPermissionsOnce() }
@@ -122,6 +122,10 @@ struct MainTabs: View {
         } message: {
             Text(session.redeemNotice ?? "")
         }
+    }
+
+    private func pick(_ tab: AppTab) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82)) { router.pick(tab) }
     }
 
     private func go(_ tab: AppTab) {
