@@ -1,5 +1,29 @@
 import Foundation
 
+/// Something on a day: a workout from the plan, or an activity logged outside it.
+enum DayItem: Identifiable {
+    case workout(Workout)
+    case extra(WorkoutActual)
+    var id: String {
+        switch self {
+        case .workout(let w): w.id
+        case .extra(let a): "extra-\(a.id)"
+        }
+    }
+    var title: String {
+        switch self {
+        case .workout(let w): w.title
+        case .extra(let a): a.extraTitle
+        }
+    }
+    var isDone: Bool {
+        switch self {
+        case .workout(let w): w.status == "done"
+        case .extra: true
+        }
+    }
+}
+
 /// What the top of the calendar says about the day being shown.
 enum DayFocus {
     struct Stat: Equatable {
@@ -16,11 +40,19 @@ enum DayFocus {
         return real.filter { !isDone($0) } + real.filter(isDone)
     }
 
-    /// The line above the leading workout.
-    static func label(_ ordered: [Workout], isToday: Bool) -> String {
-        guard let lead = ordered.first(where: { $0.status != "done" }) else { return "Completed" }
+    /// The pressed one first, the rest in their usual order.
+    static func stack<Item: Identifiable>(_ items: [Item], front: Item.ID?) -> [Item] {
+        guard let front, let i = items.firstIndex(where: { $0.id == front }) else { return items }
+        var rest = items
+        return [rest.remove(at: i)] + rest
+    }
+
+    /// The line above the workout on top. `day` is in its usual order.
+    static func label(_ shown: Workout, in day: [Workout], isToday: Bool) -> String {
+        if shown.status == "done" { return "Completed" }
         guard isToday else { return "Planned" }
-        return ordered.contains { $0.status == "done" && $0.id != lead.id } ? "Up next" : "Today's workout"
+        let isNext = day.first { $0.status != "done" }?.id == shown.id
+        return isNext && day.contains { $0.status == "done" } ? "Up next" : "Today's workout"
     }
 
     /// What was logged, or else what was planned. Anything unknown is left out.

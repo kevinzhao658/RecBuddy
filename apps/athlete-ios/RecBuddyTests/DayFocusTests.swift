@@ -32,12 +32,24 @@ import UIKit
 
     // The line above its name
     @Test func labelsSayWhereTheDayStands() {
-        let one = [workout("a")]
-        #expect(DayFocus.label(one, isToday: true) == "Today's workout")
-        #expect(DayFocus.label(one, isToday: false) == "Planned")
-        #expect(DayFocus.label([workout("a", status: "done"), workout("b")], isToday: true) == "Up next")
-        #expect(DayFocus.label([workout("a", status: "done")], isToday: true) == "Completed")
-        #expect(DayFocus.label([workout("a", status: "done")], isToday: false) == "Completed")
+        let a = workout("a"), b = workout("b"), done = workout("c", status: "done")
+        #expect(DayFocus.label(a, in: [a], isToday: true) == "Today's workout")
+        #expect(DayFocus.label(a, in: [a], isToday: false) == "Planned")
+        #expect(DayFocus.label(b, in: [b, done], isToday: true) == "Up next")
+        #expect(DayFocus.label(done, in: [b, done], isToday: true) == "Completed")
+        #expect(DayFocus.label(done, in: [done], isToday: false) == "Completed")
+    }
+    @Test func onlyTheNextWorkoutIsUpNext() {
+        let a = workout("a"), b = workout("b"), done = workout("c", status: "done")
+        #expect(DayFocus.label(b, in: [a, b, done], isToday: true) == "Today's workout")
+    }
+
+    // Pressing a tab
+    @Test func aPressedWorkoutMovesToTheTop() {
+        let day = [workout("a"), workout("b"), workout("c")]
+        #expect(DayFocus.stack(day, front: "c").map(\.id) == ["c", "a", "b"])
+        #expect(DayFocus.stack(day, front: nil).map(\.id) == ["a", "b", "c"])
+        #expect(DayFocus.stack(day, front: "deleted").map(\.id) == ["a", "b", "c"])
     }
 
     // The figures under it

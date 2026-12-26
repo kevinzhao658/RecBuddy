@@ -85,7 +85,7 @@ Shipping any of these counts as a failure.
 ### Calendar layout and background (added 2026-12-26)
 
 - **Order:** header, weekly mileage bar, today's workout, Add workout, then one calendar card. Sections are 24 points apart; Add workout is 16 points below the workout.
-- **The day's workout leads.** The next workout to do is large, with distance, pace, and time. Other workouts that day are frosted glass rows below it, with their done circles in line with the first.
+- **The day's workout leads.** The next workout to do is large, with distance, pace, and time. Each other workout that day is a frosted glass tab below it, with its icon, title, and done circle. Pressing a tab brings that workout to the top, and the one that was there becomes a tab.
 - **Finishing one:** the done circle is small (26 and 22 points, with a 44-point target). The workout fades, then the next one moves up. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.

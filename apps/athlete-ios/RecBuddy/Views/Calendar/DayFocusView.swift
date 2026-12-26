@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The day's next workout, large, with anything else that day in rows below.
-/// Finishing one fades it, then the next moves up.
+/// One workout, large, with a glass tab below for each of the others. Pressing
+/// a tab brings that workout to the top. Finishing one fades it, then the next
+/// moves up.
 struct DayFocusView: View {
     let workouts: [Workout]
     let extras: [WorkoutActual]
@@ -17,49 +18,50 @@ struct DayFocusView: View {
 
     /// Just finished: keeps its place until the fade is over.
     @State private var fading: String?
+    /// The tab that was pressed.
+    @State private var front: String?
     @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 46
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let day = DayFocus.ordered(workouts, holding: fading)
+        let stack = DayFocus.stack(day.map(DayItem.workout) + extras.map(DayItem.extra), front: front)
         VStack(alignment: .leading, spacing: 16) {
-            if let lead = day.first {
-                hero(icon: TypeBadge.symbol(for: lead.type), tint: TypeBadge.tint(for: lead.type),
-                     label: DayFocus.label(day, isToday: isToday), name: lead.title,
-                     stats: DayFocus.stats(lead, actual: actuals[lead.id], unit: unit),
-                     done: lead.status == "done", open: { onOpen(lead) }) { circle(lead, size: 26) }
-                    .id(lead.id).transition(.opacity)
-                VStack(spacing: 8) {
-                ForEach(day.dropFirst()) { w in
-                    row(icon: TypeBadge.symbol(for: w.type), tint: TypeBadge.tint(for: w.type), name: w.title,
-                        stats: DayFocus.stats(w, actual: actuals[w.id], unit: unit),
-                        done: w.status == "done", open: { onOpen(w) }) { circle(w, size: 22) }
+            if let top = stack.first {
+                hero(top, in: day).id(top.id).transition(.opacity)
+                if stack.count > 1 {
+                    VStack(spacing: 8) {
+                        ForEach(stack.dropFirst()) { item in tab(item).transition(.opacity) }
+                    }
                 }
-                ForEach(extras) { extraRow($0) }
-                }
-            } else if let lead = extras.first {
-                hero(icon: lead.activitySymbol, tint: .green, label: "Completed", name: lead.extraTitle,
-                     stats: DayFocus.stats(lead, unit: unit), done: true, open: { onOpenExtra(lead) }) { mark(done: true, size: 26) }
-                ForEach(extras.dropFirst()) { extraRow($0) }
             } else { empty }
         }
         .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: day.map { $0.id + $0.status })
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: stack.map { "\($0.id)\($0.isDone)" })
     }
 
     // MARK: - Pieces
 
-    private func hero(icon: String, tint: Color, label: String, name: String, stats: [DayFocus.Stat], done: Bool,
-                      open: @escaping () -> Void, @ViewBuilder mark: () -> some View) -> some View {
+    @ViewBuilder private func hero(_ item: DayItem, in day: [Workout]) -> some View {
+        switch item {
+        case .workout(let w):
+            hero(item, label: DayFocus.label(w, in: day, isToday: isToday),
+                 stats: DayFocus.stats(w, actual: actuals[w.id], unit: unit)) { onOpen(w) }
+        case .extra(let a):
+            hero(item, label: "Completed", stats: DayFocus.stats(a, unit: unit)) { onOpenExtra(a) }
+        }
+    }
+
+    private func hero(_ item: DayItem, label: String, stats: [DayFocus.Stat], open: @escaping () -> Void) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Image(systemName: icon).foregroundStyle(tint)
+                        icon(item)
                         Text(label).foregroundStyle(.white.opacity(0.9))
                     }
                     .font(.footnote.weight(.medium))
-                    Text(name)
+                    Text(item.title)
                         .font(.system(size: nameSize, weight: .semibold)).tracking(-1.2)
                         .foregroundStyle(.white)
                         .lineLimit(2).minimumScaleFactor(0.55)
@@ -78,45 +80,49 @@ struct DayFocusView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(done ? 0.55 : 1)
+                .opacity(item.isDone ? 0.55 : 1)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            mark()
+            circle(item, size: 26)
         }
     }
 
-    private func row(icon: String, tint: Color, name: String, stats: [DayFocus.Stat], done: Bool,
-                     open: @escaping () -> Void, @ViewBuilder mark: () -> some View) -> some View {
+    /// Icon and title. Pressing it brings the workout to the top.
+    private func tab(_ item: DayItem) -> some View {
         HStack(spacing: 4) {
-            Button(action: open) {
+            Button { front = item.id } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: icon).foregroundStyle(tint).frame(width: 22)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(name).font(.callout.weight(.semibold)).foregroundStyle(.white)
-                        if !stats.isEmpty {
-                            Text(stats.map(\.value).joined(separator: ", "))
-                                .font(.footnote).foregroundStyle(.white.opacity(0.75))
-                        }
-                    }
-                    .lineLimit(1)
+                    icon(item).frame(width: 22)
+                    Text(item.title).font(.callout.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
                     Spacer(minLength: 0)
                 }
-                .opacity(done ? 0.55 : 1)
+                .opacity(item.isDone ? 0.55 : 1)
+                .frame(minHeight: 48)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            mark()
+            .accessibilityLabel(item.title)
+            .accessibilityHint("Shows this workout at the top")
+            circle(item, size: 22)
         }
-        .padding(.leading, 14).padding(.vertical, 8)
+        .padding(.leading, 14)
         .glassCard()
     }
 
-    private func extraRow(_ a: WorkoutActual) -> some View {
-        row(icon: a.activitySymbol, tint: .green, name: a.extraTitle, stats: DayFocus.stats(a, unit: unit),
-            done: true, open: { onOpenExtra(a) }) { mark(done: true, size: 22) }
+    private func icon(_ item: DayItem) -> some View {
+        switch item {
+        case .workout(let w): Image(systemName: TypeBadge.symbol(for: w.type)).foregroundStyle(TypeBadge.tint(for: w.type))
+        case .extra(let a): Image(systemName: a.activitySymbol).foregroundStyle(Color.green)
+        }
+    }
+
+    @ViewBuilder private func circle(_ item: DayItem, size: CGFloat) -> some View {
+        switch item {
+        case .workout(let w): circle(w, size: size)
+        case .extra: mark(done: true, size: size).accessibilityElement().accessibilityLabel("Completed")
+        }
     }
 
     /// Tap to finish. Once done it opens the workout, where it can be undone.
@@ -152,6 +158,7 @@ struct DayFocusView: View {
             async let saved: Void = onFinish(w)
             try? await Task.sleep(for: .milliseconds(650))
             fading = nil
+            front = nil   // the next one to do takes over
             await saved
         }
     }

@@ -57,6 +57,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                                  isLoading: store.phase == .loading && dayWorkouts.isEmpty, emptyText: emptyDayText,
                                  unit: unit, canFinish: store.canLog, onOpen: { selected = $0 },
                                  onOpenExtra: { selectedExtra = $0 }, onFinish: finish)
+                        .id(selectedDate)   // another day starts with its own next workout
                     addRow
                 }
                 FoldingCalendar(store: store, selected: selectedDate, unit: unit, open: $monthOpen, month: $monthAnchor,
