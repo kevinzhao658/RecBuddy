@@ -94,7 +94,9 @@ Shipping any of these counts as a failure.
 
 ### Athlete list (a coach's Calendar tab)
 
-- The coach's own row is first, labeled "Me", and opens their own calendar. A light line follows, then the athletes, with no lines between them.
+- **Two cards (2026-12-26):** "Me" has its own card. A "Your athletes" heading and a second card follow. This replaces the separator line.
+
+- The coach's own row is first, labeled "Me", and opens their own calendar. There are no lines between athletes.
 - A coach who is linked to themselves on the web appears only as "Me". **(my call)**
 - Each row shows the photo, name, race, and ring. A search field sits on top.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**

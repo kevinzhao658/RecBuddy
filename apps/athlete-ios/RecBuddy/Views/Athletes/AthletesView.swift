@@ -36,15 +36,18 @@ struct AthletesView: View {
                     if let error = store.error {
                         Text(error).font(.footnote).foregroundStyle(.red).padding(.vertical, 8)
                     }
-                    VStack(alignment: .leading, spacing: 0) {
-                        if query.isEmpty {
-                            meRow
-                            Rectangle().fill(RB.line).frame(height: 1).padding(.vertical, 8)
-                        }
-                        athletes
+                    // You and your athletes are separate cards, so they never read as one list.
+                    if query.isEmpty {
+                        meRow.padding(.horizontal, 12).padding(.vertical, 6).glassCard()
+                        Text("Your athletes")
+                            .font(.headline).foregroundStyle(.white)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 28).padding(.bottom, 10)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .glassCard()
+                    VStack(alignment: .leading, spacing: 0) { athletes }
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .glassCard()
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 56)
