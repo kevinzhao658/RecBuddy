@@ -12,7 +12,7 @@ struct TermsView: View {
                         Text("Terms & Conditions")
                             .font(.title2.bold())
                             .foregroundStyle(.white)
-                        Text("Last updated October 2026")
+                        Text("Last updated December 26, 2026")
                             .font(.caption)
                             .foregroundStyle(RB.textFaint)
                     }
@@ -27,11 +27,11 @@ struct TermsView: View {
                     )
                     termsSection(
                         title: "3. Description of Service",
-                        text: "RecBuddy is an athletic training platform that connects athletes with coaches. The app stores training plans, workout logs, and coach–athlete communications to support your training."
+                        text: "RecBuddy is an athletic training platform that connects athletes with coaches. The app stores training plans, workout logs, and coach–athlete communications to support your training. Athletes can also add workouts to their own plan."
                     )
                     termsSection(
                         title: "4. Role of RecBuddy; Coaches",
-                        text: "Coaches on RecBuddy are independent third parties, not employees or agents of RecBuddy. RecBuddy does not vet, certify, endorse, or supervise coaches, and does not review or approve training plans. All training guidance comes from your coach, not from RecBuddy. Your relationship with your coach — and any dispute arising from it — is solely between you and your coach."
+                        text: "Coaches on RecBuddy are independent third parties, not employees or agents of RecBuddy. RecBuddy does not vet, certify, endorse, or supervise coaches, and does not review or approve training plans. All training guidance comes from your coach, not from RecBuddy. A coach may let an athlete change workouts that the coach planned. RecBuddy does not review or approve workouts that athletes add or change. If you add or change a workout yourself, you are responsible for that choice. Your relationship with your coach — and any dispute arising from it — is solely between you and your coach."
                     )
                     termsSection(
                         title: "5. Training Data Storage",
@@ -51,15 +51,15 @@ struct TermsView: View {
                     )
                     termsSection(
                         title: "9. Your Content",
-                        text: "You retain ownership of the content you submit to RecBuddy, including messages, notes, photos, videos, logged workouts, and the messages and reactions you send in conversations, including group chats. You grant RecBuddy a non-exclusive, worldwide, royalty-free license to host, store, display, and transmit that content as needed to operate the service — for example, showing your logged runs and messages to your connected coach. Everyone in a conversation can see what you post in it."
+                        text: "You retain ownership of the content you submit to RecBuddy, including messages, notes, photos, videos, workouts you add, logged workouts, and the messages, reactions, and celebration emojis you send in conversations, including group chats. You grant RecBuddy a non-exclusive, worldwide, royalty-free license to host, store, display, and transmit that content as needed to operate the service — for example, showing your logged runs and messages to your connected coach. Everyone in a conversation can see what you post in it."
                     )
                     termsSection(
                         title: "10. Account Deletion Rights",
-                        text: "You may delete your account at any time from Settings → Delete account. Upon deletion, your profile, training logs, plan data, and chat history will be permanently removed from our servers. Coach links will be severed. This action is irreversible."
+                        text: "You may delete your account at any time from Settings → Account → Delete account. Upon deletion, your profile, training logs, plan data, and chat history will be permanently removed from our servers. Coach links will be severed. This action is irreversible."
                     )
                     termsSection(
                         title: "11. Intellectual Property",
-                        text: "The RecBuddy app, its design, and all associated content are owned by RecBuddy and protected by applicable intellectual property laws. Training plans created by your coach remain the intellectual property of your coach. Your coach grants you a perpetual, personal, non-commercial license to use training plans delivered to you through RecBuddy, including after your coach connection ends."
+                        text: "The RecBuddy app, its design, and all associated content are owned by RecBuddy and protected by applicable intellectual property laws. Workouts you add yourself are yours. Training plans created by your coach remain the intellectual property of your coach. Your coach grants you a perpetual, personal, non-commercial license to use training plans delivered to you through RecBuddy, including after your coach connection ends."
                     )
                     termsSection(
                         title: "12. Disclaimer of Warranties",
