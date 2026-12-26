@@ -28,7 +28,7 @@ struct DayPickerSheet: View {
                 }
                 .padding(16)
             }
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground())
             .navigationTitle(draft.days.count == 1 ? "1 day" : "\(draft.days.count) days")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)

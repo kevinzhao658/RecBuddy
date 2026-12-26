@@ -29,7 +29,7 @@ struct SettingsPageScaffold<Content: View>: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: spacing) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)

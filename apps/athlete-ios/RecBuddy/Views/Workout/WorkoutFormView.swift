@@ -40,7 +40,7 @@ struct WorkoutFormView: View {
                 .disabled(form.busy)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground())
             .navigationTitle(form.editing == nil ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -204,8 +204,7 @@ struct WorkoutFormView: View {
 private struct FieldBox: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .background(RB.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(RB.line, lineWidth: 1))
+            .glassCard(radius: 12)
             .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }

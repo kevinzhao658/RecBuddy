@@ -100,7 +100,7 @@ struct WorkoutDetailSheet: View {
                 .padding(.top, 20)
                 .padding(.bottom, 20)
         }
-        .background(RB.bg.ignoresSafeArea())
+        .background(SceneBackground())
         .safeAreaInset(edge: .bottom) {
             if isMine, live.type != "rest" {
                 VStack(spacing: 10) {
@@ -130,7 +130,7 @@ struct WorkoutDetailSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
-                .background(RB.bg.opacity(0.96))
+                .fadeBar()
             } else if !isMine {
                 coachBar
             }
@@ -172,7 +172,7 @@ struct WorkoutDetailSheet: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
-            .background(RB.bg.opacity(0.96))
+            .fadeBar()
         }
     }
 
@@ -192,7 +192,7 @@ struct WorkoutDetailSheet: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(RB.surface2)
+                .background(RB.fill)
                 .clipShape(Circle())
         }
         .buttonStyle(.plain)
@@ -204,7 +204,7 @@ struct WorkoutDetailSheet: View {
             Label("Edit", systemImage: "pencil")
                 .font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(RB.surface2, in: Capsule())
+                .background(RB.fill, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -222,7 +222,7 @@ struct WorkoutDetailSheet: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RB.surface2)
+        .background(RB.fill)
         .clipShape(Capsule())
     }
 
@@ -232,7 +232,7 @@ struct WorkoutDetailSheet: View {
         Button { dismiss() } label: {
             ZStack {
                 Circle()
-                    .fill(RB.surface2)
+                    .fill(RB.fill)
                     .frame(width: 32, height: 32)
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
@@ -246,7 +246,7 @@ struct WorkoutDetailSheet: View {
     // MARK: - Stat Tiles
 
     private var statTilesRow: some View {
-        HStack(spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
             if let dist = live.dist {
                 statTile(
                     label: "DISTANCE",
@@ -273,15 +273,16 @@ struct WorkoutDetailSheet: View {
             RBLabel(label)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(main)
-                    .font(.title.bold())
+                    .font(.title3.bold())
                     .foregroundStyle(.white)
                 if !sub.isEmpty {
                     Text(sub)
                         .font(.footnote)
-                        .foregroundStyle(RB.textMute)
+                        .foregroundStyle(.white.opacity(0.8))
                 }
             }
         }
+        .lineLimit(1).minimumScaleFactor(0.6)   // one line at any length, so the tiles match
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .rbCard()
@@ -309,7 +310,7 @@ struct WorkoutDetailSheet: View {
                     // Number chip
                     ZStack {
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(RB.surface2)
+                            .fill(RB.fill)
                             .frame(width: 28, height: 28)
                         Text("\(idx + 1)")
                             .font(.caption.weight(.semibold))
@@ -379,6 +380,7 @@ struct WorkoutDetailSheet: View {
             Text(value)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 

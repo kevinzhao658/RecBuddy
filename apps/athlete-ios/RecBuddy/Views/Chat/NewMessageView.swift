@@ -30,7 +30,7 @@ struct NewMessageView: View {
                 }
                 composer
             }
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground())
             .navigationTitle("New message")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -49,7 +49,7 @@ struct NewMessageView: View {
                 .lineLimit(1...4)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(RB.surface2)
+                .background(RB.fill)
                 .clipShape(RoundedRectangle(cornerRadius: 20))
                 .accessibilityLabel("Message")
             Button { Task { await send() } } label: {
@@ -57,7 +57,7 @@ struct NewMessageView: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(selection.canSend ? RB.onAccent : RB.textMute)
                     .frame(width: 36, height: 36)
-                    .background(selection.canSend ? RB.accent : RB.surface2)
+                    .background(selection.canSend ? RB.accent : RB.fill)
                     .clipShape(Circle())
             }
             .disabled(!selection.canSend || busy)
@@ -151,7 +151,7 @@ struct PeoplePicker: View {
                     Button { selection.toggle(p) } label: {
                         HStack(spacing: 10) {
                             Text(p.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                                .frame(width: 32, height: 32).background(RB.surface2).clipShape(Circle())
+                                .frame(width: 32, height: 32).background(RB.fill).clipShape(Circle())
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                                 Text(p.context).font(.caption).foregroundStyle(RB.textMute)

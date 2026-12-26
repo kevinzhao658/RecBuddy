@@ -59,7 +59,7 @@ private struct ExperienceLevelCard: View {
             .padding(14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
+        .background(RB.fill)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -90,7 +90,7 @@ private struct GoalChip: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
+        .background(RB.fill)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -175,7 +175,7 @@ struct InviteFlowView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
 
             if existingAccount {
                 existingAccountScreen
@@ -212,7 +212,7 @@ struct InviteFlowView: View {
         HStack(alignment: .center, spacing: 12) {
             Button { goBack() } label: {
                 ZStack {
-                    Circle().fill(RB.surface2).frame(width: 36, height: 36)
+                    Circle().fill(RB.fill).frame(width: 36, height: 36)
                     Image(systemName: "chevron.left")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
@@ -224,7 +224,7 @@ struct InviteFlowView: View {
             HStack(spacing: 4) {
                 ForEach(1...totalSteps, id: \.self) { i in
                     Capsule()
-                        .fill(i <= step ? RB.accent : RB.surface2)
+                        .fill(i <= step ? RB.accent : RB.fill)
                         .frame(height: 4)
                 }
             }
@@ -481,7 +481,7 @@ struct InviteFlowView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RB.surface)
+                .background(RB.fill)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)

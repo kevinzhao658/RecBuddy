@@ -21,7 +21,7 @@ struct TeamListView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     if isOwn { CoachRequestsSection { await teamChanged() } }

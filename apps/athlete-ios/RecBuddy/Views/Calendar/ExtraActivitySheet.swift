@@ -43,7 +43,7 @@ struct ExtraActivitySheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         HStack(spacing: 10) {

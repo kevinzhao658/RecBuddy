@@ -60,7 +60,7 @@ private struct DialSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // wheels don't grow their rows
-        .background(RB.surface.ignoresSafeArea())
+        .glassSheet()
         .presentationDetents([.height(310)])
         .presentationDragIndicator(.visible)
     }

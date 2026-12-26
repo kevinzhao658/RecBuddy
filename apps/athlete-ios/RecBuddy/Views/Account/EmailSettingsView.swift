@@ -30,7 +30,7 @@ struct EmailSettingsView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     switch phase {

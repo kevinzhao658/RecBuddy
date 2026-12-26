@@ -21,7 +21,7 @@ struct CoachDetailView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             if let member {
                 ScrollView { page(member) }
             }

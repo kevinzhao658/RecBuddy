@@ -15,7 +15,10 @@ enum AppScene {
 }
 
 struct SceneBackground: View {
-    let tab: AppTab
+    /// The tab it sits behind. Sheets and settings pages have none: theirs holds still.
+    var tab: AppTab? = nil
+    /// Extra darkness, for pages that are mostly text.
+    var dim: Double = 0
     var scene: AppScene = .northernLights
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
@@ -36,12 +39,12 @@ struct SceneBackground: View {
                 }
             }
             .opacity(0.9)
-            // Keeps text readable: a little at the very top, solid by the calendar.
+            // Keeps text readable: a little at the very top and bottom, and more in sheets.
             .overlay(LinearGradient(stops: [
                 .init(color: RB.bg.opacity(0.35), location: 0), .init(color: RB.bg.opacity(0), location: 0.18),
-                .init(color: RB.bg.opacity(0), location: 0.26), .init(color: RB.bg.opacity(0.6), location: 0.5),
-                .init(color: RB.bg.opacity(0.92), location: 0.72), .init(color: RB.bg, location: 1),
+                .init(color: RB.bg.opacity(0), location: 0.7), .init(color: RB.bg.opacity(0.45), location: 1),
             ], startPoint: .top, endPoint: .bottom))
+            .overlay(RB.bg.opacity(tab == nil ? max(0.35, dim) : dim))
         }
         .background(RB.bg)
         .clipped()
@@ -55,15 +58,27 @@ struct SceneBackground: View {
 
 extension View {
     /// Clear Liquid Glass over the scene. Before iOS 26, frosted glass with a bright top edge.
-    @ViewBuilder func glassCard() -> some View {
-        let shape = RoundedRectangle(cornerRadius: 18)
+    func glassCard(radius: CGFloat = 18) -> some View { glass(in: RoundedRectangle(cornerRadius: radius)) }
+
+    @ViewBuilder func glass(in shape: some InsettableShape, clear: Bool = true) -> some View {
         if #available(iOS 26, *) {
-            glassEffect(.clear, in: shape)
+            glassEffect(clear ? .clear : .regular, in: shape)
         } else {
             background(RB.bg.opacity(0.3), in: shape)
                 .background(.ultraThinMaterial, in: shape)
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.08)],
                                                            startPoint: .top, endPoint: .bottom), lineWidth: 1))
         }
+    }
+
+    /// A short sheet the page behind shows through: the system's own glass, or frosted before iOS 26.
+    @ViewBuilder func glassSheet() -> some View {
+        if #available(iOS 26, *) { self } else { presentationBackground(.ultraThinMaterial) }
+    }
+
+    /// Buttons pinned under a scrolling page: content fades out behind them.
+    func fadeBar() -> some View {
+        background(LinearGradient(colors: [RB.bg.opacity(0), RB.bg.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea())
     }
 }

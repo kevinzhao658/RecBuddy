@@ -125,7 +125,7 @@ struct AthletesView: View {
             .foregroundStyle(.white)
             .autocorrectionDisabled()
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(RB.surface)
+            .background(RB.fill)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .accessibilityLabel("Search athletes")
     }

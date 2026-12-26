@@ -96,7 +96,7 @@ struct GoalSettingsView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
 
@@ -146,7 +146,7 @@ struct GoalSettingsView: View {
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .foregroundStyle(active ? RB.onAccent : RB.textMute)
-                                .background(active ? AnyShapeStyle(RB.accent) : AnyShapeStyle(RB.metalSurface2))
+                                .background(active ? AnyShapeStyle(RB.accent) : AnyShapeStyle(RB.fill))
                                 .clipShape(Capsule())
                                 .overlay(Capsule().stroke(active ? .clear : RB.line, lineWidth: 1))
                             }

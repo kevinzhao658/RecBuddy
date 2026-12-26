@@ -118,7 +118,7 @@ struct ChatsView: View {
             TextField("", text: $query, prompt: Text("Search").foregroundStyle(RB.textFaint))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(RB.surface)
+                .background(RB.fill)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 10, trailing: 16))
                 .listRowBackground(Color.clear)

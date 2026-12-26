@@ -71,7 +71,7 @@ struct HeaderButton: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(RB.accent)
                 .frame(width: 40, height: 40)
-                .background(RB.surface2, in: Circle())
+                .background(RB.fill, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

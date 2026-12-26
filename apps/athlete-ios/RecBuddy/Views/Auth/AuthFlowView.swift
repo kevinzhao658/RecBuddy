@@ -28,12 +28,7 @@ struct AuthFlowView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
-                RB.bgGlow.ignoresSafeArea() // ambient lime radial (metal treatment)
-                // Brand-panel glow from the web login (radial lime, top-leading)
-                RadialGradient(colors: [RB.accent.opacity(0.16), .clear],
-                               center: .init(x: 0.05, y: 0.05), startRadius: 0, endRadius: 320)
-                    .ignoresSafeArea()
+                SceneBackground()
                 VStack(spacing: 0) {
                     // ── Brand wordmark: two-tone embossed metal ────────────
                     Spacer()

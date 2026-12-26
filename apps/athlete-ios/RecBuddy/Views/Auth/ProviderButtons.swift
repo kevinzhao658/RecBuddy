@@ -34,7 +34,7 @@ struct ProviderButtons: View {
                             Image("GoogleG").resizable().scaledToFit().frame(width: 18, height: 18)
                         }
                         .foregroundStyle(.white)
-                        .background(RB.surface2, in: Capsule())
+                        .background(RB.fill, in: Capsule())
                         .overlay(Capsule().stroke(RB.line, lineWidth: 1))
                     }
                 }

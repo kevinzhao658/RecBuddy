@@ -26,7 +26,7 @@ struct ReportSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground()
                 if done { confirmation } else { form }
             }
             .navigationTitle(target.messageId == nil ? "Report \(target.userName)" : "Report message")

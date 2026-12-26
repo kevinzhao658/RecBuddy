@@ -137,7 +137,7 @@ struct LogRunSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
 
@@ -353,7 +353,7 @@ struct LogRunSheet: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .foregroundStyle(selected ? RB.accent : RB.textMute)
-            .background(selected ? RB.accent.opacity(0.12) : RB.surface2)
+            .background(selected ? RB.accent.opacity(0.12) : RB.fill)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(selected ? RB.accent : RB.line, lineWidth: 1))
@@ -411,7 +411,7 @@ struct LogRunSheet: View {
             }
         }
         .padding(12)
-        .background(RB.surface2.opacity(0.5))
+        .background(RB.fill)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(RB.line, lineWidth: 1))
     }
@@ -430,7 +430,7 @@ struct LogRunSheet: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .foregroundStyle(selected ? RB.accent : RB.textMute)
-            .background(selected ? RB.accent.opacity(0.12) : RB.surface2)
+            .background(selected ? RB.accent.opacity(0.12) : RB.fill)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(selected ? RB.accent : RB.line, lineWidth: 1))

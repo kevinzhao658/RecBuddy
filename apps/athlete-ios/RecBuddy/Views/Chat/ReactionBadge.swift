@@ -36,7 +36,7 @@ struct ReactionsDetailSheet: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground())
             .navigationTitle("Reactions")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)

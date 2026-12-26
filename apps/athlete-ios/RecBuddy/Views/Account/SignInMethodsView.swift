@@ -14,7 +14,7 @@ struct SignInMethodsView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if let identities {
@@ -84,7 +84,7 @@ struct SignInMethodsView: View {
                                      @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 8).fill(RB.surface2).frame(width: 36, height: 36)
+                RoundedRectangle(cornerRadius: 8).fill(RB.fill).frame(width: 36, height: 36)
                 icon.resizable().scaledToFit().frame(width: 16, height: 16).foregroundStyle(.white)
             }
             .accessibilityHidden(true)

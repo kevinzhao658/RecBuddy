@@ -4,7 +4,7 @@ import SwiftUI
 struct TermsView: View {
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground(dim: 0.65)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
 

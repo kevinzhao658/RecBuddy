@@ -29,7 +29,7 @@ struct NameProfileView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
 
@@ -125,7 +125,7 @@ struct NameProfileView: View {
             .padding(14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
+        .background(RB.fill)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -148,7 +148,7 @@ struct NameProfileView: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
+        .background(RB.fill)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)

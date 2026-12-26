@@ -80,7 +80,7 @@ struct ConversationInfoView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -117,7 +117,7 @@ struct ConversationInfoView: View {
                 }
                 PeoplePicker(store: store, selection: $addSelection, excluded: Set(shown.map(\.userId) + [me]))
             }
-                .background(RB.bg.ignoresSafeArea())
+                .background(SceneBackground())
                 .navigationTitle("Add People")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarColorScheme(.dark, for: .navigationBar)
@@ -148,7 +148,7 @@ struct ConversationInfoView: View {
     private func personRow(initials: String, name: String) -> some View {
         HStack(spacing: 10) {
             Text(initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                .frame(width: 30, height: 30).background(RB.surface2).clipShape(Circle())
+                .frame(width: 30, height: 30).background(RB.fill).clipShape(Circle())
             Text(name).foregroundStyle(.white)
         }
     }

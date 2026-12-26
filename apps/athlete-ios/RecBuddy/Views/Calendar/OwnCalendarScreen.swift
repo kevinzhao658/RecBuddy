@@ -167,7 +167,7 @@ struct OwnCalendarScreen: View {
         } label: {
             ZStack {
                 Circle()
-                    .fill(RB.surface2)
+                    .fill(RB.fill)
                     .frame(width: 40, height: 40)
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 17, weight: .semibold))

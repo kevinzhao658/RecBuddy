@@ -16,7 +16,7 @@ struct ConnectedServicesSection: View {
                 Image(systemName: "heart.fill")
                     .foregroundStyle(RB.accent)
                     .frame(width: 34, height: 34)
-                    .background(RB.surface2)
+                    .background(RB.fill)
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Apple Health").font(.subheadline.weight(.semibold)).foregroundStyle(.white)

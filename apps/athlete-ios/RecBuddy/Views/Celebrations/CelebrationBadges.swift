@@ -43,7 +43,7 @@ struct CelebrationBadges: View {
     private struct BadgeShape: ViewModifier {
         func body(content: Content) -> some View {
             content.padding(.horizontal, 10).frame(minWidth: 40, minHeight: 36)
-                .background(RB.surface2, in: Capsule())
+                .background(RB.fill, in: Capsule())
                 .contentShape(Capsule())
         }
     }
