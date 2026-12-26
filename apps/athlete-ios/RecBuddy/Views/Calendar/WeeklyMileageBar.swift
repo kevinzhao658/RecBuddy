@@ -17,7 +17,7 @@ struct WeeklyMileageBar: View {
                 if store.weekHasCrossVolume { modeSwitch }
                 Spacer()
                 if !cross {
-                    (Text(fmt(done)).fontWeight(.bold)
+                    (Text(fmt(done)).fontWeight(.medium)
                         + Text(planned > 0 ? " / \(fmt(planned)) \(unit.rawValue)" : " \(unit.rawValue)")
                             .foregroundColor(.white.opacity(0.75)))
                         .font(.footnote).foregroundStyle(.white)

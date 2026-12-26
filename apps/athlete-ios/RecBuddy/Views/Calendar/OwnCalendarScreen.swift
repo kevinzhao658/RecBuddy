@@ -154,7 +154,7 @@ struct OwnCalendarScreen: View {
 
     // MARK: - Health sync
 
-    /// Apple Health sync badge left of the race ring. Synced = arrows with a
+    /// Apple Health sync badge left of the race countdown. Synced = arrows with a
     /// checkmark in the open center. Tapping it (or pull-to-refresh — both run
     /// the same pass) hides the check and spins the arrows until the sync
     /// completes, which reveals the checkmark again. Hidden until Health is

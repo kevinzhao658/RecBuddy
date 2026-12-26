@@ -8,7 +8,7 @@ struct CoachSettings: Codable, Equatable {
 
     var athletesCanEdit: Bool
     var celebrationEmojis: [String]
-    /// Weeks before a race when the ring turns green; nil means never.
+    /// Weeks before a race when the countdown turns green; nil means never.
     var raceWindowWeeks: Int?
 
     enum CodingKeys: String, CodingKey {

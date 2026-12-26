@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The top of every calendar: photo, then the day, then the race ring.
+/// The top of every calendar: photo, then the day, then the race countdown.
 struct CalendarHeader<Trailing: View>: View {
     let person: CalendarPerson
     let plan: Plan?
@@ -13,9 +13,7 @@ struct CalendarHeader<Trailing: View>: View {
     @ViewBuilder let trailing: Trailing
 
     private var countdown: RaceCountdown? {
-        RaceCountdown(raceName: plan?.goalRace, raceDate: plan?.goalDate, startDate: plan?.startDate,
-                      planWeek: plan?.planWeek, planWeeks: plan?.planWeeks,
-                      windowWeeks: windowWeeks, today: Week.todayISO())
+        RaceCountdown(raceName: plan?.goalRace, raceDate: plan?.goalDate, windowWeeks: windowWeeks, today: Week.todayISO())
     }
 
     var body: some View {
@@ -27,7 +25,7 @@ struct CalendarHeader<Trailing: View>: View {
                      eyebrowColor: person.isOwn ? RB.accent : .white,
                      title: Week.fmtWeekday(date), subtitle: subtitle) {
             trailing
-            if let countdown { RaceRing(countdown: countdown) }
+            if let countdown { RaceCountdownLabel(countdown: countdown) }
         }
     }
 

@@ -67,26 +67,25 @@ Shipping any of these counts as a failure.
 
 - One calendar screen serves every person. It takes the person being viewed.
 - Health sync, the widget, confirming activities, and coach requests live in a separate owner-only layer. It wraps your own calendar and never loads for someone else's. The shared calendar has no access to them.
-- The profile photo always sits left of the date. The race ring sits on the right.
-- On your own calendar, the photo opens Settings. The Health sync button sits left of the ring when Health is connected.
+- The profile photo always sits left of the date. The race countdown sits on the right.
+- On your own calendar, the photo opens Settings. The Health sync button sits left of the countdown when Health is connected.
 - On an athlete's calendar, a back arrow, their photo, and their name appear. The photo opens that athlete's coaches. There is no sync button and no chat button.
 - **Add workout** spans the full width. It's hidden for a coach with Read access.
 
-### Race ring
+### Race countdown
 
-- One component, 40 points everywhere, matching the Health sync button and the photo.
-- The number of days sits in the middle with "days" under it, in both the header and the list. VoiceOver reads the full countdown, such as "10 days until Harbor City Half".
-- The outline fills from `plans.start_date` to `goal_date`. Without a start date, it uses `plan_week` and `plan_weeks`. **(my call)**
+- A small hourglass, then the days left, such as "85 days". It's the same in the header and the athlete list. This replaced the ring and checkered flag on 2026-12-26.
+- VoiceOver reads the full countdown, such as "10 days until Harbor City Half".
 - It is white, and turns lime inside the window the coach set. The default window is two weeks.
 - On an athlete's own calendar the window is always two weeks, because athletes have no setting for it. **(my call)**
-- Behind the number is a faint, see-through checkered flag in holographic green, about four large checks across, with soft folds.
-- With no race, or once race day has passed, no ring shows. On race day it shows 0. **(my call)**
+- On race day it says "Race day". With no race, or after it, nothing shows. **(my call)**
 
 ### Calendar layout and background (added 2026-12-26)
 
 - **Order:** header, weekly mileage bar, today's workout, Add workout, then one calendar card. Sections are 24 points apart; Add workout is 16 points below the workout.
-- **The day's workout leads.** The next workout to do is large, with distance, pace, and time. Each other workout that day is a frosted glass tab below it, with its icon, title, and done circle. Pressing a tab brings that workout to the top, and the one that was there becomes a tab.
-- **Finishing one:** the done circle is small (26 and 22 points, with a 44-point target). The workout fades, then the next one moves up. A finished circle opens the workout, where it can be undone.
+- **Every workout shows in full,** top to bottom: type icon beside the name, then distance, pace, and time. Done circles sit on the left, joined by a line. A workout on its own is larger and has no line. Pressing a workout opens it.
+- **Type:** workout names are the only heavy text at the top of the screen. The day, and the titles of Athletes and Chat, are light. Numbers are regular.
+- **Finishing one:** the done circle is small (24 points, with a 44-point target). The workout fades, then moves to the end. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
 - **Cards:** Apple's clear Liquid Glass on iOS 26 and later, frosted glass before that. Read names are 85% white so they stay legible over bright parts of the scene; unread ones are bold and full white.
@@ -99,7 +98,7 @@ Shipping any of these counts as a failure.
 
 - The coach's own row is first, labeled "Me", and opens their own calendar. There are no lines between athletes.
 - A coach who is linked to themselves on the web appears only as "Me". **(my call)**
-- Each row shows the photo, name, race, and ring. A search field sits on top.
+- Each row shows the photo, name, race, and countdown. A search field sits on top.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**
 - When an athlete has sent a message the coach hasn't read, in the team chat or a one-to-one chat, their name is bold and white. Other names are regular weight and light gray. There are no dots or badges. VoiceOver adds "unread message".
 - The **+** button invites an athlete with a code, using the existing `create_invite`. **(my call)**
@@ -143,7 +142,7 @@ Shipping any of these counts as a failure.
 |---|---|---|
 | Workout editing | Off | Whether athletes can edit workouts this coach planned |
 | Celebration emojis | 🎉 | Up to four saved emojis |
-| Race countdown | 2 weeks | When the ring turns lime: 1, 2, 3, or 4 weeks, or never |
+| Race countdown | 2 weeks | When the countdown turns lime: 1, 2, 3, or 4 weeks, or never |
 
 These three are saved on the coach's account, so they follow the coach to a new phone.
 
@@ -260,7 +259,7 @@ All of this ships in the same PR, with the "Last updated" dates bumped.
 
 - **Database:** every row of the permission table, from both sides, including the older, departed, deleted, and self-coached cases. Also completed workouts, logged runs, two people adding a first workout at once, invites with and without an existing race, and text sent as an emoji. Also that direct table writes can't get around the RPCs.
 - **Mixed data:** an account that coaches and trains sees only its own workouts on its own calendar, widget, and Health sync. Viewing an athlete's calendar never starts Health sync or changes the widget.
-- **iPhone:** title defaults, solving the third value, unit conversion, day selection, ring progress, badge stacking, landing tab, and which tab a swipe leads to.
+- **iPhone:** title defaults, solving the third value, unit conversion, day selection, badge stacking, landing tab, and which tab a swipe leads to.
 - **Push:** who receives team messages, and one push per coach per workout.
 - **By hand:** swiping from every tab, including over the week strip, a chat row, and a scrolling list. Also a coach and an athlete in two simulators, then a real iPhone for pushes and rain.
 - **Old app:** 1.2 still signs in, loads, logs runs, and chats against the new database. Athletes can still change a coach's access from it. They get the celebration notification, but see the celebration only after updating.

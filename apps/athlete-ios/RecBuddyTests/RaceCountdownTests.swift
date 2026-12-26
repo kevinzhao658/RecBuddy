@@ -2,9 +2,8 @@ import Testing
 @testable import RecBuddy
 
 struct RaceCountdownTests {
-    private func make(_ date: String?, today: String = "2026-12-24", start: String? = nil, week: Int? = nil, weeks: Int? = nil,
-                      window: Int? = 2, name: String? = "Harbor City Half") -> RaceCountdown? {
-        RaceCountdown(raceName: name, raceDate: date, startDate: start, planWeek: week, planWeeks: weeks, windowWeeks: window, today: today)
+    private func make(_ date: String?, today: String = "2026-12-24", window: Int? = 2, name: String? = "Harbor City Half") -> RaceCountdown? {
+        RaceCountdown(raceName: name, raceDate: date, windowWeeks: window, today: today)
     }
 
     @Test func turnsGreenInsideTheWindow() {
@@ -20,29 +19,21 @@ struct RaceCountdownTests {
     }
 
     @Test func raceDayAndAfter() {
-        let day = make("2026-12-24", start: "2026-10-01")
+        let day = make("2026-12-24")
         #expect(day?.days == 0)
-        #expect(day?.progress == 1)
         #expect(make("2026-12-23") == nil)
     }
 
-    @Test func noRaceMeansNoRing() {
+    @Test func noRaceMeansNoCountdown() {
         #expect(make(nil) == nil)
         #expect(make("") == nil)
         #expect(make("soon") == nil)
     }
 
-    @Test func progressFromTheStartDate() {
-        #expect(make("2027-01-03", start: "2026-12-14")?.progress == 0.5)   // 10 of 20 days
-        #expect(make("2027-01-03", start: "2026-12-30")?.progress == 0)     // training hasn't started
-        #expect(make("2027-01-03", start: "2027-02-01")?.progress == 0)     // start after the race
-    }
-
-    @Test func progressFallsBackToPlanWeeks() {
-        #expect(make("2027-03-01", week: 3, weeks: 12)?.progress == 0.25)
-        #expect(make("2027-03-01", week: 20, weeks: 12)?.progress == 1)
-        #expect(make("2027-03-01", week: 1, weeks: 0)?.progress == 0)
-        #expect(make("2027-03-01")?.progress == 0)
+    @Test func theTextBesideTheHourglass() {
+        #expect(make("2027-01-03")?.shortText == "10 days")
+        #expect(make("2026-12-25")?.shortText == "1 day")
+        #expect(make("2026-12-24")?.shortText == "Race day")
     }
 
     @Test func daysAcrossADaylightSavingChange() {

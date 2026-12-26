@@ -132,15 +132,13 @@ struct AthletesView: View {
 
     private var meRow: some View {
         let myPlan = mine.plan
-        let ring = RaceCountdown(raceName: myPlan?.goalRace, raceDate: myPlan?.goalDate, startDate: myPlan?.startDate,
-                                 planWeek: myPlan?.planWeek, planWeeks: myPlan?.planWeeks,
-                                 windowWeeks: windowWeeks, today: today)
+        let countdown = RaceCountdown(raceName: myPlan?.goalRace, raceDate: myPlan?.goalDate, windowWeeks: windowWeeks, today: today)
         let line = AthleteRow.raceLine(race: myPlan?.goalRace, date: myPlan?.goalDate)
         return Button { path = [me] } label: {
-            row(initials: profile.initials, url: profile.avatarUrl, name: "Me", line: line, unread: false, ring: ring)
+            row(initials: profile.initials, url: profile.avatarUrl, name: "Me", line: line, unread: false, countdown: countdown)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(["Me", line, ring?.spokenText].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel(["Me", line, countdown?.spokenText].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint("Opens your calendar")
     }
 
@@ -159,7 +157,7 @@ struct AthletesView: View {
                 ForEach(shown) { a in
                     Button { path = [a.person] } label: {
                         row(initials: a.initials, url: a.avatarUrl, name: a.name, line: a.raceLine, unread: a.unread,
-                            ring: a.countdown(windowWeeks: windowWeeks, today: today))
+                            countdown: a.countdown(windowWeeks: windowWeeks, today: today))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(a.spokenText(today: today))
@@ -171,7 +169,7 @@ struct AthletesView: View {
     /// Unread is bold AND white against gray: with the iPhone's Bold Text
     /// setting on, weight alone would say nothing.
     private func row(initials: String, url: String?, name: String, line: String,
-                     unread: Bool, ring: RaceCountdown?) -> some View {
+                     unread: Bool, countdown: RaceCountdown?) -> some View {
         HStack(spacing: 12) {
             PersonAvatar(initials: initials, url: url)
             VStack(alignment: .leading, spacing: 2) {
@@ -181,7 +179,7 @@ struct AthletesView: View {
             .foregroundStyle(.white.opacity(unread ? 1 : 0.85))
             .lineLimit(1)
             Spacer(minLength: 8)
-            if let ring { RaceRing(countdown: ring) }
+            if let countdown { RaceCountdownLabel(countdown: countdown) }
         }
         .padding(.vertical, 9)
         .contentShape(Rectangle())

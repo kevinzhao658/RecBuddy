@@ -38,9 +38,9 @@ struct ScreenHeader<Trailing: View>: View {
                 .accessibilityHidden(onPhoto == nil)
 
             VStack(alignment: .leading, spacing: 2) {
-                line(eyebrow).font(.footnote.weight(.semibold)).foregroundStyle(eyebrowColor)
+                line(eyebrow).font(.footnote).foregroundStyle(eyebrowColor)
                 Text(title)
-                    .font(.title.bold())
+                    .font(.title.weight(.light))   // the content below is what matters
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)

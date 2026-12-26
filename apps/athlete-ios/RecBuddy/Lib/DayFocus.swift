@@ -32,27 +32,12 @@ enum DayFocus {
         init(_ value: String, _ label: String) { self.value = value; self.label = label }
     }
 
-    /// The day's workouts with the next one to do first and finished ones last.
+    /// The day's workouts with the ones still to do first and finished ones last.
     /// `holding` keeps a workout in place while it fades after being finished.
     static func ordered(_ day: [Workout], holding: String? = nil) -> [Workout] {
         let real = day.filter { $0.type != "rest" && $0.status != "rest" }
         func isDone(_ w: Workout) -> Bool { w.status == "done" && w.id != holding }
         return real.filter { !isDone($0) } + real.filter(isDone)
-    }
-
-    /// The pressed one first, the rest in their usual order.
-    static func stack<Item: Identifiable>(_ items: [Item], front: Item.ID?) -> [Item] {
-        guard let front, let i = items.firstIndex(where: { $0.id == front }) else { return items }
-        var rest = items
-        return [rest.remove(at: i)] + rest
-    }
-
-    /// The line above the workout on top. `day` is in its usual order.
-    static func label(_ shown: Workout, in day: [Workout], isToday: Bool) -> String {
-        if shown.status == "done" { return "Completed" }
-        guard isToday else { return "Planned" }
-        let isNext = day.first { $0.status != "done" }?.id == shown.id
-        return isNext && day.contains { $0.status == "done" } ? "Up next" : "Today's workout"
     }
 
     /// What was logged, or else what was planned. Anything unknown is left out.

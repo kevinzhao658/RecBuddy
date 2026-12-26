@@ -42,8 +42,7 @@ struct AthleteRow: Decodable, Identifiable, Equatable {
     }
 
     func countdown(windowWeeks: Int?, today: String) -> RaceCountdown? {
-        RaceCountdown(raceName: goalRace, raceDate: goalDate, startDate: startDate,
-                      planWeek: planWeek, planWeeks: planWeeks, windowWeeks: windowWeeks, today: today)
+        RaceCountdown(raceName: goalRace, raceDate: goalDate, windowWeeks: windowWeeks, today: today)
     }
 
     func spokenText(today: String) -> String {

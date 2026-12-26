@@ -7,7 +7,7 @@ import SwiftUI
 struct PersonCalendarView<Trailing: View, Banners: View>: View {
     let person: CalendarPerson
     let store: PlanStore
-    /// When the ring turns green; nil means never.
+    /// When the countdown turns green; nil means never.
     let windowWeeks: Int?
     var emptyWeekText = "No workouts this week."
     let onPhoto: (() -> Void)?
@@ -57,7 +57,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                                  isLoading: store.phase == .loading && dayWorkouts.isEmpty, emptyText: emptyDayText,
                                  unit: unit, canFinish: store.canLog, onOpen: { selected = $0 },
                                  onOpenExtra: { selectedExtra = $0 }, onFinish: finish)
-                        .id(selectedDate)   // another day starts with its own next workout
+                        .id(selectedDate)   // another day starts fresh
                     addRow
                 }
                 FoldingCalendar(store: store, selected: selectedDate, unit: unit, open: $monthOpen, month: $monthAnchor,
