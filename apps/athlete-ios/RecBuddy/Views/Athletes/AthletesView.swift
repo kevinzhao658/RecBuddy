@@ -1,13 +1,14 @@
 import SwiftUI
 import Supabase
 
-/// A coach's home: themselves, then everyone they coach. Tapping someone
-/// opens the same calendar that person sees.
+/// A coach's calendar tab: themselves, then everyone they coach. Tapping someone
+/// opens the same calendar that person sees, and it stays open until they go back.
 struct AthletesView: View {
     let profile: Profile
     @Environment(\.scenePhase) private var scenePhase
     @State private var store = AthletesStore()
-    @State private var myPlan: Plan?
+    /// Loaded here too, so the widget and "Me" stay current while the list is open.
+    @State private var mine: PlanStore
     @State private var path: [CalendarPerson] = []
     @State private var query = ""
     @State private var inviting = false
@@ -17,6 +18,19 @@ struct AthletesView: View {
     @Environment(CoachSettingsStore.self) private var coachSettings
     private var windowWeeks: Int? { coachSettings.settings.raceWindowWeeks }
     private var today: String { Week.todayISO() }
+    private var me: CalendarPerson { CalendarPerson(me: profile) }
+    @Environment(HealthSyncService.self) private var health
+
+    init(profile: Profile) {
+        self.profile = profile
+        _mine = State(initialValue: OwnCalendarScreen.ownStore(profile))
+    }
+
+    /// Whose calendar is open. A tapped celebration is about the coach's own
+    /// workout, so it opens theirs whoever was open before.
+    static func path(_ current: [CalendarPerson], openWorkoutId: String?, me: CalendarPerson) -> [CalendarPerson] {
+        openWorkoutId == nil ? current : [me]
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -43,22 +57,40 @@ struct AthletesView: View {
             .background(RB.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: CalendarPerson.self) { person in
-                AthleteCalendarScreen(person: person, viewerId: profile.id, windowWeeks: windowWeeks) { gone in
-                    path = []
-                    Task {
-                        // An alert that opens mid-transition stops the calendar from closing.
-                        try? await Task.sleep(for: .milliseconds(600))
-                        goneNotice = "You no longer coach \(gone.firstName)."
+                if person.isOwn {
+                    OwnCalendarScreen(profile: profile, store: mine) { path = [] }
+                        .toolbar(.hidden, for: .navigationBar)
+                        .swipeToGoBack()
+                } else {
+                    AthleteCalendarScreen(person: person, viewerId: profile.id, windowWeeks: windowWeeks) { gone in
+                        path = []
+                        Task {
+                            // An alert that opens mid-transition stops the calendar from closing.
+                            try? await Task.sleep(for: .milliseconds(600))
+                            goneNotice = "You no longer coach \(gone.firstName)."
+                        }
                     }
                 }
             }
         }
         .task { await reload() }
+        // A coach who also trains: their runs sync without opening "Me".
+        .task(id: profile.athleteAccess) {
+            guard profile.athleteAccess else { return }
+            health.startObservingIfNeeded(athleteId: profile.id)
+            await health.syncNow(athleteId: profile.id)
+            await mine.refresh()
+        }
+        .onChange(of: router.openWorkoutId, initial: true) { _, id in
+            guard id != nil else { return }
+            settingsOpen = false; inviting = false   // one sheet at a time
+            path = Self.path(path, openWorkoutId: id, me: me)
+        }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         // Coming back from a chat or a calendar: unread names and races may have changed.
-        .onChange(of: router.tab) { _, tab in if tab == .athletes { Task { await reload() } } }
+        .onChange(of: router.tab) { _, tab in if tab == .calendar, path.isEmpty { Task { await reload() } } }
         .onChange(of: path) {
-            router.setPushed(!path.isEmpty, on: .athletes)
+            router.setPushed(!path.isEmpty, on: .calendar)
             if path.isEmpty { Task { await reload() } }
         }
         .alert(goneNotice ?? "", isPresented: Binding(get: { goneNotice != nil }, set: { if !$0 { goneNotice = nil } })) {
@@ -66,15 +98,14 @@ struct AthletesView: View {
         }
         .sheet(isPresented: $inviting) { InviteAthleteSheet() }
         .sheet(isPresented: $settingsOpen, onDismiss: { Task { await reload() } }) {
-            SettingsView(profile: profile, plan: myPlan)
+            SettingsView(profile: profile, plan: mine.plan)
         }
     }
 
     private func reload() async {
-        async let mine: [Plan]? = try? Supa.shared.from("plans").select()
-            .eq("athlete_id", value: profile.id).limit(1).execute().value
+        async let own: Void = mine.refresh()
         await store.load()
-        if let mine = await mine { myPlan = mine.first }
+        await own
     }
 
     // MARK: - Pieces
@@ -117,11 +148,12 @@ struct AthletesView: View {
     }
 
     private var meRow: some View {
+        let myPlan = mine.plan
         let ring = RaceCountdown(raceName: myPlan?.goalRace, raceDate: myPlan?.goalDate, startDate: myPlan?.startDate,
                                  planWeek: myPlan?.planWeek, planWeeks: myPlan?.planWeeks,
                                  windowWeeks: windowWeeks, today: today)
         let line = AthleteRow.raceLine(race: myPlan?.goalRace, date: myPlan?.goalDate)
-        return Button { router.tab = .calendar } label: {
+        return Button { path = [me] } label: {
             row(initials: profile.initials, url: profile.avatarUrl, name: "Me", line: line, unread: false, ring: ring)
         }
         .buttonStyle(.plain)

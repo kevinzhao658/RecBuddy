@@ -4,7 +4,7 @@ import Supabase
 
 /// Auth session + own profile. Drives the root switch and is the app-wide
 /// source of "who am I". Athletes and coaches use the same tabs; a coach's
-/// profile adds the Athletes tab.
+/// profile adds the athlete list.
 @Observable @MainActor
 final class SessionStore {
     enum State: Equatable {

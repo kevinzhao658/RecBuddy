@@ -1,27 +1,16 @@
 /// The app's main screens, in tab bar order. Always named, never numbered, so
 /// adding a tab can't send a notification to the wrong one.
-enum AppTab: Hashable {
-    case calendar, athletes, chat
-
-    static func available(isCoach: Bool) -> [AppTab] {
-        isCoach ? [.calendar, .athletes, .chat] : [.calendar, .chat]
-    }
+enum AppTab: CaseIterable, Hashable {
+    /// Your calendar. For a coach it opens on the list of their athletes.
+    case calendar
+    case chat
 
     /// Where the app opens. A tapped notification wins over the usual tab.
-    static func landing(isCoach: Bool, target: AppTab?) -> AppTab {
-        target ?? (isCoach ? .athletes : .calendar)
-    }
-
-    /// The tab `step` places over, or nil past either end.
-    func neighbor(_ step: Int, in tabs: [AppTab]) -> AppTab? {
-        guard let i = tabs.firstIndex(of: self), tabs.indices.contains(i + step) else { return nil }
-        return tabs[i + step]
-    }
+    static func landing(target: AppTab?) -> AppTab { target ?? .calendar }
 
     var label: String {
         switch self {
         case .calendar: "Calendar"
-        case .athletes: "Athletes"
         case .chat: "Chat"
         }
     }
@@ -29,7 +18,6 @@ enum AppTab: Hashable {
     var icon: String {
         switch self {
         case .calendar: "calendar"
-        case .athletes: "person.2"
         case .chat: "bubble.left"
         }
     }

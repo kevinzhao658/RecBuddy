@@ -27,7 +27,7 @@ struct Profile: Codable, Identifiable, Equatable {
     }
     /// The athlete gate: flag when present, else legacy role fallback.
     var athleteAccess: Bool { isAthlete ?? (role == "athlete") }
-    /// Coaches get the Athletes tab.
+    /// Coaches get the athlete list in the calendar tab.
     var coachAccess: Bool { isCoach ?? (role == "coach") }
 }
 

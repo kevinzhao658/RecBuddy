@@ -29,16 +29,15 @@ final class AppRouter {
     }
 
     /// Tabs showing a screen on top of their main one: a conversation in Chat,
-    /// or an athlete's calendar in Athletes.
+    /// or, for a coach,
+    /// someone's calendar on top of the athlete list.
     private(set) var pushedTabs: Set<AppTab> = []
     func setPushed(_ pushed: Bool, on tab: AppTab) {
         if pushed { pushedTabs.insert(tab) } else { pushedTabs.remove(tab) }
     }
-    /// On a tab's main screen, where swiping sideways switches tabs.
-    var atTabRoot: Bool { !pushedTabs.contains(tab) }
     /// A conversation is open: the tab bar hides (like Messages) so it doesn't
-    /// cover the composer.
-    var inConversation: Bool { tab == .chat && !atTabRoot }
+    /// cover the composer, and swiping sideways no longer switches tabs.
+    var inConversation: Bool { tab == .chat && pushedTabs.contains(.chat) }
     /// True while the chat tab is frontmost.
     var chatVisible: Bool { tab == .chat }
     /// The conversation on screen in the chat tab, if any.

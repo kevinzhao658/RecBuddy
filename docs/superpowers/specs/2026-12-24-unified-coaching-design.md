@@ -44,7 +44,9 @@ Shipping any of these counts as a failure.
 ### Navigation
 
 - The app detects coaches with `profiles.is_coach`.
-- Coaches have three tabs: Calendar, Athletes, and Chat. They land on Athletes. Everyone else has Calendar and Chat, and lands on Calendar as today. **(my call)**
+- Everyone has two tabs: Calendar and Chat. The app opens on Calendar. (Kevin, 2026-12-26: the Calendar and Athletes tabs became one.)
+- For a coach, the Calendar tab opens on the athlete list. Tapping a person opens their calendar, and it stays open, even after a visit to Chat, until the coach goes back to the list. The app opens on the list again after a restart.
+- Tapping a celebration opens the coach's own calendar, whoever was open before. **(my call)**
 - Tapping a notification goes to its target instead of the landing tab. **(my call)**
 - A coach-only account gets its own empty calendar. Adding a first workout there creates its plan and turns on `is_athlete`. The app doesn't ask that account for Health access before then. **(my call)**
 - The "coaches use the web app" screen goes away.
@@ -55,7 +57,7 @@ Shipping any of these counts as a failure.
 - Everyone can swipe left or right to move to the next or previous tab, in the same order as the tab bar. Tapping the bar still works.
 - The screen follows the finger, and the bar's highlight moves with it. A short swipe springs back. The first and last tabs don't wrap around. **(my call)**
 - Swiping across the week strip still changes the week, and swiping left on a chat still shows its actions. Those win over switching tabs. **(my call)**
-- Swiping works only on a tab's main screen. Inside a conversation or an athlete's calendar, a swipe from the left edge goes back instead. It's also off while a sheet is open. **(my call)**
+- Inside a conversation, a swipe from the left edge goes back instead of switching tabs. On a calendar a coach opened from the list, swiping left goes to Chat and swiping right goes back to the list. Swiping is off while a sheet is open. **(my call)**
 - With Reduce Motion on, the tab changes without the slide. **(my call)**
 - Every tab stays loaded, as today, so switching never reloads a screen or drops live chat.
 
@@ -78,7 +80,7 @@ Shipping any of these counts as a failure.
 - Behind the number is a faint, see-through checkered flag in holographic green, about four large checks across, with soft folds.
 - With no race, or once race day has passed, no ring shows. On race day it shows 0. **(my call)**
 
-### Athletes tab
+### Athlete list (a coach's Calendar tab)
 
 - The coach's own row is first, labeled "Me", and opens their own calendar. A light line follows, then the athletes, with no lines between them.
 - A coach who is linked to themselves on the web appears only as "Me". **(my call)**

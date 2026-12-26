@@ -11,26 +11,15 @@ struct AppTabTests {
         return try JSONDecoder().decode(Profile.self, from: JSONSerialization.data(withJSONObject: row))
     }
 
-    @Test func coachesGetAnAthletesTab() {
-        #expect(AppTab.available(isCoach: true) == [.calendar, .athletes, .chat])
-        #expect(AppTab.available(isCoach: false) == [.calendar, .chat])
+    /// Coaches find their athletes inside the calendar tab, so everyone has the same two.
+    @Test func everyoneHasTheSameTwoTabs() {
+        #expect(AppTab.allCases == [.calendar, .chat])
     }
 
     @Test func landing() {
-        #expect(AppTab.landing(isCoach: true, target: nil) == .athletes)
-        #expect(AppTab.landing(isCoach: false, target: nil) == .calendar)
+        #expect(AppTab.landing(target: nil) == .calendar)
         // A tapped notification wins over the landing tab.
-        #expect(AppTab.landing(isCoach: true, target: .chat) == .chat)
-        #expect(AppTab.landing(isCoach: false, target: .chat) == .chat)
-    }
-
-    @Test func neighborsStopAtBothEnds() {
-        let coach = AppTab.available(isCoach: true), athlete = AppTab.available(isCoach: false)
-        #expect(AppTab.calendar.neighbor(1, in: coach) == .athletes)
-        #expect(AppTab.chat.neighbor(-1, in: coach) == .athletes)
-        #expect(AppTab.calendar.neighbor(1, in: athlete) == .chat)
-        #expect(AppTab.calendar.neighbor(-1, in: coach) == nil)
-        #expect(AppTab.chat.neighbor(1, in: athlete) == nil)
+        #expect(AppTab.landing(target: .chat) == .chat)
     }
 
     @Test func coachOnlyAccountSignsIn() throws {
@@ -41,14 +30,16 @@ struct AppTabTests {
         #expect(try !profile(coach: nil, athlete: nil).coachAccess)
     }
 
-    @Test func pushedScreensTurnOffSwipingOnlyOnTheirTab() {
+    @Test func onlyAConversationTurnsOffSwiping() {
         let r = AppRouter()
         r.tab = .chat
-        #expect(r.atTabRoot)
+        #expect(!r.inConversation)
         r.setPushed(true, on: .chat)
-        #expect(!r.atTabRoot)
+        #expect(r.inConversation)
+        // An open athlete doesn't: you can swipe to Chat and come back to them.
         r.tab = .calendar
-        #expect(r.atTabRoot)
+        r.setPushed(true, on: .calendar)
+        #expect(!r.inConversation)
     }
 
     @Test @MainActor func aCelebrationOpensItsWorkoutAndAMessageOpensItsChat() {
@@ -67,7 +58,13 @@ struct AppTabTests {
         #expect(other.target == .chat)
     }
 
-    @Test func aCoachWhoTapsACelebrationLandsOnTheirCalendar() {
-        #expect(AppTab.landing(isCoach: true, target: .calendar) == .calendar)
+    /// For a coach that means their own calendar, whoever was open before.
+    @Test func aCelebrationOpensACoachsOwnCalendar() throws {
+        let dani = try profile(coach: true, athlete: true)
+        let me = CalendarPerson(me: dani)
+        let maya = CalendarPerson(id: "p2", name: "Maya Chen", initials: "MC", avatarUrl: nil, access: .coach(permission: "edit"))
+        #expect(AthletesView.path([], openWorkoutId: "w1", me: me) == [me])
+        #expect(AthletesView.path([maya], openWorkoutId: "w1", me: me) == [me])
+        #expect(AthletesView.path([maya], openWorkoutId: nil, me: me) == [maya])
     }
 }

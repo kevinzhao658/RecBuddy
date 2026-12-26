@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The signed-in coach's settings, shared by the Athletes tab, the calendars,
+/// The signed-in coach's settings, shared by the athlete list, the calendars,
 /// and the settings pages. Everyone else just has the defaults.
 @MainActor @Observable final class CoachSettingsStore {
     private(set) var settings = CoachSettings.defaults

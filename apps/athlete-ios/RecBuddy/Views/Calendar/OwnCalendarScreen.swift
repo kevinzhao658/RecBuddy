@@ -5,6 +5,8 @@ import SwiftUI
 /// live only here.
 struct OwnCalendarScreen: View {
     let profile: Profile
+    /// Set for a coach, who opens this from the athlete list.
+    let onBack: (() -> Void)?
     @Environment(SessionStore.self) private var session
     @Environment(HealthSyncService.self) private var health
     @Environment(CoachSettingsStore.self) private var coachSettings
@@ -20,11 +22,17 @@ struct OwnCalendarScreen: View {
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
 
-    init(profile: Profile) {
+    init(profile: Profile, store: PlanStore? = nil, onBack: (() -> Void)? = nil) {
         self.profile = profile
-        _store = State(initialValue: PlanStore(athleteId: profile.id) { day, workouts in
+        self.onBack = onBack
+        _store = State(initialValue: store ?? Self.ownStore(profile))
+    }
+
+    /// Your own plan. It also keeps the widget up to date.
+    static func ownStore(_ profile: Profile) -> PlanStore {
+        PlanStore(athleteId: profile.id) { day, workouts in
             TodaySnapshot(day: day, workouts: workouts).write()
-        })
+        }
     }
 
     var body: some View {
@@ -32,7 +40,7 @@ struct OwnCalendarScreen: View {
             person: CalendarPerson(me: profile), store: store, 
             windowWeeks: profile.coachAccess ? coachSettings.settings.raceWindowWeeks : 2,
             emptyWeekText: session.hasCoach == true ? "Your coach hasn't built your plan yet." : "No workouts this week.",
-            onPhoto: { accountOpen = true }, refresh: syncAndRefresh,
+            onPhoto: { accountOpen = true }, onBack: onBack, refresh: syncAndRefresh,
             onSaved: {
                 // A coach's first workout of their own makes them an athlete too.
                 if !profile.athleteAccess { await session.refreshProfile() }

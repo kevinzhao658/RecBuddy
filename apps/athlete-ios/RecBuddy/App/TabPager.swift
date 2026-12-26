@@ -5,7 +5,7 @@ import SwiftUI
 struct TabPager<Page: View>: View {
     let tabs: [AppTab]
     @Binding var tab: AppTab
-    /// False on a pushed screen, where a swipe from the edge goes back instead.
+    /// False in a conversation, where a swipe from the edge goes back instead.
     let canSwipe: Bool
     @ViewBuilder let page: (AppTab) -> Page
     /// Set once the pages are laid out: a scroll view ignores a starting

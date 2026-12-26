@@ -59,7 +59,7 @@ struct MainTabs: View {
         _coachSettings = State(initialValue: CoachSettingsStore(coachId: profile.id))
     }
 
-    private var tabs: [AppTab] { AppTab.available(isCoach: profile.coachAccess) }
+    private let tabs = AppTab.allCases
 
     /// The landing tab is chosen once, before the pages build, so the app never
     /// opens on one tab and jumps to another.
@@ -74,7 +74,7 @@ struct MainTabs: View {
         .task(id: profile.coachAccess) { if profile.coachAccess { await coachSettings.load() } }
         .onAppear {
             guard !landed else { return }
-            router.tab = AppTab.landing(isCoach: profile.coachAccess, target: router.target)
+            router.tab = AppTab.landing(target: router.target)
             landed = true
         }
         .background(
@@ -87,10 +87,10 @@ struct MainTabs: View {
     }
 
     private var pager: some View {
-        TabPager(tabs: tabs, tab: $router.tab, canSwipe: router.atTabRoot) { tab in
+        TabPager(tabs: tabs, tab: $router.tab, canSwipe: !router.inConversation) { tab in
             switch tab {
-            case .calendar: OwnCalendarScreen(profile: profile)
-            case .athletes: AthletesView(profile: profile)
+            case .calendar:
+                if profile.coachAccess { AthletesView(profile: profile) } else { OwnCalendarScreen(profile: profile) }
             case .chat: ChatsView(profile: profile)
             }
         }
