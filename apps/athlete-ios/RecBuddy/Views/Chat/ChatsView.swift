@@ -160,12 +160,12 @@ struct ChatsView: View {
                         .lineLimit(1)
                     Spacer(minLength: 6)
                     if let at = c.lastAt {
-                        Text(Self.timeLabel(at)).font(.caption2).foregroundStyle(.white.opacity(0.65))
+                        Text(Self.timeLabel(at)).font(.caption2).foregroundStyle(.white.opacity(0.8))
                     }
                 }
                 Text(c.previewLine(me: profile.id))
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(c.unread > 0 ? 1 : 0.7))
+                    .foregroundStyle(.white.opacity(c.unread > 0 ? 1 : 0.85))
                     .lineLimit(1)
             }
             if c.unread > 0 {

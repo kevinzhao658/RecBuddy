@@ -89,6 +89,7 @@ Shipping any of these counts as a failure.
 - **Finishing one:** the done circle is small (26 and 22 points, with a 44-point target). The workout fades, then the next one moves up. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
+- **Cards:** Apple's clear Liquid Glass on iOS 26 and later, frosted glass before that. Read names are 85% white so they stay legible over bright parts of the scene; unread ones are bold and full white.
 - **Background:** Northern lights behind Calendar, Athletes, and Chat. It drifts slowly and holds still for Reduce Motion, Low Power Mode, and screens not in view. `AppScene` holds the scenes, so more can be added.
 - **(my call)** Arrows appear beside the month name, and the icon legend is gone from the calendar. It stays in the day picker.
 

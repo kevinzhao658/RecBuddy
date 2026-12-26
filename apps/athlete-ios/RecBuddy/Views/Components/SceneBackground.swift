@@ -54,12 +54,16 @@ struct SceneBackground: View {
 }
 
 extension View {
-    /// Frosted glass over the scene, brighter along the top edge.
-    func glassCard() -> some View {
+    /// Clear Liquid Glass over the scene. Before iOS 26, frosted glass with a bright top edge.
+    @ViewBuilder func glassCard() -> some View {
         let shape = RoundedRectangle(cornerRadius: 18)
-        return background(RB.bg.opacity(0.3), in: shape)
-            .background(.ultraThinMaterial, in: shape)
-            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.08)],
-                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        if #available(iOS 26, *) {
+            glassEffect(.clear, in: shape)
+        } else {
+            background(RB.bg.opacity(0.3), in: shape)
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.08)],
+                                                           startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        }
     }
 }

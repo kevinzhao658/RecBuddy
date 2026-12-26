@@ -178,7 +178,7 @@ struct AthletesView: View {
                 Text(name).font(.body.weight(unread ? .bold : .regular))
                 Text(line).font(.footnote.weight(unread ? .semibold : .regular))
             }
-            .foregroundStyle(.white.opacity(unread ? 1 : 0.7))
+            .foregroundStyle(.white.opacity(unread ? 1 : 0.85))
             .lineLimit(1)
             Spacer(minLength: 8)
             if let ring { RaceRing(countdown: ring) }
