@@ -72,14 +72,34 @@ import UIKit
         #expect(CalendarFold.heading(open: false, monday: "2026-12-28", month: "2026-12-28") == "Dec 28 – Jan 3")
         #expect(CalendarFold.heading(open: true, monday: "2026-12-21", month: "2026-12-26") == "December 2026")
     }
-    @Test func pullingDownOpensAndPushingUpCloses() {
-        #expect(CalendarFold.isOpen(afterDragging: 60, sideways: 5, from: false))
-        #expect(!CalendarFold.isOpen(afterDragging: -60, sideways: 5, from: true))
+    @Test func aQuarterOfTheWayIsEnoughToSwitch() {
+        #expect(CalendarFold.settlesOpen(progress: 0.3, flick: 0, from: false))
+        #expect(!CalendarFold.settlesOpen(progress: 0.2, flick: 0, from: false))
+        #expect(!CalendarFold.settlesOpen(progress: 0.7, flick: 0, from: true))
+        #expect(CalendarFold.settlesOpen(progress: 0.8, flick: 0, from: true))
     }
-    @Test func smallOrSidewaysDragsChangeNothing() {
-        #expect(!CalendarFold.isOpen(afterDragging: 12, sideways: 0, from: false))
-        #expect(CalendarFold.isOpen(afterDragging: -12, sideways: 0, from: true))
-        #expect(!CalendarFold.isOpen(afterDragging: 60, sideways: 90, from: false))
+    @Test func aFlickWinsOverDistance() {
+        #expect(CalendarFold.settlesOpen(progress: 0.1, flick: 120, from: false))
+        #expect(!CalendarFold.settlesOpen(progress: 0.95, flick: -120, from: true))
+    }
+
+    // The month unrolls around the week: 5 rows of 46, week 100 tall, 4th row
+    private let fold = FoldGeometry(rows: 5, focus: 3, rowHeight: 46, weekHeight: 100)
+    @Test func foldedShowsExactlyTheWeek() {
+        #expect(fold.height(at: 0) == 100)
+        #expect(fold.top(of: 3, at: 0) == 0)
+        #expect(fold.top(of: 2, at: 0) == -46)     // tucked just above
+        #expect(fold.top(of: 4, at: 0) == 100)     // and just below
+    }
+    @Test func openShowsEveryRowInPlace() {
+        #expect(fold.height(at: 1) == 230)
+        #expect((0..<5).map { fold.top(of: $0, at: 1) } == [0, 46, 92, 138, 184])
+        #expect(fold.height(of: 3, at: 1) == 46)
+    }
+    @Test func rowsNeverSeparateOnTheWay() {
+        for p in [0.2, 0.5, 0.8] {
+            for i in 0..<4 { #expect(abs(fold.top(of: i, at: p) + fold.height(of: i, at: p) - fold.top(of: i + 1, at: p)) < 0.001) }
+        }
     }
     @Test func sidewaysDragsStep() {
         #expect(CalendarFold.step(sideways: -80, vertical: 10) == 1)

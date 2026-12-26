@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One calendar: this week's workouts, which unfold into the whole month.
+/// One calendar. The week is a row of the month: opening unrolls the other weeks
+/// from around it while its icons shrink to dots, and follows the finger.
 struct FoldingCalendar: View {
     let store: PlanStore
     let selected: String
@@ -13,10 +14,18 @@ struct FoldingCalendar: View {
     let onStepWeek: (Int) -> Void
     /// The whole card should be on screen: it just opened, or was pushed up while folded.
     let onReveal: () -> Void
+    /// 0 folded, 1 open, and anything between during a drag.
+    @State private var progress: CGFloat = 0
+    /// Where the current drag began, once it's clearly up or down.
+    @State private var dragStart: CGFloat?
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 46
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var today: String { Week.todayISO() }
 
+    private var rows: [[String]] { CalendarFold.rows(month: month) }
+
     var body: some View {
+        let rows = rows, focus = rows.firstIndex { $0.contains(selected) }
         VStack(spacing: 6) {
             heading
             HStack(spacing: 0) {
@@ -26,14 +35,15 @@ struct FoldingCalendar: View {
             }
             .font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.65))
             .accessibilityHidden(true)
-            VStack(spacing: 2) {
-                ForEach(open ? CalendarFold.rows(month: month) : [store.weekDates], id: \.first) { row in
+            FoldLayout(progress: progress, focus: focus ?? 0, rowHeight: rowHeight) {
+                ForEach(Array(rows.enumerated()), id: \.element.first) { i, row in
                     HStack(alignment: .top, spacing: 2) {
-                        ForEach(row, id: \.self) { date in
-                            if open { monthDay(date) } else { weekDay(date) }
-                        }
+                        ForEach(row, id: \.self) { day($0, inWeek: i == focus) }
                     }
-                    .transition(.opacity)
+                    .opacity(i == focus ? 1 : progress)
+                    .allowsHitTesting(open || i == focus)
+                    .accessibilityHidden(!open && i != focus)
+                    .transition(.identity)
                 }
             }
             .clipped()
@@ -47,11 +57,10 @@ struct FoldingCalendar: View {
         .glassCard()
         .contentShape(Rectangle())
         // Before the page's own scrolling and the swipe between tabs.
-        .highPriorityGesture(DragGesture(minimumDistance: 16).onEnded { g in
-            if let by = CalendarFold.step(sideways: g.translation.width, vertical: g.translation.height) { step(by) }
-            else if !open, g.translation.height < 0 { onReveal() }
-            else { setOpen(CalendarFold.isOpen(afterDragging: g.translation.height, sideways: g.translation.width, from: open)) }
-        })
+        .highPriorityGesture(DragGesture(minimumDistance: 12, coordinateSpace: .global).onChanged(drag).onEnded(settle))
+        .onAppear { progress = open ? 1 : 0 }
+        .onChange(of: open) { showSelected(); animate() }
+        .onChange(of: selected) { showSelected() }
         .accessibilityAction(named: open ? "Next month" : "Next week") { step(1) }
         .accessibilityAction(named: open ? "Previous month" : "Previous week") { step(-1) }
     }
@@ -59,13 +68,13 @@ struct FoldingCalendar: View {
     private var heading: some View {
         HStack(spacing: 4) {
             Button { setOpen(!open) } label: {
-                Text(CalendarFold.heading(open: open, monday: store.weekMonday, month: month))
+                Text(CalendarFold.heading(open: open, monday: Week.mondayOf(selected), month: month))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .accessibilityHint(open ? "Shows one week" : "Shows the whole month")
-            if selected != today || !(open ? sameMonth(today) : store.weekDates.contains(today)) {
+            if selected != today || (open && !sameMonth(today)) {
                 Button(action: onToday) {
                     Text("Today").font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
                         .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
@@ -78,7 +87,7 @@ struct FoldingCalendar: View {
                 arrow("chevron.right", "Next month", 1)
             }
             Button { setOpen(!open) } label: {
-                Image(systemName: "chevron.down").rotationEffect(.degrees(open ? 180 : 0))
+                Image(systemName: "chevron.down").rotationEffect(.degrees(180 * progress))
                     .font(.footnote.weight(.semibold)).foregroundStyle(.white)
                     .frame(width: 32, height: 44).contentShape(Rectangle())
             }
@@ -99,12 +108,42 @@ struct FoldingCalendar: View {
     private func sameMonth(_ date: String) -> Bool { Week.firstOfMonth(date) == Week.firstOfMonth(month) }
 
     private func setOpen(_ now: Bool) {
-        guard now != open else { return }
-        if now { month = selected }
-        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.88)) {
-            open = now
-            if now { onReveal() }
+        guard now != open else { return animate() }
+        if now, !sameMonth(selected) { month = selected }
+        open = now
+        if now { onReveal() }
+    }
+
+    private func animate() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) { progress = open ? 1 : 0 }
+    }
+
+    /// Folded, the card must hold the selected week. Changing month here can't be seen.
+    private func showSelected() {
+        if !open, !rows.contains(where: { $0.contains(selected) }) { month = selected }
+    }
+
+    private func drag(_ g: DragGesture.Value) {
+        let (dx, dy) = (g.translation.width, g.translation.height)
+        if dragStart == nil {
+            guard abs(dy) > abs(dx), open || dy > 0 else { return }
+            if !open, !sameMonth(selected) { month = selected }
+            dragStart = progress
         }
+        guard !reduceMotion, let dragStart else { return }
+        progress = min(1, max(0, dragStart + dy / (rowHeight * CGFloat(rows.count - 1))))
+    }
+
+    private func settle(_ g: DragGesture.Value) {
+        let (dx, dy) = (g.translation.width, g.translation.height)
+        guard dragStart != nil else {
+            if let by = CalendarFold.step(sideways: dx, vertical: dy) { step(by) }
+            else if !open, dy < 0 { onReveal() }
+            return
+        }
+        dragStart = nil
+        let travelled = reduceMotion ? dy / (rowHeight * CGFloat(rows.count - 1)) + (open ? 1 : 0) : progress
+        setOpen(CalendarFold.settlesOpen(progress: travelled, flick: g.predictedEndTranslation.height - dy, from: open))
     }
 
     private func step(_ by: Int) {
@@ -119,40 +158,54 @@ struct FoldingCalendar: View {
             .foregroundStyle(date == today ? RB.accent : .white)
     }
 
-    private func dayButton(_ date: String, spoken: [String], @ViewBuilder label: () -> some View) -> some View {
-        Button { onPick(date) } label: {
-            label()
-                .frame(maxWidth: .infinity)
-                .background(date == selected ? Color.white.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(date == selected ? 0.8 : 0), lineWidth: 1.5))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(([Week.fmtDayDate(date)] + spoken).joined(separator: ", "))
-        .accessibilityAddTraits(date == selected ? .isSelected : [])
-    }
-
-    private func weekDay(_ date: String) -> some View {
-        let workouts = store.workoutsByDate[date] ?? [], extras = store.standaloneByDate[date] ?? []
-        let pairs = WeekStripLogic.capped(WeekStripLogic.pairs(workouts: workouts, extras: extras, unit: unit))
-        return dayButton(date, spoken: MonthMarks.spoken(workouts)) {
-            VStack(spacing: 8) {
+    /// The same cell in both views, so the number never moves within it. In the
+    /// week's row, icons and distances shrink into the dots.
+    private func day(_ date: String, inWeek: Bool) -> some View {
+        let isSelected = date == selected
+        let planned = store.monthWorkouts[date] ?? [], loaded = store.workoutsByDate[date]
+        let workouts = inWeek ? loaded ?? (store.phase == .loading ? planned : []) : planned
+        return Button { onPick(date) } label: {
+            VStack(spacing: 4) {
                 number(date)
-                if WeekStripLogic.isRestOnly(workouts: workouts, extras: extras) {
-                    pair(TypeBadge.symbol(for: "rest"), .white.opacity(0.6), "Rest")
-                }
-                ForEach(Array(pairs.shown.enumerated()), id: \.offset) { _, p in
-                    switch p.icon {
-                    case .type(let t): pair(TypeBadge.symbol(for: t), TypeBadge.tint(for: t), p.text)
-                    case .sport(let s): pair(s == "ride" ? "bicycle" : s == "swim" ? "figure.pool.swim" : "figure.run", .green, p.text)
+                ZStack(alignment: .top) {
+                    MonthMarks(workouts: inWeek ? workouts : planned).opacity(inWeek ? progress : 1)
+                    if inWeek {
+                        details(date, workouts)
+                            .scaleEffect(1 - 0.65 * progress, anchor: .top)
+                            .opacity(1 - progress)
                     }
                 }
-                if pairs.overflow > 0 { Text("+\(pairs.overflow)").font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.7)) }
-                Spacer(minLength: 0)
             }
-            .padding(.vertical, 8)
-            .frame(minHeight: 88)
+            .padding(.vertical, 5)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)   // the row sets the height, not the fading details
+            .opacity(sameMonth(date) ? 1 : 1 - 0.6 * progress)
+            .background(isSelected ? Color.white.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(isSelected ? 0.8 : 0), lineWidth: 1.5))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(([Week.fmtDayDate(date)] + MonthMarks.spoken(workouts)).joined(separator: ", "))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func details(_ date: String, _ workouts: [Workout]) -> some View {
+        let extras = store.standaloneByDate[date] ?? []
+        let pairs = WeekStripLogic.capped(WeekStripLogic.pairs(workouts: workouts, extras: extras, unit: unit))
+        return VStack(spacing: 8) {
+            if WeekStripLogic.isRestOnly(workouts: workouts, extras: extras) {
+                pair(TypeBadge.symbol(for: "rest"), .white.opacity(0.6), "Rest")
+            }
+            ForEach(Array(pairs.shown.enumerated()), id: \.offset) { _, p in
+                switch p.icon {
+                case .type(let t): pair(TypeBadge.symbol(for: t), TypeBadge.tint(for: t), p.text)
+                case .sport(let s): pair(s == "ride" ? "bicycle" : s == "swim" ? "figure.pool.swim" : "figure.run", .green, p.text)
+                }
+            }
+            if pairs.overflow > 0 { Text("+\(pairs.overflow)").font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.7)) }
+        }
+        .padding(.top, 2).padding(.bottom, 3)
+        .frame(minHeight: 52, alignment: .top)
     }
 
     private func pair(_ icon: String, _ tint: Color, _ text: String?) -> some View {
@@ -162,14 +215,33 @@ struct FoldingCalendar: View {
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
     }
+}
 
-    private func monthDay(_ date: String) -> some View {
-        let workouts = store.monthWorkouts[date] ?? []
-        return dayButton(date, spoken: MonthMarks.spoken(workouts)) {
-            VStack(spacing: 4) { number(date); MonthMarks(workouts: workouts) }
-                .padding(.vertical, 5)
-                .frame(minHeight: 43)
-                .opacity(sameMonth(date) ? 1 : 0.4)
+/// Places the month's rows with FoldGeometry on every frame of the fold.
+private struct FoldLayout: Layout {
+    var progress: CGFloat
+    let focus: Int
+    let rowHeight: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    private func geometry(_ rows: Subviews, width: CGFloat) -> FoldGeometry {
+        let week = rows.indices.contains(focus) ? rows[focus].sizeThatFits(.init(width: width, height: nil)).height : rowHeight
+        return FoldGeometry(rows: rows.count, focus: focus, rowHeight: rowHeight, weekHeight: week)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 320
+        return CGSize(width: width, height: max(0, geometry(subviews, width: width).height(at: progress)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let g = geometry(subviews, width: bounds.width)
+        for (i, row) in subviews.enumerated() {
+            row.place(at: CGPoint(x: bounds.minX, y: bounds.minY + g.top(of: i, at: progress)),
+                      proposal: .init(width: bounds.width, height: g.height(of: i, at: progress)))
         }
     }
 }

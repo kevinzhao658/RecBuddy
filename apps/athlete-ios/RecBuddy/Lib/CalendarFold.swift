@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// The calendar card's rules: one week when folded, the whole month when open.
@@ -12,10 +13,10 @@ enum CalendarFold {
         return "\(Week.fmtShortDate(monday)) – \(end)"
     }
 
-    /// Pulling down opens the month, pushing up folds it.
-    static func isOpen(afterDragging vertical: CGFloat, sideways: CGFloat, from open: Bool) -> Bool {
-        guard abs(vertical) > threshold, abs(vertical) > abs(sideways) else { return open }
-        return vertical > 0
+    /// Where a drag comes to rest: a flick decides, otherwise a quarter of the way is enough.
+    static func settlesOpen(progress: CGFloat, flick: CGFloat, from open: Bool) -> Bool {
+        if abs(flick) > 80 { return flick > 0 }
+        return open ? progress > 0.75 : progress > 0.25
     }
 
     /// +1 for the next week or month, -1 for the one before.
@@ -29,4 +30,24 @@ enum CalendarFold {
         let days = Week.monthGridDates(anchor: month)
         return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<min($0 + 7, days.count)]) }
     }
+}
+
+/// The month as a strip of rows behind a window. Folded, the window shows only
+/// the week. Opening, it grows up and down from that week, which shrinks to a
+/// month row on the way. Progress runs from 0 (folded) to 1 (open).
+struct FoldGeometry {
+    let rows: Int
+    /// The week's row.
+    let focus: Int
+    let rowHeight: CGFloat
+    let weekHeight: CGFloat
+
+    func height(at p: CGFloat) -> CGFloat { mix(weekHeight, CGFloat(rows) * rowHeight, p) }
+    func height(of row: Int, at p: CGFloat) -> CGFloat { row == focus ? mix(weekHeight, rowHeight, p) : rowHeight }
+    func top(of row: Int, at p: CGFloat) -> CGFloat {
+        let start = -CGFloat(focus) * rowHeight * (1 - p)
+        let above = CGFloat(row) * rowHeight
+        return start + above + (row > focus ? height(of: focus, at: p) - rowHeight : 0)
+    }
+    private func mix(_ a: CGFloat, _ b: CGFloat, _ p: CGFloat) -> CGFloat { a + (b - a) * p }
 }

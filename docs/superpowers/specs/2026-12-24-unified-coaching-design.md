@@ -87,6 +87,7 @@ Shipping any of these counts as a failure.
 - **Type:** workout names are the only heavy text at the top of the screen. The day, and the titles of Athletes and Chat, are light. Numbers are regular.
 - **Finishing one:** the done circle is small (24 points, with a 44-point target). The workout fades, then moves to the end. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
+- **The fold:** the week is a row of the month. The other weeks unroll from above and below that exact row, its icons shrink into the month's dots, and the card follows the finger. With Reduce Motion it switches without moving.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
 - **Cards:** Apple's clear Liquid Glass on iOS 26 and later, frosted glass before that. Read names are 85% white so they stay legible over bright parts of the scene; unread ones are bold and full white.
 - **Background:** Northern lights behind Calendar, Athletes, and Chat. It drifts slowly and holds still for Reduce Motion, Low Power Mode, and screens not in view. `AppScene` holds the scenes, so more can be added.
