@@ -52,6 +52,8 @@ Shipping any of these counts as a failure.
 - The "coaches use the web app" screen goes away.
 - Tabs are named in the code, never numbered. Notifications, swiping, and hiding the tab bar all use the names.
 
+- The athlete list, Chat, and every calendar share one header: photo, title, and one spot on the right, always in the same position. In Chat the photo opens Settings, as it does on the list. (Kevin, 2026-12-26)
+
 **Swiping between tabs**
 
 - Everyone can swipe left or right to move to the next or previous tab, in the same order as the tab bar. Tapping the bar still works.

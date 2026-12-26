@@ -1,15 +1,6 @@
 import SwiftUI
 
 extension View {
-    /// For the main screen of a tab with its own NavigationStack. Inside the
-    /// tab pager UIKit drops the large title's side margin; this restores it.
-    func pagedTitleMargin() -> some View {
-        background(NavigationHook { nav, _ in
-            nav.navigationBar.layoutMargins.left = 16
-            nav.navigationBar.layoutMargins.right = 16
-        })
-    }
-
     /// For a pushed screen that hides the navigation bar. UIKit turns off the
     /// swipe from the left edge there; this turns it back on.
     func swipeToGoBack() -> some View {

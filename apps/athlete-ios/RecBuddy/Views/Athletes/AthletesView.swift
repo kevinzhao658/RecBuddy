@@ -7,8 +7,8 @@ struct AthletesView: View {
     let profile: Profile
     @Environment(\.scenePhase) private var scenePhase
     @State private var store = AthletesStore()
-    /// Loaded here too, so the widget and "Me" stay current while the list is open.
-    @State private var mine: PlanStore
+    /// Your own plan. Loaded here too, so the widget and "Me" stay current while the list is open.
+    let mine: PlanStore
     @State private var path: [CalendarPerson] = []
     @State private var query = ""
     @State private var inviting = false
@@ -21,11 +21,6 @@ struct AthletesView: View {
     private var me: CalendarPerson { CalendarPerson(me: profile) }
     @Environment(HealthSyncService.self) private var health
 
-    init(profile: Profile) {
-        self.profile = profile
-        _mine = State(initialValue: OwnCalendarScreen.ownStore(profile))
-    }
-
     /// Whose calendar is open. A tapped celebration is about the coach's own
     /// workout, so it opens theirs whoever was open before.
     static func path(_ current: [CalendarPerson], openWorkoutId: String?, me: CalendarPerson) -> [CalendarPerson] {
@@ -36,7 +31,7 @@ struct AthletesView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    header.padding(.top, 12).padding(.bottom, 14)
+                    header.padding(.bottom, 14)
                     if store.athletes.count > 1 { search.padding(.bottom, 10) }
                     if query.isEmpty {
                         meRow
@@ -111,29 +106,10 @@ struct AthletesView: View {
     // MARK: - Pieces
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Button { settingsOpen = true } label: {
-                PersonAvatar(initials: profile.initials, url: profile.avatarUrl)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Athletes").font(.title.bold()).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-                if store.loaded {
-                    Text("\(store.athletes.count) \(store.athletes.count == 1 ? "athlete" : "athletes")")
-                        .font(.footnote).foregroundStyle(RB.textMute)
-                }
-            }
-            Spacer(minLength: 0)
-            Button { inviting = true } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(RB.accent)
-                    .frame(width: 40, height: 40)
-                    .background(RB.surface2, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Invite an athlete")
+        ScreenHeader(initials: profile.initials, avatarUrl: profile.avatarUrl, photoLabel: "Settings",
+                     onPhoto: { settingsOpen = true }, title: "Athletes",
+                     subtitle: store.loaded ? "\(store.athletes.count) \(store.athletes.count == 1 ? "athlete" : "athletes")" : nil) {
+            HeaderButton(icon: "plus", label: "Invite an athlete") { inviting = true }
         }
     }
 

@@ -19,46 +19,13 @@ struct CalendarHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let onBack {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Back to athletes")
-                .padding(.trailing, -6)
-            }
-            Button { onPhoto?() } label: {
-                PersonAvatar(initials: person.initials, url: person.avatarUrl)
-            }
-            .buttonStyle(.plain)
-            .disabled(onPhoto == nil)
-            .accessibilityLabel(person.isOwn ? "Settings" : "\(person.firstName)'s coaches")
-            .accessibilityHidden(onPhoto == nil)
-
-            VStack(alignment: .leading, spacing: 2) {
-                if !person.isOwn {
-                    Text(person.name).font(.footnote.weight(.semibold)).foregroundStyle(.white)
-                } else if let plan {
-                    Text(Self.weekLabel(plan, monday: weekMonday))
-                        .font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
-                }
-                // The title IS the selected day: it follows the week and month.
-                Text(Week.fmtWeekday(date))
-                    .font(.title.bold())
-                    .foregroundStyle(.white)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(RB.textMute)
-            }
-            .lineLimit(1)
-            Spacer(minLength: 0)
+        // The title IS the selected day: it follows the week and month.
+        ScreenHeader(initials: person.initials, avatarUrl: person.avatarUrl,
+                     photoLabel: person.isOwn ? "Settings" : "\(person.firstName)'s coaches",
+                     onPhoto: onPhoto, onBack: onBack,
+                     eyebrow: person.isOwn ? plan.map { Self.weekLabel($0, monday: weekMonday) } : person.name,
+                     eyebrowColor: person.isOwn ? RB.accent : .white,
+                     title: Week.fmtWeekday(date), subtitle: subtitle) {
             trailing
             if let countdown { RaceRing(countdown: countdown) }
         }

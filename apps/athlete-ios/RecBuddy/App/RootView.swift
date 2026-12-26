@@ -51,12 +51,17 @@ struct MainTabs: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var router = AppRouter.shared
     @State private var coachSettings: CoachSettingsStore
+    /// Your own plan, shared by both tabs. It also keeps the widget up to date.
+    @State private var ownPlan: PlanStore
     @AppStorage("pushEnabled") private var pushEnabled = false
     @AppStorage("askedStartupPermissions") private var askedStartupPermissions = false
 
     init(profile: Profile) {
         self.profile = profile
         _coachSettings = State(initialValue: CoachSettingsStore(coachId: profile.id))
+        _ownPlan = State(initialValue: PlanStore(athleteId: profile.id) { day, workouts in
+            TodaySnapshot(day: day, workouts: workouts).write()
+        })
     }
 
     private let tabs = AppTab.allCases
@@ -90,8 +95,12 @@ struct MainTabs: View {
         TabPager(tabs: tabs, tab: $router.tab, canSwipe: !router.inConversation) { tab in
             switch tab {
             case .calendar:
-                if profile.coachAccess { AthletesView(profile: profile) } else { OwnCalendarScreen(profile: profile) }
-            case .chat: ChatsView(profile: profile)
+                if profile.coachAccess {
+                    AthletesView(profile: profile, mine: ownPlan)
+                } else {
+                    OwnCalendarScreen(profile: profile, store: ownPlan)
+                }
+            case .chat: ChatsView(profile: profile, ownPlan: ownPlan)
             }
         }
         .safeAreaInset(edge: .bottom) {

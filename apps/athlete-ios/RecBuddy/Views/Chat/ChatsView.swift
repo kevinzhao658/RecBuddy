@@ -4,12 +4,15 @@ import SwiftUI
 /// first, then 1:1s and groups by recency. Tapping a row pushes ChatView.
 struct ChatsView: View {
     let profile: Profile
+    /// For the race goal in Settings.
+    let ownPlan: PlanStore
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
     @State private var store = ConversationsStore()
     @State private var path: [String] = []          // thread ids
     @State private var query = ""
     @State private var composing = false
+    @State private var settingsOpen = false
     @State private var openError: String?
     private let router = AppRouter.shared
 
@@ -26,24 +29,12 @@ struct ChatsView: View {
             ZStack {
                 RB.bg.ignoresSafeArea()
                 switch InboxDisplay.state(loaded: store.loaded, error: store.error, count: store.conversations.count) {
-                case .error: errorState
-                case .empty: emptyState
+                case .error: withHeader(errorState)
+                case .empty: withHeader(emptyState)
                 case .loading, .list: list
                 }
             }
-            .pagedTitleMargin()
-            .navigationTitle("Chats")
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { composing = true } label: {
-                        Image(systemName: "square.and.pencil")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(RB.accent)
-                    }
-                    .accessibilityLabel("New message")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { threadId in
                 ChatView(profile: profile, threadId: threadId,
                          conversation: store.conversations.first { $0.id == threadId })
@@ -65,6 +56,7 @@ struct ChatsView: View {
         // Push tap → open that thread.
         .onChange(of: router.openThreadId, initial: true) { _, id in
             guard let id else { return }
+            settingsOpen = false; composing = false   // the chat opens under a sheet otherwise
             path = [id]
             router.openThreadId = nil
         }
@@ -75,6 +67,9 @@ struct ChatsView: View {
         }
         .alert(openError ?? "", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK", role: .cancel) {}
+        }
+        .sheet(isPresented: $settingsOpen, onDismiss: { Task { await ownPlan.refresh() } }) {
+            SettingsView(profile: profile, plan: ownPlan.plan)
         }
         .sheet(isPresented: $composing) {
             NewMessageView(store: store, me: profile.id) { threadId in
@@ -98,13 +93,34 @@ struct ChatsView: View {
 
     // ── List ──────────────────────────────────────────────────────────────
 
+    private var header: some View {
+        let count = store.conversations.count
+        return ScreenHeader(initials: profile.initials, avatarUrl: profile.avatarUrl, photoLabel: "Settings",
+                            onPhoto: { settingsOpen = true }, title: "Chats",
+                            subtitle: store.loaded ? "\(count) \(count == 1 ? "chat" : "chats")" : nil) {
+            HeaderButton(icon: "square.and.pencil", label: "New message") { composing = true }
+        }
+    }
+
+    private func withHeader(_ message: some View) -> some View {
+        VStack(spacing: 0) {
+            header.padding(.horizontal, 16)
+            message.frame(maxHeight: .infinity)
+        }
+    }
+
     private var list: some View {
         List {
+            header
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             TextField("", text: $query, prompt: Text("Search").foregroundStyle(RB.textFaint))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(RB.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 10, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .accessibilityLabel("Search chats")
@@ -116,6 +132,7 @@ struct ChatsView: View {
                 Button { path.append(c.id) } label: { row(c) }
                     .buttonStyle(.plain)
                     .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                     .listRowSeparatorTint(RB.line)
                     .swipeActions(edge: .trailing) {
                         if !c.isTeam {
@@ -126,6 +143,8 @@ struct ChatsView: View {
             }
         }
         .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .refreshable { await store.load() }
     }

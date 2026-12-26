@@ -57,7 +57,6 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                 CalendarHeader(person: person, plan: store.plan, weekMonday: store.weekMonday,
                                date: selectedDate, windowWeeks: windowWeeks,
                                onPhoto: onPhoto, onBack: onBack) { trailing }
-                    .padding(.top, 12)
 
                 banners
 

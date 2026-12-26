@@ -10,7 +10,7 @@ struct OwnCalendarScreen: View {
     @Environment(SessionStore.self) private var session
     @Environment(HealthSyncService.self) private var health
     @Environment(CoachSettingsStore.self) private var coachSettings
-    @State private var store: PlanStore
+    let store: PlanStore
     @State private var accountOpen = false
     @State private var confirmOpen = false
     @State private var openWorkout: Workout?
@@ -22,17 +22,10 @@ struct OwnCalendarScreen: View {
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
 
-    init(profile: Profile, store: PlanStore? = nil, onBack: (() -> Void)? = nil) {
+    init(profile: Profile, store: PlanStore, onBack: (() -> Void)? = nil) {
         self.profile = profile
+        self.store = store
         self.onBack = onBack
-        _store = State(initialValue: store ?? Self.ownStore(profile))
-    }
-
-    /// Your own plan. It also keeps the widget up to date.
-    static func ownStore(_ profile: Profile) -> PlanStore {
-        PlanStore(athleteId: profile.id) { day, workouts in
-            TodaySnapshot(day: day, workouts: workouts).write()
-        }
     }
 
     var body: some View {
