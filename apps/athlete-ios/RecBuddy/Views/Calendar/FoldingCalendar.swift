@@ -66,35 +66,41 @@ struct FoldingCalendar: View {
     }
 
     private var heading: some View {
-        HStack(spacing: 4) {
+        // Equal sides keep the title in the middle whatever is beside it.
+        HStack(spacing: 0) {
+            HStack(spacing: 0) {
+                if selected != today || (open && !sameMonth(today)) {
+                    Button(action: onToday) {
+                        Text("Today").font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Back to today")
+                    .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if open { arrow("chevron.left", "Previous month", -1) }
             Button { setOpen(!open) } label: {
                 Text(CalendarFold.heading(open: open, monday: Week.mondayOf(selected), month: month))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(minHeight: 44).contentShape(Rectangle())
             }
+            .layoutPriority(1)
             .accessibilityHint(open ? "Shows one week" : "Shows the whole month")
-            if selected != today || (open && !sameMonth(today)) {
-                Button(action: onToday) {
-                    Text("Today").font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
-                        .padding(.horizontal, 10).frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .accessibilityLabel("Back to today")
-                .transition(.opacity)
-            }
-            if open {
-                arrow("chevron.left", "Previous month", -1)
-                arrow("chevron.right", "Next month", 1)
-            }
+            if open { arrow("chevron.right", "Next month", 1) }
             Button { setOpen(!open) } label: {
                 Image(systemName: "chevron.down").rotationEffect(.degrees(180 * progress))
                     .font(.footnote.weight(.semibold)).foregroundStyle(.white)
                     .frame(width: 32, height: 44).contentShape(Rectangle())
             }
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
-        .padding(.leading, 6)
+        .contentShape(Rectangle())
+        .onTapGesture { setOpen(!open) }
     }
 
     private func arrow(_ icon: String, _ label: String, _ by: Int) -> some View {

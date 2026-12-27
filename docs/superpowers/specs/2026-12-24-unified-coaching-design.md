@@ -83,7 +83,7 @@ Shipping any of these counts as a failure.
 ### Calendar layout and background (added 2026-12-26)
 
 - **Order:** header, weekly mileage bar, today's workout, Add workout, then one calendar card. Sections are 24 points apart; Add workout is 16 points below the workout.
-- **Every workout shows in full,** top to bottom: type icon beside the name, then distance, pace, and time. Done circles sit on the left, joined by a line. A workout on its own is larger and has no line. Pressing a workout opens it.
+- **Every workout shows in full,** top to bottom: type icon beside the name, then distance, pace, and time. The text is centered, with a short line between workouts. Done circles share one column on the left, beside the widest workout, each level with the middle of its workout. A workout on its own is larger. A long name shrinks before it wraps. Pressing a workout opens it.
 - **Type:** workout names are the only heavy text at the top of the screen. The day, and the titles of Athletes and Chat, are light. Numbers are regular.
 - **Finishing one:** the done circle is small (24 points, with a 44-point target). The workout fades, then moves to the end. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
@@ -91,6 +91,7 @@ Shipping any of these counts as a failure.
 - **Glass everywhere:** every sheet, settings page, conversation, and sign-in screen shows the same scene, slightly darker and still. Cards, buttons, fields, received messages, and the tab bar are all clear Liquid Glass (frosted before iOS 26). Solid lime is kept for main buttons, selections, and your own messages.
 - **The lake:** the scene's lower half reflects the sky, so glass low on the screen has color to show.
 - **Workout stats:** the three tiles use one smaller size, and each value stays on one line.
+- **Calendar heading:** centered, with Today on the left and the month arrows on either side of the month's name.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
 - **Cards:** Apple's clear Liquid Glass on iOS 26 and later, frosted glass before that. Read names are 85% white so they stay legible over bright parts of the scene; unread ones are bold and full white.
 - **Background:** Northern lights behind Calendar, Athletes, and Chat. It drifts slowly and holds still for Reduce Motion, Low Power Mode, and screens not in view. `AppScene` holds the scenes, so more can be added.

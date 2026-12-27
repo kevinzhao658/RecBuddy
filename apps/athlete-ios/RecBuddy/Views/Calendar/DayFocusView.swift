@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The day's workouts in full, top to bottom, on a line that joins their done
-/// circles. A workout on its own is larger and has no line. Finishing one fades
-/// it, then moves it to the end.
+/// The day's workouts in full, centered, with a short line between them and their
+/// done circles in one column on the left. A workout on its own is larger.
+/// Finishing one fades it, then moves it to the end.
 struct DayFocusView: View {
     let workouts: [Workout]
     let extras: [WorkoutActual]
@@ -27,11 +27,14 @@ struct DayFocusView: View {
         let items = DayFocus.ordered(workouts, holding: fading).map(DayItem.workout) + extras.map(DayItem.extra)
         Group {
             if items.isEmpty { empty } else {
-                VStack(alignment: .leading, spacing: 20) {
-                    ForEach(items) { row($0, alone: items.count == 1).transition(.opacity) }
-                }
-                .backgroundPreferenceValue(CircleSpots.self) { spots in
-                    GeometryReader { space in line(through: items.compactMap { spots[$0.id].map { space[$0] } }) }
+                WorkoutColumn {
+                    ForEach(items) { item in
+                        circle(item).transition(.opacity)
+                        details(item, alone: items.count == 1).transition(.opacity)
+                        Rectangle().fill(.white.opacity(0.35))
+                            .opacity(item.id == items.last?.id ? 0 : 1)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }
@@ -41,31 +44,31 @@ struct DayFocusView: View {
 
     // MARK: - Pieces
 
-    private func row(_ item: DayItem, alone: Bool) -> some View {
+    private func details(_ item: DayItem, alone: Bool) -> some View {
         let size = alone ? soloSize : listSize
-        return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            circle(item)
-                .anchorPreference(key: CircleSpots.self, value: .bounds) { [item.id: $0] }
-                // Level with the middle of the name, at any text size.
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + size * 0.35 }
-            Button { open(item) } label: {
-                VStack(alignment: .leading, spacing: alone ? 8 : 3) {
-                    // The name is the only heavy text up here, so it's what you see first.
-                    (Text(symbol(item)).font(.system(size: size * 0.6, weight: .semibold)).baselineOffset(size * 0.07).foregroundColor(tint(item))
-                        + Text(" \(item.title)").font(.system(size: size, weight: .heavy)).tracking(size * -0.025))
-                        .foregroundStyle(.white)
-                        .lineLimit(2).minimumScaleFactor(0.6)
-                        .multilineTextAlignment(.leading)
-                    stats(item, alone: alone)
+        return Button { open(item) } label: {
+            VStack(spacing: alone ? 8 : 3) {
+                // A long name shrinks before it wraps.
+                ViewThatFits(in: .horizontal) {
+                    name(item, size: size).lineLimit(1)
+                    name(item, size: size * 0.8).lineLimit(1)
+                    name(item, size: size * 0.7).lineLimit(2).minimumScaleFactor(0.7)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .opacity(item.isDone ? 0.55 : 1)
-                .contentShape(Rectangle())
+                stats(item, alone: alone)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
+            .multilineTextAlignment(.center)
+            .opacity(item.isDone ? 0.55 : 1)
+            .contentShape(Rectangle())
         }
-        .padding(.leading, -10)   // the circle's target is wider than the circle
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The only heavy text up here, so it's what you see first.
+    private func name(_ item: DayItem, size: CGFloat) -> some View {
+        (Text(symbol(item)).font(.system(size: size * 0.6, weight: .semibold)).baselineOffset(size * 0.07).foregroundColor(tint(item))
+            + Text(" \(item.title)").font(.system(size: size, weight: .heavy)).tracking(size * -0.025))
+            .foregroundStyle(.white)
     }
 
     @ViewBuilder private func stats(_ item: DayItem, alone: Bool) -> some View {
@@ -76,7 +79,7 @@ struct DayFocusView: View {
         if !stats.isEmpty {
             HStack(alignment: .top, spacing: alone ? 22 : 18) {
                 ForEach(stats, id: \.label) { s in
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(spacing: 1) {
                         Text(s.value).font(alone ? .title3 : .callout).foregroundStyle(.white)
                         Text(s.label).font(.caption).foregroundStyle(.white.opacity(0.8))
                     }
@@ -84,17 +87,6 @@ struct DayFocusView: View {
             }
             .lineLimit(1).minimumScaleFactor(0.7)
         }
-    }
-
-    private func line(through circles: [CGRect]) -> some View {
-        Path { path in
-            for (a, b) in zip(circles, circles.dropFirst()) {
-                path.move(to: CGPoint(x: a.midX, y: a.midY + circleSize / 2 + 3))
-                path.addLine(to: CGPoint(x: b.midX, y: b.midY - circleSize / 2 - 3))
-            }
-        }
-        .stroke(.white.opacity(0.35), lineWidth: 2)
-        .accessibilityHidden(true)
     }
 
     private func open(_ item: DayItem) {
@@ -165,7 +157,7 @@ struct DayFocusView: View {
     @ViewBuilder private var empty: some View {
         let rest = workouts.first
         Button { if let rest { onOpen(rest) } } label: {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(spacing: 4) {
                 HStack(spacing: 6) {
                     Image(systemName: rest == nil ? "calendar" : TypeBadge.symbol(for: "rest"))
                     Text(isToday ? "Today" : "Planned")
@@ -180,7 +172,8 @@ struct DayFocusView: View {
                         .font(.subheadline).foregroundStyle(.white.opacity(0.75))
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -189,10 +182,39 @@ struct DayFocusView: View {
     }
 }
 
-/// Where each workout's done circle is, so the line can join them.
-private struct CircleSpots: PreferenceKey {
-    static let defaultValue: [String: Anchor<CGRect>] = [:]
-    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
-        value.merge(nextValue()) { $1 }
+/// Takes a circle, the details, and a line for each workout. Details are centered,
+/// circles share a column beside the widest one, and lines fill the gaps.
+private struct WorkoutColumn: Layout {
+    private let gap: CGFloat = 34, lineHeight: CGFloat = 26
+    /// From the details' edge to the circle's center: a 16 point space, then half the circle.
+    private let reach: CGFloat = 28
+
+    /// Room for the circle on both sides, so the details stay centered.
+    private func detailSizes(_ subviews: Subviews, width: CGFloat?) -> [CGSize] {
+        let limit = width.map { max(0, $0 - 2 * (reach + 12)) }
+        return stride(from: 1, to: subviews.count, by: 3).map {
+            subviews[$0].sizeThatFits(ProposedViewSize(width: limit, height: nil))
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = detailSizes(subviews, width: proposal.width)
+        let widest = sizes.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? widest + 2 * (reach + 12),
+                      height: sizes.map(\.height).reduce(0, +) + gap * CGFloat(max(0, sizes.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = detailSizes(subviews, width: bounds.width)
+        let circleX = bounds.midX - (sizes.map(\.width).max() ?? 0) / 2 - reach
+        var y = bounds.minY
+        for (i, size) in sizes.enumerated() {
+            subviews[i * 3].place(at: CGPoint(x: circleX, y: y + size.height / 2), anchor: .center, proposal: .unspecified)
+            subviews[i * 3 + 1].place(at: CGPoint(x: bounds.midX, y: y), anchor: .top, proposal: ProposedViewSize(size))
+            y += size.height
+            subviews[i * 3 + 2].place(at: CGPoint(x: bounds.midX, y: y + gap / 2), anchor: .center,
+                                      proposal: ProposedViewSize(width: 2, height: lineHeight))
+            y += gap
+        }
     }
 }
