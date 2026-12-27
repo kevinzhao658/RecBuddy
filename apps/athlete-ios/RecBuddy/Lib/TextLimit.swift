@@ -9,6 +9,7 @@ enum TextLimit {
     static let personName = 50
     static let stepName = 40
     static let stepDetail = 100
+    static let steps = 30
     static let note = 1000
     static let message = 4000
 

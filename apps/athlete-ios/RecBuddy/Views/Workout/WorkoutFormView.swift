@@ -174,7 +174,9 @@ struct WorkoutFormView: View {
                 .padding(.leading, 14).padding(.vertical, 10)
                 .modifier(FieldBox())
             }
-            Button { form.draft.steps.append(["", ""]) } label: { DashedAdd("Add step") }.buttonStyle(.plain)
+            if form.draft.steps.count < TextLimit.steps {
+                Button { form.draft.steps.append(["", ""]) } label: { DashedAdd("Add step") }.buttonStyle(.plain)
+            }
         }
     }
 

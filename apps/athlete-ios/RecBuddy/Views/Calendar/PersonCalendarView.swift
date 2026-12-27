@@ -56,7 +56,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                     DayFocusView(workouts: dayWorkouts, extras: store.standaloneByDate[selectedDate] ?? [],
                                  actuals: store.actualsByWorkout, isToday: selectedDate == clock.today,
                                  isLoading: store.phase == .loading && dayWorkouts.isEmpty, emptyText: emptyDayText,
-                                 unit: unit, canFinish: store.canLog, onOpen: { selected = $0 },
+                                 unit: unit, canFinish: { store.canFinish($0, today: clock.today) }, onOpen: { selected = $0 },
                                  onOpenExtra: { selectedExtra = $0 }, onFinish: finish)
                         .id(selectedDate)   // another day starts fresh
                     addRow

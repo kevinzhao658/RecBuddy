@@ -30,6 +30,22 @@ test('shows a "Delete workout" button only when editing an existing workout', ()
   expect(onClear).toHaveBeenCalled()
 })
 
+test('while a save is running, Done and Delete cannot be pressed again', () => {
+  const onSave = vi.fn()
+  render(<WorkoutEditor date="2026-09-08" workout={base} onSave={onSave} onClear={() => {}} canDelete saving />)
+  const done = screen.getByRole('button', { name: /saving/i })
+  expect(done).toBeDisabled()
+  expect(screen.getByRole('button', { name: /delete workout/i })).toBeDisabled()
+  fireEvent.click(done)
+  expect(onSave).not.toHaveBeenCalled()
+})
+
+test('a full workout structure takes no more phases', () => {
+  const sets = Array.from({ length: 30 }, () => ['Hill', '1 min'])
+  render(<WorkoutEditor date="2026-09-08" workout={{ ...base, type: 'speed', sets }} onSave={() => {}} onClear={() => {}} />)
+  expect(screen.queryByRole('button', { name: /add phase/i })).not.toBeInTheDocument()
+})
+
 test('readOnly hides Done/Delete and the share button, and disables the fields', () => {
   render(<WorkoutEditor date="2026-09-08" workout={base} onSave={() => {}} onClear={() => {}} onShare={() => {}} canDelete readOnly />)
   expect(screen.queryByRole('button', { name: /^done$/i })).not.toBeInTheDocument()

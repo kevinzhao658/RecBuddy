@@ -86,6 +86,10 @@ private struct NoStorage: AuthLocalStorage {
         }
         #expect(store.canLog(workout(of: "me")))
         #expect(!store.canLog(workout(of: "my-athlete")))
+        // Dec 24: finished on the day or after, never before.
+        #expect(!store.canFinish(workout(of: "me"), today: "2026-12-23"))
+        #expect(store.canFinish(workout(of: "me"), today: "2026-12-24"))
+        #expect(!store.canFinish(workout(of: "my-athlete"), today: "2026-12-24"))
     }
 
     // MARK: - Viewing someone else's calendar

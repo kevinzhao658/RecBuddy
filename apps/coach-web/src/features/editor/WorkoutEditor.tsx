@@ -15,11 +15,13 @@ function eyebrow(iso: string) {
   return `${WEEKDAY[dt.getUTCDay()]} · ${fmtShortDate(iso)}`
 }
 
-export function WorkoutEditor({ date, workout, onSave, onClear, onShare, canDelete, readOnly = false, readOnlyNote = 'You have view-only access to this athlete.' }: {
+export function WorkoutEditor({ date, workout, onSave, onClear, onShare, canDelete, saving = false, readOnly = false, readOnlyNote = 'You have view-only access to this athlete.' }: {
   date: string; workout: Workout | null; onSave: (d: WorkoutDraft) => void; onClear: () => void
   onShare?: (changed: boolean, draft: WorkoutDraft) => void
   /** True when editing an existing workout — shows the "Delete workout" button. */
   canDelete?: boolean
+  /** A save or delete is running: pressing again would add a second workout. */
+  saving?: boolean
   /** This coach can't change this workout: fields disabled, no save/delete/share. */
   readOnly?: boolean
   /** Why it's read-only. */
@@ -72,9 +74,9 @@ export function WorkoutEditor({ date, workout, onSave, onClear, onShare, canDele
       ) : (
         <div className="flex gap-2 border-t border-line p-4">
           {canDelete && (
-            <button onClick={onClear} className="flex-1 rounded-[12px] border border-missed/40 px-5 py-2.5 text-sm font-semibold text-missed transition hover:border-missed/60 hover:bg-missed/10">Delete workout</button>
+            <button onClick={onClear} disabled={saving} className="flex-1 disabled:opacity-50 rounded-[12px] border border-missed/40 px-5 py-2.5 text-sm font-semibold text-missed transition hover:border-missed/60 hover:bg-missed/10">Delete workout</button>
           )}
-          <Button onClick={() => onSave({ ...d, title: d.title.trim() || defaultTitle(d.type) })} className="flex-1">Done</Button>
+          <Button onClick={() => onSave({ ...d, title: d.title.trim() || defaultTitle(d.type) })} disabled={saving} className="flex-1">{saving ? 'Saving…' : 'Done'}</Button>
         </div>
       )}
     </aside>

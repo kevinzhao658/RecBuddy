@@ -4,6 +4,8 @@ import Supabase
 enum WorkoutError: Error, Equatable {
     /// The server's rules say this person can't change this workout.
     case notAllowed
+    /// The server's own words for text that doesn't fit, such as a long title.
+    case invalid(String)
 }
 
 /// Adding, changing, and deleting planned workouts.
@@ -24,8 +26,11 @@ struct WorkoutsAPI {
                 p_athlete_id: athleteId, p_days: draft.days.sorted(),
                 p_fields: draft.fields, p_workout_id: workoutId)).execute()
         } catch let error as PostgrestError
-            where error.code == "42501" || error.message.contains("can't change this workout") {
+            where error.code == "42501" || error.message.contains("can't change this workout")
+                || error.message.contains("can't add to this plan") {
             throw WorkoutError.notAllowed
+        } catch let error as PostgrestError where error.code == "23514" {
+            throw WorkoutError.invalid(error.message)
         }
     }
 

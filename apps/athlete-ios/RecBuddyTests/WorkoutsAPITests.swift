@@ -80,6 +80,20 @@ private func workout(status: String = "planned", canEdit: Bool? = nil, byCoach: 
         }
     }
 
+    @Test func addingAfterLosingAccessSaysSo() async {
+        StubProtocol.answer = (400, #"{"code":"P0001","message":"you can't add to this plan"}"#)
+        await #expect(throws: WorkoutError.notAllowed) {
+            try await api.save(athleteId: "a1", draft: WorkoutDraft(newOn: "2026-12-24"), workoutId: nil)
+        }
+    }
+
+    @Test func textThatIsTooLongSaysWhichField() async {
+        StubProtocol.answer = (400, #"{"code":"23514","message":"Titles can have up to 30 characters."}"#)
+        await #expect(throws: WorkoutError.invalid("Titles can have up to 30 characters.")) {
+            try await api.save(athleteId: "a1", draft: WorkoutDraft(newOn: "2026-12-24"), workoutId: nil)
+        }
+    }
+
     @Test func aDeleteThatRemovesNothingWasRefused() async throws {
         StubProtocol.answer = (200, "[]")
         await #expect(throws: WorkoutError.notAllowed) { try await api.delete(id: "w1") }
@@ -101,6 +115,13 @@ private func workout(status: String = "planned", canEdit: Bool? = nil, byCoach: 
         let results = await [first, second]
         #expect(saves == 1)
         #expect(results.filter { $0 }.count == 1)
+    }
+
+    @Test func theServersReasonIsShown() async {
+        let form = WorkoutForm(athleteId: "a1", isOwn: true, day: "2026-12-24",
+                               save: { _, _, _ in throw WorkoutError.invalid("Titles can have up to 30 characters.") })
+        #expect(await form.save() == false)
+        #expect(form.error == "Titles can have up to 30 characters.")
     }
 
     @Test func aFailedSaveKeepsTheDraft() async {

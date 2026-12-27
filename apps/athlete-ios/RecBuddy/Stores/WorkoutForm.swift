@@ -59,6 +59,8 @@ final class WorkoutForm {
             return true
         } catch WorkoutError.notAllowed {
             error = refusal
+        } catch WorkoutError.invalid(let reason) {
+            error = reason
         } catch {
             self.error = failure
         }

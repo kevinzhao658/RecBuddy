@@ -259,7 +259,7 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
       ? <WorkoutResults key={selectedWorkoutId ?? selectedDate} workout={selectedWorkout} athleteName={entry?.athlete.name} onClose={clearSelection}
           onMessage={() => openTeamChat(selectedWorkout)} />
       : <WorkoutEditor key={`${selectedDate}:${selectedWorkoutId ?? 'new'}`} date={selectedDate} workout={selectedWorkout}
-          canDelete={!!selectedWorkoutId} readOnly={!canEdit || locked} readOnlyNote={locked ? lockedNote : undefined}
+          canDelete={!!selectedWorkoutId} saving={upsert.isPending || del.isPending} readOnly={!canEdit || locked} readOnlyNote={locked ? lockedNote : undefined}
           onSave={(draft) => { upsert.mutate({ date: selectedDate, draft, id: selectedWorkoutId }, { onSuccess: clearSelection, onError }) }}
           onClear={() => {
             if (selectedWorkoutId) del.mutate(selectedWorkoutId, { onSuccess: clearSelection, onError })
@@ -292,8 +292,8 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
                   <UnreadBadge count={unread.data?.[athleteId] ?? 0} className="ml-0.5" />
                 </button>
                 {canEdit && (
-                  <button onClick={() => duplicate.mutate(undefined, { onSuccess: () => flash('Week duplicated to next week'), onError })}
-                    className="hidden items-center gap-1.5 rounded-[12px] border border-line bg-surface2 px-4 py-2 text-sm font-semibold text-text hover:border-text-mute sm:flex">
+                  <button disabled={duplicate.isPending} onClick={() => duplicate.mutate(undefined, { onSuccess: () => flash('Week duplicated to next week'), onError })}
+                    className="hidden items-center gap-1.5 rounded-[12px] border border-line bg-surface2 px-4 py-2 text-sm font-semibold text-text hover:border-text-mute disabled:opacity-50 sm:flex">
                     <span className="text-accent">＋</span> Duplicate week
                   </button>
                 )}

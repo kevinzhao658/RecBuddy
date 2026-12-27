@@ -67,6 +67,25 @@ describe('text saved before there were limits', () => {
   })
 })
 
+describe('copying older text', () => {
+  const long = x(61), steps = [[x(45), x(120)]]
+  beforeAll(async () => {
+    const { data } = await save({}, '2027-02-01')
+    await admin().from('workouts').update({ title: long, sets: steps }).eq('id', (data as any[])[0].id)
+    await admin().from('library_workouts').insert({ coach_id: dani.id, type: 'easy', title: x(62), custom: true })
+  })
+  it('a copy of a workout this athlete already has goes through', async () => {
+    expect((await save({ title: long, sets: steps }, '2027-02-08')).error).toBeNull()
+  })
+  it('so does one from the coach\'s own library', async () => {
+    expect((await save({ title: x(62) }, '2027-02-09')).error).toBeNull()
+  })
+  it('text that isn\'t a copy still has to fit', async () => {
+    expect((await save({ title: x(63) }, '2027-02-10')).error?.message).toBe('Titles can have up to 30 characters.')
+    expect((await save({ sets: [[x(46), '']] }, '2027-02-10')).error?.message).toBe('Step names can have up to 40 characters.')
+  })
+})
+
 describe('signing up', () => {
   it('shortens a very long name instead of failing', async () => {
     const p = await createAndSignIn({ role: 'athlete', name: x(80) })

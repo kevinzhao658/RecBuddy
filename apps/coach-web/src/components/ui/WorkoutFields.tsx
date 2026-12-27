@@ -1,4 +1,4 @@
-import { LIMITS } from '../../lib/limits'
+import { LIMITS, MAX_STEPS } from '../../lib/limits'
 import { useState } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -129,7 +129,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="font-display text-[11px] font-bold text-text-mute">Workout structure</span>
-            <button aria-label="Add phase" onClick={() => set({ sets: [...d.sets, ['', '']] })} className="text-sm text-accent hover:brightness-110">+ Add phase</button>
+            {d.sets.length < MAX_STEPS && <button aria-label="Add phase" onClick={() => set({ sets: [...d.sets, ['', '']] })} className="text-sm text-accent hover:brightness-110">+ Add phase</button>}
           </div>
           {d.sets.length === 0 && <p className="text-xs text-text-faint">No phases — add intervals, warm-up or cool-down.</p>}
           <PhaseList sets={d.sets} editPhase={editPhase}

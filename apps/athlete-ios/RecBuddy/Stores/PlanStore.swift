@@ -196,6 +196,12 @@ final class PlanStore {
     /// who opens an athlete's workout from chat just looks at it.
     func canLog(_ workout: Workout) -> Bool { isOwn && workout.athleteId == athleteId }
 
+    /// The done circle. A workout that hasn't come yet can't be finished, which
+    /// would also lock it for the coach. One already done can still be undone.
+    func canFinish(_ workout: Workout, today: String) -> Bool {
+        canLog(workout) && (workout.date <= today || workout.status == "done")
+    }
+
     /// Optimistic mark-done/undo via the mark_workout_status RPC; rolls back on failure.
     /// Uses explicit entry reassignment (not optional-chain mutation) so @Observable
     /// always sees the dictionary change and re-renders correctly.

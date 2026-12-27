@@ -5,6 +5,16 @@
 -- is tested on every update of a row, so an older workout with a long title
 -- could no longer be marked done or moved. These look only at text that changed.
 
+/** True when this new workout's text is a copy: the athlete already has a
+ *  workout with it, or it comes from the writer's library. Older text can be
+ *  longer than the limits, and copying it shouldn't fail. Runs as the writer,
+ *  so it only sees rows they can read. Only called for text that is too long. */
+create function is_copied_text(p_athlete_id uuid, p_column text, p_value jsonb) returns boolean
+language sql stable set search_path = public, pg_temp as $$
+  select exists (select 1 from workouts w where w.athlete_id = p_athlete_id and to_jsonb(w)->p_column = p_value)
+      or exists (select 1 from library_workouts l where l.coach_id = auth.uid() and to_jsonb(l)->p_column = p_value);
+$$;
+
 /** Arguments come in threes: column, limit, and the name used in the message. */
 create function enforce_text_limits() returns trigger
 language plpgsql set search_path = public, pg_temp as $$
@@ -17,7 +27,9 @@ begin
   for i in 0 .. tg_nargs / 3 - 1 loop
     v_text := v_new->>tg_argv[i * 3];
     if char_length(v_text) > tg_argv[i * 3 + 1]::int
-       and v_text is distinct from v_old->>tg_argv[i * 3] then
+       and v_text is distinct from v_old->>tg_argv[i * 3]
+       and not (tg_op = 'INSERT' and tg_table_name = 'workouts'
+                and is_copied_text((v_new->>'athlete_id')::uuid, tg_argv[i * 3], v_new->tg_argv[i * 3])) then
       raise exception '% can have up to % characters.', tg_argv[i * 3 + 2], tg_argv[i * 3 + 1]
         using errcode = 'check_violation';
     end if;
@@ -29,19 +41,21 @@ $$;
 /** Workout steps are pairs: a name and its details. */
 create function enforce_step_limits() returns trigger
 language plpgsql set search_path = public, pg_temp as $$
+declare v_problem text;
 begin
   if auth.uid() is null or jsonb_typeof(new.sets) is distinct from 'array' then return new; end if;
   if tg_op = 'UPDATE' and new.sets is not distinct from old.sets then return new; end if;
   if jsonb_array_length(new.sets) > 30 then
-    raise exception 'A workout can have up to 30 steps.' using errcode = 'check_violation';
+    v_problem := 'A workout can have up to 30 steps.';
+  elsif exists (select 1 from jsonb_array_elements(new.sets) s where char_length(s->>0) > 40) then
+    v_problem := 'Step names can have up to 40 characters.';
+  elsif exists (select 1 from jsonb_array_elements(new.sets) s where char_length(s->>1) > 100) then
+    v_problem := 'Step details can have up to 100 characters.';
   end if;
-  if exists (select 1 from jsonb_array_elements(new.sets) s where char_length(s->>0) > 40) then
-    raise exception 'Step names can have up to 40 characters.' using errcode = 'check_violation';
-  end if;
-  if exists (select 1 from jsonb_array_elements(new.sets) s where char_length(s->>1) > 100) then
-    raise exception 'Step details can have up to 100 characters.' using errcode = 'check_violation';
-  end if;
-  return new;
+  if v_problem is null then return new; end if;
+  if tg_op = 'INSERT' and tg_table_name = 'workouts'
+     and is_copied_text((to_jsonb(new)->>'athlete_id')::uuid, 'sets', new.sets) then return new; end if;
+  raise exception '%', v_problem using errcode = 'check_violation';
 end;
 $$;
 
