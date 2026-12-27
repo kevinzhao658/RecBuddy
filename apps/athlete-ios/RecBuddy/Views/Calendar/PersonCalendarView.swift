@@ -33,6 +33,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     @State private var monthAnchor: String = Week.todayISO()
     @State private var finishError: String?
     @State private var router = AppRouter.shared
+    @State private var clock = DayClock.shared
     @LessMotion private var reduceMotion
 
     /// While a new week loads, the month already knows what's on the day.
@@ -43,7 +44,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     var body: some View {
         ScrollViewReader { page in
         ScrollView {
-            // The same 24 points between every section.
+            // 24 points between sections, and 40 around the day's workouts so they stand apart.
             VStack(alignment: .leading, spacing: 24) {
                 CalendarHeader(person: person, plan: store.plan, weekMonday: store.weekMonday,
                                date: selectedDate, windowWeeks: windowWeeks,
@@ -53,13 +54,14 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                 // Adding belongs with the day it adds to, so it sits closer.
                 VStack(spacing: 16) {
                     DayFocusView(workouts: dayWorkouts, extras: store.standaloneByDate[selectedDate] ?? [],
-                                 actuals: store.actualsByWorkout, isToday: selectedDate == Week.todayISO(),
+                                 actuals: store.actualsByWorkout, isToday: selectedDate == clock.today,
                                  isLoading: store.phase == .loading && dayWorkouts.isEmpty, emptyText: emptyDayText,
                                  unit: unit, canFinish: store.canLog, onOpen: { selected = $0 },
                                  onOpenExtra: { selectedExtra = $0 }, onFinish: finish)
                         .id(selectedDate)   // another day starts fresh
                     addRow
                 }
+                .padding(.vertical, 16)
                 FoldingCalendar(store: store, selected: selectedDate, unit: unit, open: $monthOpen, month: $monthAnchor,
                                 onPick: pickDay, onToday: goToToday,
                                 onStepWeek: { by in Task { await store.goToWeek(offset: by) } },
@@ -94,6 +96,8 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             openWorkout.wrappedValue = nil
             Task { await show(day: workout.date); selected = workout }
         }
+        // Left open overnight: a calendar showing today moves on to the new day.
+        .onChange(of: clock.today) { old, new in if selectedDate == old { pickDay(new) } }
         // Tapping the Calendar tab again.
         .onChange(of: router.todayRequests) { goToToday() }
         .alert(finishError ?? "", isPresented: Binding(get: { finishError != nil }, set: { if !$0 { finishError = nil } })) {
@@ -102,7 +106,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         .onChange(of: store.weekMonday) { _, _ in
             guard !store.weekDates.contains(selectedDate) else { return }
             selectedDate = WeekStripLogic.defaultSelection(weekDates: store.weekDates,
-                                                           today: Week.todayISO())
+                                                           today: clock.today)
         }
     }
 
@@ -131,7 +135,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         Task { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { page.scrollTo(Self.pageId, anchor: .bottom) } }
     }
 
-    private func goToToday() { pickDay(Week.todayISO()) }
+    private func goToToday() { pickDay(clock.today) }
 
     private func show(day: String) async {
         selectedDate = day   // first, so the new week doesn't pick its own

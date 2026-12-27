@@ -55,7 +55,7 @@ struct MonthGridView: View {
 
     private func monthDayCell(date: String) -> some View {
         let currentMonth = Week.firstOfMonth(date) == Week.firstOfMonth(anchor)
-        let isToday = date == Week.todayISO()
+        let isToday = date == DayClock.shared.today
         let selected = isSelected(date)
         let dayWorkouts = workouts[date] ?? []
         let dayNum = String(Int(date.suffix(2)) ?? 0)

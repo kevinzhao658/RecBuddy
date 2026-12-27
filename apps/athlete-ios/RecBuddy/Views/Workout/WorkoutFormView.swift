@@ -21,10 +21,7 @@ struct WorkoutFormView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) { typeBox; titleBox }.fixedSize(horizontal: false, vertical: true)
                     field("Days", DialMath.daysText(form.draft.days), opens: .days)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) { metrics }
-                        VStack(spacing: 10) { metrics }
-                    }
+                    FieldRow { metrics }
                     section("Structure") { steps }
                     section("Note") { note }
                     if let error = form.error {
@@ -130,19 +127,7 @@ struct WorkoutFormView: View {
     }
 
     private func field(_ label: String, _ value: String?, opens d: Dial) -> some View {
-        Button { open(d) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(label).font(.caption).foregroundStyle(RB.textMute)
-                Text(value ?? "None").font(.body.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(value == nil ? RB.textFaint : .white).lineLimit(1)
-            }
-            .padding(.vertical, 10).padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(FieldBox())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityValue(value ?? "None")
+        DialField(label: label, value: value) { open(d) }
     }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
@@ -203,14 +188,6 @@ struct WorkoutFormView: View {
             while form.draft.steps[i].count <= part { form.draft.steps[i].append("") }
             form.draft.steps[i][part] = new
         }
-    }
-}
-
-private struct FieldBox: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .glassCard(radius: 12)
-            .contentShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 

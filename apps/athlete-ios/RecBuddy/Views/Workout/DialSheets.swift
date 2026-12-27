@@ -5,13 +5,14 @@ private struct DialColumn: View {
     let label: String
     let values: [Int]
     let loops: Bool
+    let width: CGFloat
     let text: (Int) -> String
     @Binding var value: Int
     @State private var row: Int
 
-    init(_ label: String, _ values: ClosedRange<Int>, value: Binding<Int>, loops: Bool = false,
+    init(_ label: String, _ values: ClosedRange<Int>, value: Binding<Int>, loops: Bool = false, width: CGFloat = 110,
          text: @escaping (Int) -> String = { String($0) }) {
-        self.label = label; self.values = Array(values); self.loops = loops; self.text = text
+        self.label = label; self.values = Array(values); self.loops = loops; self.width = width; self.text = text
         _value = value
         let index = value.wrappedValue - values.lowerBound
         _row = State(initialValue: loops ? DialMath.loopStart(value: index, count: values.count) : index)
@@ -25,7 +26,7 @@ private struct DialColumn: View {
         }
         .pickerStyle(.wheel)
         .labelsHidden()
-        .frame(maxWidth: 110)
+        .frame(maxWidth: width)
         .clipped()
         .accessibilityLabel(label)
         // Only a turn of the dial writes, so opening one never rounds a value.
@@ -60,6 +61,8 @@ private struct DialSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1) // wheels don't grow their rows
+        // Darkened so a bright button underneath can't glow through the numbers.
+        .background(Color.black.opacity(0.7).ignoresSafeArea())
         .glassSheet()
         .presentationDetents([.height(310)])
         .presentationDragIndicator(.visible)
@@ -149,6 +152,64 @@ struct TimeDial: View {
             DialMark("m")
         }
         .onChange(of: [hour, minute]) { onChange(hour * 60 + minute) }
+    }
+}
+
+/// How long a logged activity took, to the second.
+struct ClockDial: View {
+    @Binding var seconds: Int?
+    @State private var h: Int
+    @State private var m: Int
+    @State private var s: Int
+
+    init(seconds: Binding<Int?>) {
+        _seconds = seconds
+        let now = DialMath.hms(seconds.wrappedValue ?? 0)
+        _h = State(initialValue: now.h); _m = State(initialValue: now.m); _s = State(initialValue: now.s)
+    }
+
+    var body: some View {
+        DialSheet(title: "Total time", onClear: seconds == nil ? nil : { seconds = nil }) {
+            DialColumn("Hours", 0...max(23, h), value: $h, width: 84)
+            DialMark("h")
+            DialColumn("Minutes", 0...59, value: $m, loops: true, width: 84, text: { String(format: "%02d", $0) })
+            DialMark("m")
+            DialColumn("Seconds", 0...59, value: $s, loops: true, width: 84, text: { String(format: "%02d", $0) })
+            DialMark("s")
+        }
+        .onChange(of: [h, m, s]) { seconds = DialMath.seconds(h: h, m: m, s: s) }
+    }
+}
+
+/// One wheel for a single number, such as heart rate, power, or meters.
+struct NumberDial: View {
+    let title: String
+    let mark: String
+    @Binding var value: Int?
+    private let options: [Int]
+    @State private var picked: Int
+
+    init(_ title: String, mark: String, value: Binding<Int?>, in range: ClosedRange<Int>, by step: Int = 1, start: Int) {
+        self.title = title; self.mark = mark; _value = value
+        options = DialMath.steps(range, by: step, including: value.wrappedValue)
+        _picked = State(initialValue: value.wrappedValue ?? start)
+    }
+
+    var body: some View {
+        DialSheet(title: title, onClear: value == nil ? nil : { value = nil },
+                  // Done on an untouched new dial means "yes, the number shown".
+                  onDone: { if value == nil { value = picked } }) {
+            Picker(title, selection: $picked) {
+                ForEach(options, id: \.self) { Text($0.formatted()).foregroundStyle(.white).tag($0) }
+            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
+            .frame(maxWidth: 140)
+            .clipped()
+            .accessibilityLabel(title)
+            DialMark(mark)
+        }
+        .onChange(of: picked) { _, new in value = new }
     }
 }
 

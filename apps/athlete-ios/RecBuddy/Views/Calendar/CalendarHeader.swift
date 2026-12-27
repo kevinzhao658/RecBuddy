@@ -13,7 +13,7 @@ struct CalendarHeader<Trailing: View>: View {
     @ViewBuilder let trailing: Trailing
 
     private var countdown: RaceCountdown? {
-        RaceCountdown(raceName: plan?.goalRace, raceDate: plan?.goalDate, windowWeeks: windowWeeks, today: Week.todayISO())
+        RaceCountdown(raceName: plan?.goalRace, raceDate: plan?.goalDate, windowWeeks: windowWeeks, today: DayClock.shared.today)
     }
 
     var body: some View {

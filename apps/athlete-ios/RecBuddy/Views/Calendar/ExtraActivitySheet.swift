@@ -10,35 +10,20 @@ struct ExtraActivitySheet: View {
     let unit: Unit
     @Environment(HealthSyncService.self) private var health
     @Environment(\.dismiss) private var dismiss
-    @State private var dist: String
-    @State private var time: String
+    @State private var entry: LogEntry
     @State private var busy = false
     @State private var confirmDelete = false
     @State private var error: String?
-
-    private var isRun: Bool { actual.declaredActivity == "run" }
-    private var isSwim: Bool { actual.declaredActivity == "swim" }
 
     init(actual: WorkoutActual, store: PlanStore, unit: Unit) {
         self.actual = actual
         self.store = store
         self.unit = unit
-        // Swims enter/read distance in meters — their conventional unit.
-        _dist = State(initialValue: actual.declaredActivity == "swim"
-            ? String(SportMetrics.meters(fromMiles: actual.dist))
-            : Units.fmtDist(actual.dist, unit))
-        _time = State(initialValue: actual.time)
+        _entry = State(initialValue: LogEntry(activity: actual.declaredActivity, miles: actual.dist,
+                                              seconds: Pace.timeToSeconds(actual.time), watts: actual.avgWatts))
     }
 
-    private var miles: Double? {
-        guard let d = Double(dist), d > 0 else { return nil }
-        if isSwim { return SportMetrics.miles(fromMeters: d) }
-        return (Units.toMiles(d, unit) * 100).rounded() / 100
-    }
-    private var seconds: Int? {
-        guard let s = Pace.timeToSeconds(time), s > 0 else { return nil }
-        return s
-    }
+    private var canSave: Bool { entry.savedMiles != nil && (entry.seconds ?? 0) > 0 }
 
     var body: some View {
         NavigationStack {
@@ -56,33 +41,7 @@ struct ExtraActivitySheet: View {
                         if let ts = actual.recordedAt, let day = Week.localDay(fromTimestamp: ts) {
                             Text(Week.fmtDayDate(day)).font(.caption).foregroundStyle(RB.textMute)
                         }
-                        VStack(alignment: .leading, spacing: 8) {
-                            RBLabel(isSwim ? "Distance (m)" : "Distance (\(unit.rawValue))")
-                            TextField(isSwim ? "1500" : "4.5", text: $dist).keyboardType(.decimalPad)
-                                .foregroundStyle(.white).rbField().disabled(!store.isOwn)
-                        }
-                        VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("Total time")
-                            TextField("45:00", text: $time)
-                                .foregroundStyle(.white).rbField().disabled(!store.isOwn)
-                        }
-                        // Sport-native readout: rides in avg speed (+ power
-                        // when the recording has it), swims in /100m pace.
-                        if let m = miles, let s = seconds,
-                           let lens = isSwim
-                               ? SportMetrics.swimPace100Text(miles: m, seconds: s)
-                               : (isRun ? nil : SportMetrics.avgSpeedText(miles: m, seconds: s, unit: unit)) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                RBLabel(isSwim ? "Pace /100m" : "Avg speed")
-                                Text(lens).font(.body.weight(.semibold)).foregroundStyle(RB.accent)
-                            }
-                        }
-                        if actual.declaredActivity == "ride", let w = actual.avgWatts {
-                            VStack(alignment: .leading, spacing: 8) {
-                                RBLabel("Avg power")
-                                Text("\(w) W").font(.body.weight(.semibold)).foregroundStyle(.white)
-                            }
-                        }
+                        ActivityFields(entry: $entry, unit: unit, timed: true).disabled(!store.isOwn)
                         if let hr = actual.hr {
                             VStack(alignment: .leading, spacing: 8) {
                                 RBLabel("Avg heart rate")
@@ -95,7 +54,7 @@ struct ExtraActivitySheet: View {
                         if store.isOwn {
                             Button(busy ? "Saving…" : "Save changes") { Task { await save() } }
                                 .buttonStyle(VoltButtonStyle())
-                                .disabled(busy || miles == nil || seconds == nil)
+                                .disabled(busy || !canSave)
 
                             Button("Delete activity") { confirmDelete = true }
                                 .font(.footnote.weight(.semibold)).foregroundStyle(.red)
@@ -120,9 +79,9 @@ struct ExtraActivitySheet: View {
     }
 
     private func save() async {
-        guard let miles, let seconds else { return }
+        guard canSave, let miles = entry.savedMiles, let seconds = entry.seconds else { return }
         busy = true; error = nil; defer { busy = false }
-        let pace = isRun ? Pace.derive(miles: miles, totalSeconds: seconds) : nil
+        let pace = entry.paced ? Pace.derive(miles: miles, totalSeconds: seconds) : nil
         do {
             try await store.updateRun(actualId: actual.id, dist: miles,
                                       time: Pace.timeString(fromSeconds: seconds), pace: pace,

@@ -17,7 +17,7 @@ struct AthletesView: View {
     @State private var router = AppRouter.shared
     @Environment(CoachSettingsStore.self) private var coachSettings
     private var windowWeeks: Int? { coachSettings.settings.raceWindowWeeks }
-    private var today: String { Week.todayISO() }
+    private var today: String { DayClock.shared.today }
     private var me: CalendarPerson { CalendarPerson(me: profile) }
     @Environment(HealthSyncService.self) private var health
 

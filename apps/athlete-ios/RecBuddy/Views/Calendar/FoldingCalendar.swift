@@ -20,7 +20,7 @@ struct FoldingCalendar: View {
     @State private var dragStart: CGFloat?
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 46
     @LessMotion private var reduceMotion
-    private var today: String { Week.todayISO() }
+    private var today: String { DayClock.shared.today }
 
     private var rows: [[String]] { CalendarFold.rows(month: month) }
 

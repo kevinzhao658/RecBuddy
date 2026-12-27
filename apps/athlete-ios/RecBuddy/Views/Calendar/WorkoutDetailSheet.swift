@@ -357,7 +357,8 @@ struct WorkoutDetailSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 loggedStat(label: "Distance", value: "\(Units.fmtDist(a.dist, unit)) \(unit.rawValue)")
-                loggedStat(label: "Pace", value: Units.fmtPace(a.pace, unit))
+                // Rides and swims have none.
+                if let pace = a.pace, !pace.isEmpty { loggedStat(label: "Pace", value: Units.fmtPace(pace, unit)) }
                 loggedStat(label: "Time", value: a.time)
                 if let hr = a.hr {
                     loggedStat(label: "Avg HR", value: "\(hr)")

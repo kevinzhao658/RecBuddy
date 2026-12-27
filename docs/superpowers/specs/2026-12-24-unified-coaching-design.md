@@ -82,7 +82,7 @@ Shipping any of these counts as a failure.
 
 ### Calendar layout and background (added 2026-12-26)
 
-- **Order:** header, weekly mileage bar, today's workout, Add workout, then one calendar card. Sections are 24 points apart; Add workout is 16 points below the workout.
+- **Order:** header, weekly mileage bar, today's workout, Add workout, then one calendar card. Sections are 24 points apart, with 40 points above and below the day's workouts so they stand apart (2026-12-27); Add workout is 16 points below the workout. A calendar left open overnight moves on to the new day.
 - **Every workout shows in full,** top to bottom: type icon beside the name, then distance, pace, and time. The text is centered, with a short line between workouts. Done circles share one column on the left, beside the widest workout, each level with the middle of its workout. A workout on its own is larger. A long name shrinks before it wraps. Pressing a workout opens it.
 - **Type:** workout names are the only heavy text at the top of the screen. The day, and the titles of Athletes and Chat, are light. Numbers are regular.
 - **Finishing one:** the done circle is small (24 points, with a 44-point target). The workout fades, then moves to the end. A finished circle opens the workout, where it can be undone.
@@ -116,6 +116,7 @@ Shipping any of these counts as a failure.
 - It says "Planned by Dani Brooks" or "Added by Maya". Workouts created before this release show neither. **(my call)**
 - Edit appears only when the server says this person may edit.
 - Completed workouts can't be edited, moved, or deleted by anyone, in either app. The athlete can mark one as not done first.
+- **Logging with dials (2026-12-27):** distance, pace, total time, heart rate, power, and swim meters use the same boxes and dials as planning a workout. A run's time still comes from its distance and pace. Opening a dial never changes a saved number; only turning it does.
 - Logging, marking done, and messaging work as they do today, and only the athlete can log or mark done.
 
 ### Add and edit

@@ -40,6 +40,16 @@ extension DialMath {
         minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h " + String(format: "%02dm", minutes % 60)
     }
 
+    static func hms(_ seconds: Int) -> (h: Int, m: Int, s: Int) { (seconds / 3600, seconds % 3600 / 60, seconds % 60) }
+    static func seconds(h: Int, m: Int, s: Int) -> Int { h * 3600 + m * 60 + s }
+
+    /// Every step in the range, plus the current value when it falls between or beyond them.
+    static func steps(_ range: ClosedRange<Int>, by step: Int, including current: Int?) -> [Int] {
+        let all = Array(stride(from: range.lowerBound, through: range.upperBound, by: step))
+        guard let current, !all.contains(current) else { return all }
+        return (all + [current]).sorted()
+    }
+
     static func daysText(_ days: Set<String>) -> String {
         let sorted = days.sorted()
         if sorted.count == 1 { return Week.fmtDayDate(sorted[0]) }
