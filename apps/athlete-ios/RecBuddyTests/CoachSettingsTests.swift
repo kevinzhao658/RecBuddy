@@ -59,7 +59,7 @@ import Supabase
     @Test func settingsListsEverythingInOrder() {
         let athlete = SettingsPage.groups(isCoach: false)
         #expect(athlete.map(\.title) == [nil, "Personalization", nil])
-        #expect(athlete.map(\.pages) == [[.profile, .raceGoal, .coaches], [.background, .preferences, .notifications],
+        #expect(athlete.map(\.pages) == [[.profile, .raceGoal, .coaches], [.background, .accessibility, .preferences, .notifications],
                                          [.appsAndDevices, .privacy, .account, .helpAndLegal]])
         #expect(SettingsPage.groups(isCoach: true)[2].pages == [.appsAndDevices, .privacy, .account, .coachSettings, .helpAndLegal])
     }

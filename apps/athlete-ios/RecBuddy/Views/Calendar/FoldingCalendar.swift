@@ -19,7 +19,7 @@ struct FoldingCalendar: View {
     /// Where the current drag began, once it's clearly up or down.
     @State private var dragStart: CGFloat?
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 46
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
     private var today: String { Week.todayISO() }
 
     private var rows: [[String]] { CalendarFold.rows(month: month) }

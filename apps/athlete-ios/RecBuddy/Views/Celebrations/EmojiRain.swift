@@ -101,7 +101,7 @@ private struct CelebrationRainModifier: ViewModifier {
     @State private var rain = CelebrationRain()
     @State private var window = RainWindow()
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
 
     func body(content: Content) -> some View {
         content

@@ -88,13 +88,13 @@ Shipping any of these counts as a failure.
 - **Finishing one:** the done circle is small (24 points, with a 44-point target). The workout fades, then moves to the end. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
 - **The fold:** the week is a row of the month. The other weeks unroll from above and below that exact row, its icons shrink into the month's dots, and the card follows the finger. With Reduce Motion it switches without moving.
-- **Glass everywhere:** every sheet, settings page, conversation, and sign-in screen shows the same scene, slightly darker and still. Cards, buttons, fields, received messages, and the tab bar are all clear Liquid Glass (frosted before iOS 26). Solid lime is kept for main buttons, selections, and your own messages.
-- **The lake:** the scene's lower half reflects the sky, so glass low on the screen has color to show.
+- **Glass everywhere:** every sheet, settings page, conversation, and sign-in screen shows the same scene, slightly darker. Cards, buttons, fields, received messages, and the tab bar are all clear Liquid Glass (frosted before iOS 26). Solid lime is kept for main buttons, selections, and your own messages.
 - **Workout stats:** the three tiles use one smaller size, and each value stays on one line.
 - **Calendar heading:** centered, with Today on the left and the month arrows on either side of the month's name.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
 - **Cards:** Apple's clear Liquid Glass on iOS 26 and later, frosted glass before that. Read names are 85% white so they stay legible over bright parts of the scene; unread ones are bold and full white.
-- **Background:** Northern lights behind Calendar, Athletes, and Chat. It drifts slowly and holds still for Reduce Motion, Low Power Mode, and screens not in view. `AppScene` holds the scenes, so more can be added.
+- **Background (2026-12-26):** eight scenes from Kevin's photos, chosen in Settings, where each shows all of its pictures. Aurora is the default and has only a night picture. The others follow the phone's clock: day 8 to 5, sunset 6 to 8 and 5 to 8, night otherwise. Day is darkened 35% and sunset 20%. Hayward Field is called "Stadium track". `AppScene` holds the scenes.
+- **Own photo (2026-12-26):** people can use their own photo all day. It stays on the phone, belongs to one account, is darkened by how bright it is, and is removed with the account.
 - **(my call)** Arrows appear beside the month name, and the icon legend is gone from the calendar. It stays in the day picker.
 
 ### Athlete list (a coach's Calendar tab)
@@ -140,7 +140,8 @@ Shipping any of these counts as a failure.
 
 ### Settings
 
-- One list for everyone, in plain, evenly spaced rows: Profile, Race goal, Coaches, Preferences, Notifications, Apps and devices, Privacy, Account, Coach settings, Help and legal, and Sign out.
+- One list for everyone, in plain, evenly spaced rows and three groups: Profile, Race goal, and Coaches; **Personalization** with Background, Accessibility, Units and storage, and Notifications; then Apps and devices, Privacy, Account, Coach settings, Help and legal, and Sign out.
+- **Accessibility (2026-12-26):** Text size (Same as iPhone, Larger, Largest), High contrast (solid cards on a darker background), and Less motion (no emoji rain, few animations). Each is also on when the matching iPhone setting is. They're kept on the phone.
 - Only coaches see **Coach settings**. It is a short list. Each row shows its current value and opens its own page.
 
 | Row | Default | What it controls |

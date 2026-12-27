@@ -21,7 +21,8 @@ struct DayFocusView: View {
     @State private var fading: String?
     @ScaledMetric(relativeTo: .largeTitle) private var soloSize: CGFloat = 44
     @ScaledMetric(relativeTo: .title) private var listSize: CGFloat = 28
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
+    @HighContrast private var highContrast
 
     var body: some View {
         let items = DayFocus.ordered(workouts, holding: fading).map(DayItem.workout) + extras.map(DayItem.extra)
@@ -57,7 +58,7 @@ struct DayFocusView: View {
                 stats(item, alone: alone)
             }
             .multilineTextAlignment(.center)
-            .opacity(item.isDone ? 0.55 : 1)
+            .opacity(item.isDone ? (highContrast ? 0.85 : 0.55) : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

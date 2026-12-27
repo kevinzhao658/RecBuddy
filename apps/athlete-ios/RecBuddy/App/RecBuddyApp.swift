@@ -12,6 +12,7 @@ struct RecBuddyApp: App {
             RootView()
                 .environment(session)
                 .environment(health)
+                .chosenTextSize()
                 .task { await session.start() }
                 .preferredColorScheme(.dark)
                 .tint(RB.accent)

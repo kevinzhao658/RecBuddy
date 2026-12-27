@@ -1,14 +1,14 @@
 import SwiftUI
 
 enum SettingsPage: String, Hashable, Identifiable {
-    case profile, raceGoal, coaches, preferences, background, notifications, appsAndDevices, privacy, account, coachSettings, helpAndLegal
+    case profile, raceGoal, coaches, background, accessibility, preferences, notifications, appsAndDevices, privacy, account, coachSettings, helpAndLegal
     var id: String { rawValue }
 
     struct Group: Equatable { var title: String?; let pages: [SettingsPage] }
 
     static func groups(isCoach: Bool) -> [Group] {
         [Group(pages: [.profile, .raceGoal, .coaches]),
-         Group(title: "Personalization", pages: [.background, .preferences, .notifications]),
+         Group(title: "Personalization", pages: [.background, .accessibility, .preferences, .notifications]),
          Group(pages: [.appsAndDevices, .privacy, .account] + (isCoach ? [.coachSettings] : []) + [.helpAndLegal])]
     }
 
@@ -19,6 +19,7 @@ enum SettingsPage: String, Hashable, Identifiable {
         case .coaches: return "Coaches"
         case .preferences: return "Units and storage"
         case .background: return "Background"
+        case .accessibility: return "Accessibility"
         case .notifications: return "Notifications"
         case .appsAndDevices: return "Apps and devices"
         case .privacy: return "Privacy"
@@ -109,6 +110,7 @@ struct SettingsView: View {
             TeamListView(athleteId: me.id, viewerId: me.id, athleteName: nil) { await session.refreshProfile() }
         case .preferences: PreferencesPage()
         case .background: BackgroundPage()
+        case .accessibility: AccessibilityPage()
         case .notifications: SettingsPageScaffold(title: page.title) { NotificationsSection() }
         case .appsAndDevices:
             SettingsPageScaffold(title: page.title) {

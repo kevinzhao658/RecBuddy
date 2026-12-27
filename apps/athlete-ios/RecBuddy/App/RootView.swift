@@ -48,7 +48,7 @@ struct MainTabs: View {
     let profile: Profile
     @Environment(SessionStore.self) private var session
     @Environment(HealthSyncService.self) private var health
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
     @State private var router = AppRouter.shared
     @State private var coachSettings: CoachSettingsStore
     /// Your own plan, shared by both tabs. It also keeps the widget up to date.
@@ -153,7 +153,7 @@ struct RBTabBar: View {
     let tabs: [AppTab]
     let tab: AppTab
     let onPick: (AppTab) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
     @Namespace private var pill
     var body: some View {
         HStack(spacing: 4) {

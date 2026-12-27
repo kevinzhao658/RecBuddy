@@ -33,7 +33,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     @State private var monthAnchor: String = Week.todayISO()
     @State private var finishError: String?
     @State private var router = AppRouter.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
 
     /// While a new week loads, the month already knows what's on the day.
     private var dayWorkouts: [Workout] {

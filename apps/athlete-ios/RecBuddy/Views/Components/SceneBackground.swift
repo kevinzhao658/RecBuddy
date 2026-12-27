@@ -8,6 +8,7 @@ struct SceneBackground: View {
     var dim: Double = 0
     @AppStorage(AppScene.storageKey) private var chosen = AppScene.aurora
     @State private var own = OwnBackground.shared
+    @HighContrast private var highContrast
 
     var body: some View {
         GeometryReader { space in
@@ -35,7 +36,7 @@ struct SceneBackground: View {
             .init(color: RB.bg.opacity(0.35), location: 0), .init(color: RB.bg.opacity(0), location: 0.18),
             .init(color: RB.bg.opacity(0), location: 0.7), .init(color: RB.bg.opacity(0.45), location: 1),
         ], startPoint: .top, endPoint: .bottom))
-        .overlay(RB.bg.opacity(tab == nil ? max(0.35, dim) : dim))
+        .overlay(RB.bg.opacity(max(dim, highContrast ? 0.6 : tab == nil ? 0.35 : 0)))
         .background(RB.bg)
         .clipped()
         .ignoresSafeArea()
@@ -47,16 +48,8 @@ extension View {
     /// Clear Liquid Glass over the scene. Before iOS 26, frosted glass with a bright top edge.
     func glassCard(radius: CGFloat = 18) -> some View { glass(in: RoundedRectangle(cornerRadius: radius)) }
 
-    @ViewBuilder func glass(in shape: some InsettableShape) -> some View {
-        if #available(iOS 26, *) {
-            glassEffect(.clear, in: shape)
-        } else {
-            background(RB.bg.opacity(0.3), in: shape)
-                .background(.ultraThinMaterial, in: shape)
-                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.08)],
-                                                           startPoint: .top, endPoint: .bottom), lineWidth: 1))
-        }
-    }
+    /// With high contrast on, a solid card instead.
+    func glass(in shape: some InsettableShape) -> some View { modifier(ClearGlass(shape: shape)) }
 
     /// A solid colour when it's set (a selection, or your own message), otherwise clear glass.
     @ViewBuilder func glass(or color: Color?, in shape: some InsettableShape) -> some View {
@@ -72,5 +65,26 @@ extension View {
     func fadeBar() -> some View {
         background(LinearGradient(colors: [RB.bg.opacity(0), RB.bg.opacity(0.75)], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea())
+    }
+}
+
+private struct ClearGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @HighContrast private var highContrast
+
+    init(shape: S) { self.shape = shape }
+
+    func body(content: Content) -> some View {
+        if highContrast {
+            content.background(RB.bg.opacity(0.95), in: shape)
+                .overlay(shape.strokeBorder(.white.opacity(0.4), lineWidth: 1).allowsHitTesting(false))
+        } else if #available(iOS 26, *) {
+            content.glassEffect(.clear, in: shape)
+        } else {
+            content.background(RB.bg.opacity(0.3), in: shape)
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.08)],
+                                                           startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        }
     }
 }

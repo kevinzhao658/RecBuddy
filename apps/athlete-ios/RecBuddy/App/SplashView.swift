@@ -17,7 +17,7 @@ struct SplashView: View {
 
     var onIntroDone: () -> Void = {}
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @LessMotion private var reduceMotion
     @State private var started = false
     @State private var sheenX: CGFloat = -1
 

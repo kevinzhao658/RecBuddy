@@ -16,8 +16,24 @@ struct ScreenHeader<Trailing: View>: View {
     let title: String
     let subtitle: String?
     @ViewBuilder let trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // At the largest text sizes, the right side moves below so the date isn't cut off.
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                titles
+                HStack(spacing: 12) { trailing }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 12)
+        } else {
+            HStack(spacing: 12) { titles; Spacer(minLength: 0); trailing }
+                .padding(.top, 12)
+        }
+    }
+
+    private var titles: some View {
         HStack(spacing: 12) {
             if let onBack {
                 Button(action: onBack) {
@@ -47,10 +63,7 @@ struct ScreenHeader<Trailing: View>: View {
                 line(subtitle).font(.footnote).foregroundStyle(.white.opacity(0.8))
             }
             .lineLimit(1)
-            Spacer(minLength: 0)
-            trailing
         }
-        .padding(.top, 12)
     }
 
     /// Hidden rather than left out, so an empty line still takes its space.
