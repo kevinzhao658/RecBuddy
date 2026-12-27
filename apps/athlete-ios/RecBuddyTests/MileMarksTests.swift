@@ -9,13 +9,17 @@ import Testing
         MileMark.week(week, planned: miles ?? planned, today: today)
     }
 
-    @Test func eachRunDayMarksThePlansRunningTotal() {
-        #expect(marks(today: "2026-12-23").map(\.miles) == [5, 8, 17])
-        #expect(marks(today: "2026-12-23").map(\.isToday) == [false, true, false])
+    @Test func eachRunDayButTheLastMarksThePlansRunningTotal() {
+        #expect(marks(today: "2026-12-23").map(\.miles) == [5, 8])
+        #expect(marks(today: "2026-12-23").map(\.isToday) == [false, true])
     }
     @Test func aRestDayStillPointsAtWhereYouShouldBe() {
         #expect(marks(today: "2026-12-25").first { $0.isToday }?.miles == 8)
-        #expect(marks(today: "2026-12-27").first { $0.isToday }?.miles == 17)
+    }
+    @Test func fromTheLastRunOnTheEndOfTheBarIsTheTarget() {
+        #expect(marks(today: "2026-12-26").allSatisfy { !$0.isToday })
+        #expect(marks(today: "2026-12-27").allSatisfy { !$0.isToday })
+        #expect(marks(today: "2026-12-23", ["2026-12-23": 3]).isEmpty)
     }
     @Test func beforeTheFirstRunAndInOtherWeeksNothingIsToday() {
         #expect(marks(today: "2026-12-21", ["2026-12-23": 3]).allSatisfy { !$0.isToday })

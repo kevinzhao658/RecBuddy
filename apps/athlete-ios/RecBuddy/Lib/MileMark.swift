@@ -1,6 +1,7 @@
 import Foundation
 
 /// A dot on the weekly bar: the miles planned by the end of a day with a run.
+/// The week's last run has none, because the end of the bar already marks it.
 struct MileMark: Equatable, Identifiable {
     let date: String
     let miles: Double
@@ -16,6 +17,6 @@ struct MileMark: Equatable, Identifiable {
             marks.append(MileMark(date: date, miles: total))
         }
         if dates.contains(today), let i = marks.lastIndex(where: { $0.date <= today }) { marks[i].isToday = true }
-        return marks
+        return Array(marks.dropLast())
     }
 }

@@ -305,4 +305,4 @@ People without a photo get their initials on clear glass with a bright rim, the 
 
 ## Dots on the weekly bar (Kevin, 2026-12-27)
 
-Each dot is the plan's running total after a run day, so the space between dots is that day's distance. Today's dot is larger: white until the green reaches it, then green. On a rest day it stays on the last run day. Other weeks have only the small dots, and the Cross view has none, because cross training has no planned distance.
+Each dot is the plan's running total after a run day, so the space between dots is that day's distance. Today's dot is larger: white until the green reaches it, then green. On a rest day it stays on the last run day. The week's last run has no dot, because the end of the bar already marks it (Kevin: keep it minimal). Other weeks have only the small dots, and the Cross view has none, because cross training has no planned distance.

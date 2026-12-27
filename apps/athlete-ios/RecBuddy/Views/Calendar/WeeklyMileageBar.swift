@@ -44,8 +44,7 @@ struct WeeklyMileageBar: View {
                         .scaleEffect(y: glowing ? 1.8 : 1)
                         ForEach(marks) { mark in
                             dot(mark, reached: done >= mark.miles - 0.05)
-                                // The last one sits just inside the end of the bar.
-                                .position(x: min(proxy.size.width * mark.miles / planned, proxy.size.width - 3), y: proxy.size.height / 2)
+                                .position(x: proxy.size.width * mark.miles / planned, y: proxy.size.height / 2)
                         }
                     }
                 }
