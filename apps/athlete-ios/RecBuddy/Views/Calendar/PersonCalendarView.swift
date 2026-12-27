@@ -101,9 +101,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             .id(Self.pageId)
         }
         }
-        // In its own task: SwiftUI cancels a pull to refresh when the screen
-        // redraws, and loading redraws it right away.
-        .refreshable { await Task { await refresh() }.value }
+        .boltRefreshable { await refresh() }
         .background(SceneBackground(tab: .calendar))
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in

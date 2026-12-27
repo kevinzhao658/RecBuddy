@@ -145,7 +145,7 @@ struct ChatsView: View {
         .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
-        .refreshable { await store.load() }
+        .boltRefreshable { await store.load() }
     }
 
     private func row(_ c: Conversation) -> some View {

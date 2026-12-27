@@ -343,7 +343,7 @@ struct ChatView: View {
                     // Short threads sit at the bottom, so older messages slide
                     // down when a newer one is deleted.
                     .defaultScrollAnchor(.bottom)
-                    .refreshable { await reopen() }
+                    .boltRefreshable { await reopen() }
                     // Drag follows the finger to tuck the keyboard away; a plain
                     // tap on the thread dismisses it too. Buttons inside message
                     // rows still win over the tap gesture.

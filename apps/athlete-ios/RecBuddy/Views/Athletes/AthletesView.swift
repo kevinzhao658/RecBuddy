@@ -50,9 +50,7 @@ struct AthletesView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 56)
             }
-            // In its own task: SwiftUI cancels a pull to refresh when the screen
-            // redraws, and loading redraws it right away.
-            .refreshable { await Task { await reload() }.value }
+            .boltRefreshable { await reload() }
             .scrollDismissesKeyboard(.immediately)
             .background(SceneBackground(tab: .calendar))
             .toolbar(.hidden, for: .navigationBar)
