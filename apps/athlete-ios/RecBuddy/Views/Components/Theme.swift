@@ -74,14 +74,17 @@ struct RBLabel: View {
     }
 }
 
-/// The volt pill CTA — glowing lime, italic, heavy, and condensed.
+/// The volt pill CTA: glowing lime, heavy italic capitals. The one place the app
+/// uses all caps. Not condensed: that width has no italic, so the slant is lost.
 struct VoltButtonStyle: ButtonStyle {
     var prominent = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.heavy))
             .italic()
-            .fontWidth(.condensed)
+            .textCase(.uppercase)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(prominent ? RB.onAccent : .white)
