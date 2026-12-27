@@ -6,6 +6,8 @@ struct SceneBackground: View {
     var tab: AppTab? = nil
     /// Extra darkness, for pages that are mostly text.
     var dim: Double = 0
+    /// Darkens gently toward the edges, so the eye goes to today's workouts.
+    var vignette = false
     /// The brighter version the app opens with.
     var opening = false
     @AppStorage(AppScene.storageKey) private var chosen = AppScene.aurora
@@ -38,11 +40,19 @@ struct SceneBackground: View {
             .init(color: RB.bg.opacity(0.35), location: 0), .init(color: RB.bg.opacity(0), location: 0.18),
             .init(color: RB.bg.opacity(0), location: 0.7), .init(color: RB.bg.opacity(0.45), location: 1),
         ], startPoint: .top, endPoint: .bottom))
+        .overlay { if vignette { edges } }
         .overlay(RB.bg.opacity(max(dim, highContrast ? 0.6 : tab == nil ? 0.15 : 0)))
         .background(RB.bg)
         .clipped()
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+
+    /// Clear behind the workouts, a little above the middle, and darkest in the corners.
+    private var edges: some View {
+        EllipticalGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(0.27), location: 0.4),
+                                   .init(color: .black.opacity(0.56), location: 0.75), .init(color: .black.opacity(0.7), location: 1)],
+                           center: UnitPoint(x: 0.5, y: 0.4), startRadiusFraction: 0.22, endRadiusFraction: 0.75)
     }
 }
 

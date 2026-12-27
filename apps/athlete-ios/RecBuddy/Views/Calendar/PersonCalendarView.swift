@@ -102,7 +102,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         }
         }
         .boltRefreshable { await refresh() }
-        .background(SceneBackground(tab: .calendar))
+        .background(SceneBackground(tab: .calendar, vignette: true))
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in
             WorkoutDetailSheet(workout: w, store: store, unit: unit, onEdited: showSaved,
