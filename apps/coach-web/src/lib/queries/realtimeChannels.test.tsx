@@ -17,6 +17,8 @@ function mimicRealtime() {
     const ch: any = {
       on: () => { if (subscribed) throw new Error(`cannot add postgres_changes callbacks for ${topic} after subscribe()`); return ch },
       subscribe: () => { subscribed = true; return ch },
+      // The mocks are gone by the time the page unmounts, so the real removeChannel calls these.
+      unsubscribe: async () => 'ok', teardown: () => {},
     }
     open.set(topic, ch)
     return ch
