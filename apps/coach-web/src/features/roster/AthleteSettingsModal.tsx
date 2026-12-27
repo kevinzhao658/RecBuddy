@@ -14,7 +14,7 @@ const RACES: { label: string; dist: string }[] = [
   { label: 'Marathon', dist: '26.2 mi' },
 ]
 const field = 'rounded-[10px] border border-line bg-surface2 px-3 py-2.5 text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const eyebrow = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const eyebrow = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 /** Per-athlete settings, opened from the gear next to the athlete's name:
  *  edit the race goal (coach-side update_athlete_goal RPC) and remove the

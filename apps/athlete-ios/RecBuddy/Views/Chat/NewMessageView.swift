@@ -100,8 +100,8 @@ struct PeoplePicker: View {
         VStack(alignment: .leading, spacing: 0) {
             toField
             List {
-                section("COACHES", results.filter { !$0.isAthlete })
-                section("ATHLETES", results.filter(\.isAthlete))
+                section("Coaches", results.filter { !$0.isAthlete })
+                section("Athletes", results.filter(\.isAthlete))
                 if selection.showsAthleteNote {
                     Text("Athletes in this group will see each other's names and messages.")
                         .font(.caption).foregroundStyle(RB.textMute)
@@ -165,7 +165,7 @@ struct PeoplePicker: View {
                     .accessibilityAddTraits(selection.contains(p) ? .isSelected : [])
                 }
             } header: {
-                Text(label).font(.system(size: 10, weight: .bold)).tracking(1).foregroundStyle(RB.textFaint)
+                Text(label).font(.caption.weight(.semibold)).foregroundStyle(RB.textFaint)
             }
         }
     }

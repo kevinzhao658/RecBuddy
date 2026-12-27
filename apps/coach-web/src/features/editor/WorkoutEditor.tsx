@@ -51,7 +51,7 @@ export function WorkoutEditor({ date, workout, onSave, onClear, onShare, canDele
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{!workout ? 'New workout' : readOnly ? 'Workout' : 'Edit day'}</p>
+            <p className="text-[11px] font-semibold text-accent">{!workout ? 'New workout' : readOnly ? 'Workout' : 'Edit day'}</p>
             <p className="font-display text-lg font-bold tracking-tight text-text">{eyebrow(date)}</p>
             {creator && <p className="mt-0.5 text-xs text-text-mute">{creator}</p>}
           </div>

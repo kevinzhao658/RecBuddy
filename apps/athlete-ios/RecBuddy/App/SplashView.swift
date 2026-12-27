@@ -150,9 +150,8 @@ private struct SpeedLines: View {
 private struct Tagline: View {
     @Environment(\.splashPose) private var pose
     var body: some View {
-        Text("UNLEASH YOURSELF")
+        Text("Unleash yourself")
             .font(.caption)
-            .kerning(3)
             .foregroundStyle(RB.textMute)
             .fixedSize()
             .opacity(pose.tagline)

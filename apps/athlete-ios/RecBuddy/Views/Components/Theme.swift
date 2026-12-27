@@ -57,25 +57,24 @@ extension View {
     func metalSilver() -> some View { modifier(MetalText(edge: RB.metalSilverEdge)) }
 }
 
-/// Uppercase letter-spaced section label ("EMAIL", "WEEKLY MILEAGE", "COACH'S NOTE").
+/// Small section label in sentence case ("Email", "Coach's note").
 /// Pass `color` to override the default textMute tint (e.g. RB.accent for plan-week header).
 struct RBLabel: View {
     let text: String
     var color: Color? = nil
-    /// Positional init so callers can write `RBLabel("TITLE")` or `RBLabel("TITLE", color: RB.accent)`.
+    /// Positional init so callers can write `RBLabel("Title")` or `RBLabel("Title", color: RB.accent)`.
     init(_ text: String, color: Color? = nil) {
         self.text = text
         self.color = color
     }
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.semibold))
-            .kerning(1.2)
+        Text(text)
+            .font(.caption.weight(.semibold))
             .foregroundStyle(color ?? RB.textMute)
     }
 }
 
-/// The volt pill CTA — glowing lime, italic heavy condensed uppercase (reference: LOG IN / MARK AS COMPLETE).
+/// The volt pill CTA — glowing lime, italic, heavy, and condensed.
 struct VoltButtonStyle: ButtonStyle {
     var prominent = true
     func makeBody(configuration: Configuration) -> some View {
@@ -83,8 +82,6 @@ struct VoltButtonStyle: ButtonStyle {
             .font(.body.weight(.heavy))
             .italic()
             .fontWidth(.condensed)
-            .textCase(.uppercase)
-            .kerning(0.5)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .foregroundStyle(prominent ? RB.onAccent : .white)

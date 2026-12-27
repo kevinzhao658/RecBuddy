@@ -49,10 +49,10 @@ struct MessageRow: View {
 
     private var canOpen: Bool { onOpenWorkout != nil && message.workoutId != nil }
 
-    /// ' · SUN, AUG 23' header suffix when the payload carries the day.
+    /// ' · Sun, Aug 23' header suffix when the payload carries the day.
     private func daySuffix(_ iso: String?) -> String {
         guard let iso else { return "" }
-        return " · \(Week.fmtDayDate(iso).uppercased())"
+        return " · \(Week.fmtDayDate(iso))"
     }
 
     /// Wraps a card in a button when it can trace back to its workout.
@@ -271,7 +271,7 @@ struct MessageRow: View {
             // run reads like a card, not a bare stat string. Used for both the
             // athlete's own share and the (rare) coach-sent variant.
             openable {
-            darkCard(header: "LOGGED RUN\(daySuffix(message.payloadString("date")))",
+            darkCard(header: "Logged run\(daySuffix(message.payloadString("date")))",
                      icon: message.payloadString("type").map { TypeBadge.symbol(for: $0) } ?? "figure.run",
                      iconTint: message.payloadString("type").map { TypeBadge.tint(for: $0) },
                      chevron: canOpen) {
@@ -283,16 +283,16 @@ struct MessageRow: View {
                     .padding(.vertical, 5)
                 HStack(alignment: .top, spacing: 26) {
                     if let dist = message.payloadString("dist") {
-                        runStat("DISTANCE", dist)
+                        runStat("Distance", dist)
                     }
                     if let pace = message.payloadString("pace") {
-                        runStat("PACE", Units.fmtPace(pace, unit))
+                        runStat("Pace", Units.fmtPace(pace, unit))
                     }
                     if let time = message.payloadString("time") {
-                        runStat("TIME", time)
+                        runStat("Time", time)
                     }
                     if let hr = message.payloadInt("hr") {
-                        runStat("AVG HR", "\(hr)")
+                        runStat("Avg HR", "\(hr)")
                     }
                 }
                 if let note = message.payloadString("note"), !note.isEmpty {
@@ -308,7 +308,7 @@ struct MessageRow: View {
             // Same card the coach sees: type icon + WORKOUT · day, date header,
             // title, dist · pace, and a chevron when it traces to the live row.
             openable {
-            darkCard(header: "WORKOUT\(daySuffix(message.payloadString("date")))",
+            darkCard(header: "Workout\(daySuffix(message.payloadString("date")))",
                      icon: TypeBadge.symbol(for: message.payloadString("type") ?? "easy"),
                      iconTint: TypeBadge.tint(for: message.payloadString("type") ?? "easy"),
                      chevron: canOpen) {
@@ -324,7 +324,7 @@ struct MessageRow: View {
             }
 
         case "adjust":
-            darkCard(header: "WORKOUT ADJUSTED", icon: "arrow.triangle.2.circlepath") {
+            darkCard(header: "Workout adjusted", icon: "arrow.triangle.2.circlepath") {
                 Text("\(message.payloadString("from") ?? "") → \(message.payloadString("to") ?? "")")
                     .font(.subheadline)
                     .foregroundStyle(.white)
@@ -363,12 +363,11 @@ struct MessageRow: View {
         }
     }
 
-    /// One labeled stat column in the logged-run widget (uppercase eyebrow + bold value).
+    /// One labeled stat column in the logged-run widget (small label + bold value).
     private func runStat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1)
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(RB.textFaint)
             Text(value)
                 .font(.subheadline.weight(.bold))

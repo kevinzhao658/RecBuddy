@@ -71,7 +71,7 @@ struct WorkoutDetailSheet: View {
                     // Workout structure
                     if !live.sets.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("WORKOUT STRUCTURE")
+                            RBLabel("Workout structure")
                             structureCard
                         }
                     }
@@ -79,7 +79,7 @@ struct WorkoutDetailSheet: View {
                     // Coach's note (lighter option: text only with "Coach" caption)
                     if let note = live.note, !note.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel(live.createdByCoach == false ? "NOTE" : "COACH'S NOTE")
+                            RBLabel(live.createdByCoach == false ? "Note" : "Coach's note")
                             noteCard(note)
                         }
                     }
@@ -87,7 +87,7 @@ struct WorkoutDetailSheet: View {
                     // Logged run card
                     if let a = actual {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel(isMine ? "YOUR LOGGED RUN" : "LOGGED RUN")
+                            RBLabel(isMine ? "Your logged run" : "Logged run")
                             loggedRunCard(a)
                         }
                     }
@@ -247,7 +247,7 @@ struct WorkoutDetailSheet: View {
         HStack(alignment: .top, spacing: 10) {
             if let dist = live.dist {
                 statTile(
-                    label: "DISTANCE",
+                    label: "Distance",
                     main: Units.fmtDist(dist, unit),
                     sub: unit.rawValue
                 )
@@ -255,13 +255,13 @@ struct WorkoutDetailSheet: View {
             if let pace = live.pace, !pace.isEmpty {
                 let formatted = Units.fmtPace(pace, unit)
                 let (paceMain, paceSub) = splitPace(formatted)
-                statTile(label: "TARGET PACE", main: paceMain, sub: paceSub)
+                statTile(label: "Target pace", main: paceMain, sub: paceSub)
             }
             let est = EstMinutes.compute(
                 type: live.type, estMinutes: live.estMinutes,
                 dist: live.dist, pace: live.pace, dur: live.dur)
             if est > 0 {
-                statTile(label: "EST. TIME", main: DialMath.timeText(est), sub: "")
+                statTile(label: "Est. time", main: DialMath.timeText(est), sub: "")
             }
         }
     }
@@ -354,11 +354,11 @@ struct WorkoutDetailSheet: View {
     private func loggedRunCard(_ a: WorkoutActual) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 24) {
-                loggedStat(label: "DISTANCE", value: "\(Units.fmtDist(a.dist, unit)) \(unit.rawValue)")
-                loggedStat(label: "PACE", value: Units.fmtPace(a.pace, unit))
-                loggedStat(label: "TIME", value: a.time)
+                loggedStat(label: "Distance", value: "\(Units.fmtDist(a.dist, unit)) \(unit.rawValue)")
+                loggedStat(label: "Pace", value: Units.fmtPace(a.pace, unit))
+                loggedStat(label: "Time", value: a.time)
                 if let hr = a.hr {
-                    loggedStat(label: "AVG HR", value: "\(hr)")
+                    loggedStat(label: "Avg HR", value: "\(hr)")
                 }
             }
             if let note = a.note, !note.isEmpty {

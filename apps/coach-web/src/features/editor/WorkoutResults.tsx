@@ -10,7 +10,7 @@ import { creatorLabel } from '../../lib/workoutCreator'
 import { WorkoutFields } from '../../components/ui/WorkoutFields'
 import { CelebrateBar } from './CelebrateBar'
 
-const label = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const label = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 /** Effort face matching the athlete app's FaceIcon (laugh/smile/frown line art). */
 function FaceGlyph({ feel, className = '' }: { feel: number; className?: string }) {
@@ -53,7 +53,7 @@ export function WorkoutResults({ workout, athleteName, onClose, onMessage }: {
     <aside className="rb-surface flex h-full w-80 shrink-0 flex-col border-l border-line">
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Completed</p>
+          <p className="text-[11px] font-semibold text-accent">Completed</p>
           <p className="font-display text-lg font-bold tracking-tight text-text">{fmtShortDate(workout.date)} · {workout.title}</p>
           {creator && <p className="mt-0.5 text-xs text-text-mute">{creator}</p>}
           {onMessage && (

@@ -50,7 +50,7 @@ struct ReportSheet: View {
                     .foregroundStyle(RB.textMute)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    RBLabel("WHAT'S WRONG?")
+                    RBLabel("What's wrong?")
                     ForEach(ReportReason.allCases) { r in
                         Button { reason = r } label: {
                             HStack {
@@ -68,7 +68,7 @@ struct ReportSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    RBLabel("DETAILS (OPTIONAL)")
+                    RBLabel("Details (optional)")
                     TextField("", text: $details, axis: .vertical)
                         .lineLimit(3...6)
                         .foregroundStyle(.white)

@@ -11,7 +11,7 @@ export function AuditLog() {
   return (
     <div className="rb-card overflow-x-auto p-2">
       <table className="w-full text-left text-sm" aria-label="Audit log">
-        <thead className="text-xs uppercase tracking-wider text-text-faint">
+        <thead className="text-xs text-text-faint">
           <tr><th className="p-3">When</th><th className="p-3">Admin</th><th className="p-3">Action</th><th className="p-3">User</th><th className="p-3">Note</th></tr>
         </thead>
         <tbody>

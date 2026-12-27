@@ -37,7 +37,7 @@ struct NameProfileView: View {
 
                     // ── Name ──────────────────────────────────────────────
                     VStack(alignment: .leading, spacing: 8) {
-                        RBLabel("FULL NAME")
+                        RBLabel("Full name")
                         TextField("", text: $name)
                             .foregroundStyle(.white)
                             .rbField()
@@ -48,7 +48,7 @@ struct NameProfileView: View {
                     if profile.athleteAccess {
                     // ── Experience level ──────────────────────────────────
                     VStack(alignment: .leading, spacing: 10) {
-                        RBLabel("EXPERIENCE LEVEL")
+                        RBLabel("Experience level")
                         expCard(title: "New to running",  subtitle: "Just getting started",  value: "new")
                         expCard(title: "Returning",       subtitle: "Getting back into it",   value: "returning")
                         expCard(title: "Experienced",     subtitle: "Run regularly",           value: "experienced")
@@ -57,7 +57,7 @@ struct NameProfileView: View {
 
                     // ── Primary goal ──────────────────────────────────────
                     VStack(alignment: .leading, spacing: 10) {
-                        RBLabel("PRIMARY GOAL")
+                        RBLabel("Primary goal")
                         LazyVGrid(
                             columns: [GridItem(.flexible()), GridItem(.flexible())],
                             spacing: 10

@@ -114,7 +114,7 @@ export default function CoachPage() {
               <HamburgerIcon />
             </button>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Roster</p>
+              <p className="text-[11px] font-semibold text-accent">Roster</p>
               <p className="mt-3 text-lg text-text-mute">Select an athlete</p>
               <p className="mt-1 text-sm text-text-faint">Pick someone from the roster to build their week.</p>
             </div>

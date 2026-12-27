@@ -35,9 +35,8 @@ struct AuthFlowView: View {
                     VStack(spacing: 10) {
                         Wordmark(size: 46)
 
-                        Text("UNLEASH YOURSELF")
+                        Text("Unleash yourself")
                             .font(.caption)
-                            .kerning(3)
                             .foregroundStyle(RB.textMute)
                     }
                     Spacer()
@@ -45,7 +44,7 @@ struct AuthFlowView: View {
                     // ── Inline sign-in form (bottom half) ─────────────────
                     VStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 6) {
-                            RBLabel("EMAIL")
+                            RBLabel("Email")
                             TextField("", text: $email)
                                 .textContentType(.emailAddress)
                                 .keyboardType(.emailAddress)
@@ -57,7 +56,7 @@ struct AuthFlowView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 6) {
-                            RBLabel("PASSWORD")
+                            RBLabel("Password")
                             SecureField("", text: $password)
                                 .textContentType(.password)
                                 .foregroundStyle(.white)
@@ -72,7 +71,7 @@ struct AuthFlowView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
 
-                        Button(busy ? "Signing in…" : "LOG IN") {
+                        Button(busy ? "Signing in…" : "Log in") {
                             Task { await submit() }
                         }
                         .buttonStyle(VoltButtonStyle())

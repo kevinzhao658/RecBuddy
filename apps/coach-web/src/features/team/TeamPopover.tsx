@@ -101,7 +101,7 @@ export function TeamPopover({ athleteId, isAdmin, isHead = false }: { athleteId:
       </div>
       {open && canManage && (
         <div className="rb-glass absolute right-0 z-40 mt-2 w-72 rounded-[14px] p-3">
-          <div className="mb-2 font-display text-[11px] font-bold uppercase tracking-[0.18em] text-text-mute">Coaching team</div>
+          <div className="mb-2 font-display text-[11px] font-bold text-text-mute">Coaching team</div>
           {members.map((m) => (
             <TeamMemberRow key={m.coach_id} member={m} controls={isHead && m.relationship === 'assistant'}
               naming={naming === m.coach_id} onName={() => setNaming(m.coach_id)} onCancelName={() => setNaming(null)}

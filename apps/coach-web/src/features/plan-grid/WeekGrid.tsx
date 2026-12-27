@@ -38,8 +38,8 @@ function DayCell({ date, dow, workouts, selectedId, canEdit, onSelectWorkout, on
       {/* Fixed-height, single-line header so every card starts at the same Y */}
       <div className="mb-2 flex h-5 items-center gap-1.5 overflow-hidden whitespace-nowrap px-1">
         {isToday
-          ? <span className="rounded-[5px] bg-text px-1 py-px text-[9px] font-bold uppercase leading-none tracking-wide text-bg">Today</span>
-          : <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-mute">{dow}</span>}
+          ? <span className="rounded-[5px] bg-text px-1 py-px text-[9px] font-bold leading-none text-bg">Today</span>
+          : <span className="text-[11px] font-semibold text-text-mute">{dow}</span>}
         <span className="font-num text-[10px] tabular-nums text-text-faint">{fmtShortDate(date)}</span>
       </div>
       <div ref={drop.setNodeRef}

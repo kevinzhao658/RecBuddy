@@ -49,7 +49,7 @@ export function RosterSidebar({ selectedId, onSelect, messagesActive = false }: 
       <div className="flex items-start justify-between px-5 pb-4 pt-5">
         <div>
           <Wordmark className="text-2xl" />
-          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-text-faint">Coach</p>
+          <p className="mt-1 text-[10px] font-semibold text-text-faint">Coach</p>
         </div>
         <div role="group" aria-label="View" className="mt-0.5 flex rounded-full border border-line bg-surface2/60 p-0.5">
           <ViewToggle label="Plans" active={!messagesActive} onClick={() => navigate('/coach')}>
@@ -68,7 +68,7 @@ export function RosterSidebar({ selectedId, onSelect, messagesActive = false }: 
       {/* Roster */}
       <div className="flex-1 overflow-y-auto px-3">
         <div className="flex items-center justify-between px-2 py-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-mute">Athletes · {athletes.length}</span>
+          <span className="text-[11px] font-semibold text-text-mute">Athletes · {athletes.length}</span>
           <button aria-label="Add athlete" onClick={() => setAddOpen(true)}
             className="grid h-7 w-7 place-items-center rounded-full text-lg leading-none text-accent hover:bg-chip">＋</button>
         </div>

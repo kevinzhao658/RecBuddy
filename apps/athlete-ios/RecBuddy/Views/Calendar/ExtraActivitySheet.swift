@@ -57,12 +57,12 @@ struct ExtraActivitySheet: View {
                             Text(Week.fmtDayDate(day)).font(.caption).foregroundStyle(RB.textMute)
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel(isSwim ? "DISTANCE (M)" : "DISTANCE (\(unit.rawValue.uppercased()))")
+                            RBLabel(isSwim ? "Distance (m)" : "Distance (\(unit.rawValue))")
                             TextField(isSwim ? "1500" : "4.5", text: $dist).keyboardType(.decimalPad)
                                 .foregroundStyle(.white).rbField().disabled(!store.isOwn)
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("TOTAL TIME")
+                            RBLabel("Total time")
                             TextField("45:00", text: $time)
                                 .foregroundStyle(.white).rbField().disabled(!store.isOwn)
                         }
@@ -73,19 +73,19 @@ struct ExtraActivitySheet: View {
                                ? SportMetrics.swimPace100Text(miles: m, seconds: s)
                                : (isRun ? nil : SportMetrics.avgSpeedText(miles: m, seconds: s, unit: unit)) {
                             VStack(alignment: .leading, spacing: 8) {
-                                RBLabel(isSwim ? "PACE /100M" : "AVG SPEED")
+                                RBLabel(isSwim ? "Pace /100m" : "Avg speed")
                                 Text(lens).font(.body.weight(.semibold)).foregroundStyle(RB.accent)
                             }
                         }
                         if actual.declaredActivity == "ride", let w = actual.avgWatts {
                             VStack(alignment: .leading, spacing: 8) {
-                                RBLabel("AVG POWER")
+                                RBLabel("Avg power")
                                 Text("\(w) W").font(.body.weight(.semibold)).foregroundStyle(.white)
                             }
                         }
                         if let hr = actual.hr {
                             VStack(alignment: .leading, spacing: 8) {
-                                RBLabel("AVG HEART RATE")
+                                RBLabel("Avg heart rate")
                                 Text("\(hr) bpm").font(.body.weight(.semibold)).foregroundStyle(.white)
                             }
                         }

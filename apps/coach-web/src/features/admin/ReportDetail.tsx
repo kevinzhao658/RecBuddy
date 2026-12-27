@@ -19,8 +19,8 @@ export function ReportDetail({ report }: { report: AdminReport }) {
   return (
     <section className="rb-card p-6" aria-label="Report detail">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-display text-2xl font-extrabold italic uppercase text-text">{reasonLabel(report.reason)}</h2>
-        <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold uppercase text-text-mute">{report.status}</span>
+        <h2 className="font-display text-2xl font-extrabold italic text-text">{reasonLabel(report.reason)}</h2>
+        <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold capitalize text-text-mute">{report.status}</span>
         {overdue && <span className="rounded-full bg-missed/20 px-2.5 py-0.5 text-xs font-semibold text-missed">Over 24h</span>}
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => mark.mutate({ reportId: report.id, read: false })}
@@ -34,7 +34,7 @@ export function ReportDetail({ report }: { report: AdminReport }) {
       </div>
       <p className="mt-1 text-xs text-text-faint">Reported {fmtWhen(report.created_at)} · ID {report.id}</p>
 
-      <h3 className="mt-6 text-xs font-semibold uppercase tracking-wider text-text-faint">Report details</h3>
+      <h3 className="mt-6 text-xs font-semibold text-text-faint">Report details</h3>
       <dl className="mt-2 grid grid-cols-[140px_1fr] gap-y-2 text-sm">
         <dt className="text-text-faint">Reported user</dt>
         <dd className="text-text">
@@ -42,7 +42,7 @@ export function ReportDetail({ report }: { report: AdminReport }) {
             ? <Link className="font-semibold text-accent hover:brightness-110" to={`/admin/users?id=${report.reported_user_id}`}>{report.reported_name}</Link>
             : 'Deleted account'}
           {report.reported_email && <span className="text-text-mute"> · {report.reported_email}</span>}
-          {suspended && <span className="ml-2 text-xs font-semibold text-missed">SUSPENDED</span>}
+          {suspended && <span className="ml-2 text-xs font-semibold text-missed">Suspended</span>}
           {report.reported_open_reports > 1 && <span className="ml-2 text-xs text-text-mute">{report.reported_open_reports} open reports</span>}
         </dd>
         <dt className="text-text-faint">Reported by</dt>
@@ -60,7 +60,7 @@ export function ReportDetail({ report }: { report: AdminReport }) {
         </>}
       </dl>
 
-      <h3 className="mt-6 text-xs font-semibold uppercase tracking-wider text-text-faint">Reported content</h3>
+      <h3 className="mt-6 text-xs font-semibold text-text-faint">Reported content</h3>
       <blockquote className="mt-2 whitespace-pre-wrap rounded-[12px] border-l-4 border-missed bg-surface2 px-4 py-3 text-sm text-text">
         {describeMessage(report.content_snapshot)}
       </blockquote>
@@ -69,7 +69,7 @@ export function ReportDetail({ report }: { report: AdminReport }) {
       {report.content_snapshot && <>
         <button type="button" onClick={() => setShowConversation((v) => !v)} aria-expanded={showConversation}
           aria-controls="report-conversation"
-          className="mt-6 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-text-faint hover:text-text">
+          className="mt-6 flex items-center gap-1.5 text-xs font-semibold text-text-faint hover:text-text">
           <svg viewBox="0 0 24 24" className={`h-3.5 w-3.5 transition ${showConversation ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           Conversation{context.data ? ` (${context.data.length} messages)` : ''}
         </button>
@@ -89,7 +89,7 @@ export function ReportDetail({ report }: { report: AdminReport }) {
 
       {acted && (
         <p className="mt-6 text-sm text-text-mute">
-          <span className="text-xs font-semibold uppercase tracking-wider text-text-faint">Actions taken </span>
+          <span className="text-xs font-semibold text-text-faint">Actions taken </span>
           {report.actions_taken.map(actionLabel).join(' · ')}
         </p>
       )}

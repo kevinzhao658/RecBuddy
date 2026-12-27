@@ -35,7 +35,7 @@ export function MonthDayModal({ open, date, workouts, onPick, onClose, extras, o
     <Modal open={open} onClose={onClose}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{weekday(date)}</p>
+          <p className="text-[11px] font-semibold text-accent">{weekday(date)}</p>
           <p className="font-display text-lg font-bold tracking-tight text-text">{fmtShortDate(date)}</p>
           <p className="mt-0.5 text-xs text-text-mute">{workouts.length} workouts · tap one to open</p>
         </div>

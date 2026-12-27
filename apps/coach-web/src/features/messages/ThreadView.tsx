@@ -345,7 +345,7 @@ export function ThreadView({ threadId, conversation, onOpenDay, onInfo, initialW
                 title={renamable ? 'Double-click to rename' : undefined}
                 className={`truncate font-display text-lg font-bold leading-tight ${renamable ? 'cursor-text' : ''}`}>{title}</h2>
             )}
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">{subtitle}</p>
+            <p className="text-[11px] font-semibold text-accent">{subtitle}</p>
           </div>
           {onInfo && (
             <button aria-label="Conversation info" onClick={onInfo}

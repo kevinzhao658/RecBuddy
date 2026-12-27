@@ -17,7 +17,7 @@ export const WORKOUT_TYPE_LABEL: Record<WorkoutType, string> = {
   easy: 'Easy', long: 'Long', speed: 'Intervals', tempo: 'Tempo', recovery: 'Recovery', cross: 'Cross', rest: 'Rest', race: 'Race', other: 'Other',
 }
 const field = 'w-full rounded-[10px] border border-line bg-surface2 px-3 py-2 text-[15px] text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const labelEyebrow = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const labelEyebrow = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 /** The shared workout form body — type, title, unit-aware distance/pace, optional
  *  est-time, structure phases, and note. Used by both the day editor
@@ -127,7 +127,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
         {/* Workout structure / phases */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-text-mute">Workout structure</span>
+            <span className="font-display text-[11px] font-bold text-text-mute">Workout structure</span>
             <button aria-label="Add phase" onClick={() => set({ sets: [...d.sets, ['', '']] })} className="text-sm text-accent hover:brightness-110">+ Add phase</button>
           </div>
           {d.sets.length === 0 && <p className="text-xs text-text-faint">No phases — add intervals, warm-up or cool-down.</p>}

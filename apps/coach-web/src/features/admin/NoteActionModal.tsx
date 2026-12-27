@@ -4,7 +4,7 @@ import { Button } from '../../components/ui/Button'
 
 /** Confirm an admin action. The optional note goes in the audit log (and, for
  *  a suspension, is stored as the reason on the account).
- *  `summary` spells out what will happen; `confirmPhrase` (e.g. REMOVE) must be
+ *  `summary` spells out what will happen; `confirmPhrase` (e.g. Remove) must be
  *  typed for irreversible actions. */
 export function NoteActionModal({ open, title, description, summary, confirmPhrase, confirmLabel, onConfirm, onClose }: {
   open: boolean
@@ -20,7 +20,7 @@ export function NoteActionModal({ open, title, description, summary, confirmPhra
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const phraseOk = !confirmPhrase || typed.trim().toUpperCase() === confirmPhrase
+  const phraseOk = !confirmPhrase || typed.trim().toLowerCase() === confirmPhrase.toLowerCase()
 
   const close = () => { setNote(''); setTyped(''); setError(null); onClose() }
   const submit = async () => {
@@ -37,7 +37,7 @@ export function NoteActionModal({ open, title, description, summary, confirmPhra
 
   return (
     <Modal open={open} onClose={close}>
-      <h2 className="font-display text-xl font-extrabold italic uppercase text-text">{title}</h2>
+      <h2 className="font-display text-xl font-extrabold italic text-text">{title}</h2>
       <p className="mt-2 text-sm text-text-mute">{description}</p>
       {summary && <div className="mt-3">{summary}</div>}
       <label className="mt-4 block text-xs font-semibold text-text-faint" htmlFor="admin-note">

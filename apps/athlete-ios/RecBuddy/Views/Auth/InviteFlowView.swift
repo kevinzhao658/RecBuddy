@@ -255,7 +255,7 @@ struct InviteFlowView: View {
                     : "Start your training journey with RecBuddy.")
 
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("FULL NAME")
+                RBLabel("Full name")
                 TextField("", text: $name)
                     .textContentType(.name)
                     .foregroundStyle(.white)
@@ -291,7 +291,7 @@ struct InviteFlowView: View {
     private var emailFields: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("EMAIL")
+                RBLabel("Email")
                 TextField("", text: $email)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
@@ -303,7 +303,7 @@ struct InviteFlowView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("PASSWORD")
+                RBLabel("Password")
                 SecureField("At least 6 characters", text: $password)
                     .textContentType(.newPassword)
                     .foregroundStyle(.white)
@@ -375,7 +375,7 @@ struct InviteFlowView: View {
             // edit wins (synced to the plan right after the invite is redeemed).
             if requireCode, inviteGoalRace != nil {
                 VStack(alignment: .leading, spacing: 6) {
-                    RBLabel("GOAL RACE")
+                    RBLabel("Goal race")
                     TextField("", text: $goalRace)
                         .foregroundStyle(.white)
                         .rbField()
@@ -388,7 +388,7 @@ struct InviteFlowView: View {
 
             // Experience level (4 radio cards)
             VStack(alignment: .leading, spacing: 10) {
-                RBLabel("EXPERIENCE LEVEL")
+                RBLabel("Experience level")
                 ExperienceLevelCard(
                     title: "New to running",
                     subtitle: "Just getting started",
@@ -413,7 +413,7 @@ struct InviteFlowView: View {
 
             // Primary goal (2×2 chip grid)
             VStack(alignment: .leading, spacing: 10) {
-                RBLabel("PRIMARY GOAL")
+                RBLabel("Primary goal")
                 LazyVGrid(
                     columns: [GridItem(.flexible()), GridItem(.flexible())],
                     spacing: 10
@@ -435,7 +435,7 @@ struct InviteFlowView: View {
                 subtitle: "Enter the invite code your coach shared — it fills in your details.")
 
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("COACH INVITE CODE")
+                RBLabel("Coach invite code")
                 TextField("", text: $code)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -497,13 +497,13 @@ struct InviteFlowView: View {
     @ViewBuilder
     private var pinnedButton: some View {
         if step < totalSteps {
-            Button("CONTINUE ›") { advance() }
+            Button("Continue ›") { advance() }
                 .buttonStyle(VoltButtonStyle())
                 .disabled(!currentStepValid)
                 .accessibilityLabel("Continue to step \(step + 1)")
         } else {
             VStack(spacing: 12) {
-                Button(busy ? "Creating account…" : "START TRAINING ›") {
+                Button(busy ? "Creating account…" : "Start training ›") {
                     Task { await signUp() }
                 }
                 .buttonStyle(VoltButtonStyle())

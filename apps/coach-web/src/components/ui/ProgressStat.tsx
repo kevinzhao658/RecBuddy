@@ -2,7 +2,7 @@
  *  divides neighbors and the label surfaces as a hover tooltip. */
 export interface StatSegment { label: string; value: number; tint: string }
 
-/** A labeled completed-vs-planned bar used in the plan toolbar — an uppercase
+/** A labeled completed-vs-planned bar used in the plan toolbar — a small
  *  label with the % on the right, a "done / planned" figure, and a slim bar.
  *  The actual (done) figure stays activated; the planned total is faded.
  *  Omit `plannedText` for a DONE-ONLY stat (no projection): the figure stands
@@ -21,7 +21,7 @@ export function ProgressStat({ label, done, planned, doneText, plannedText, tint
   return (
     <div className="min-w-[148px]">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-text-mute">{label}</span>
+        <span className="text-[10px] font-semibold text-text-mute">{label}</span>
         {!doneOnly && done > 0 && <span className="font-num text-[11px] tabular-nums text-text-faint">{pct}%</span>}
       </div>
       <div className="font-num text-sm tabular-nums">

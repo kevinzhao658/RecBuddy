@@ -145,7 +145,7 @@ struct LogRunSheet: View {
                         // volume bucket the miles land in (run vs cross).
                         if workout.type == "cross" {
                             VStack(alignment: .leading, spacing: 8) {
-                                RBLabel("WHAT DID YOU DO?")
+                                RBLabel("What did you do?")
                                 HStack(spacing: 10) {
                                     activityChip(label: "Run", symbol: "figure.run", value: "run", selection: $activity)
                                     activityChip(label: "Bike", symbol: "bicycle", value: "ride", selection: $activity)
@@ -155,7 +155,7 @@ struct LogRunSheet: View {
                         }
 
                         // Distance — digits + one decimal point only (meters for swims)
-                        fieldGroup(label: isSwim ? "DISTANCE (M)" : "DISTANCE (\(unit.rawValue.uppercased()))") {
+                        fieldGroup(label: isSwim ? "Distance (m)" : "Distance (\(unit.rawValue))") {
                             TextField("4.5", text: $dist)
                                 .keyboardType(.decimalPad)
                                 .foregroundStyle(.white)
@@ -172,7 +172,7 @@ struct LogRunSheet: View {
 
                         if paced {
                             // Average pace — templated M:SS, digits fill from the right
-                            fieldGroup(label: "AVG PACE (/\(unit.rawValue.uppercased()))") {
+                            fieldGroup(label: "Avg pace (/\(unit.rawValue))") {
                                 TextField(unit == .km ? "5:50" : "9:30",
                                           text: Binding(get: { paceShown },
                                                         set: { paceDigits = String($0.filter(\.isNumber).suffix(4)) }))
@@ -184,7 +184,7 @@ struct LogRunSheet: View {
                             // Derived total time (read-only)
                             if let t = derivedTimeSeconds {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    RBLabel("TOTAL TIME")
+                                    RBLabel("Total time")
                                     Text(Pace.timeString(fromSeconds: t))
                                         .font(.body.weight(.semibold))
                                         .foregroundStyle(RB.accent)
@@ -192,7 +192,7 @@ struct LogRunSheet: View {
                             }
                         } else {
                             // Bike/swim: no run pace — total time is entered directly.
-                            fieldGroup(label: "TOTAL TIME") {
+                            fieldGroup(label: "Total time") {
                                 TextField("45:00", text: $timeText)
                                     .foregroundStyle(.white)
                                     .rbField()
@@ -204,7 +204,7 @@ struct LogRunSheet: View {
                                    ? SportMetrics.swimPace100Text(miles: m, seconds: s)
                                    : SportMetrics.avgSpeedText(miles: m, seconds: s, unit: unit) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    RBLabel(activity == "swim" ? "PACE /100M" : "AVG SPEED")
+                                    RBLabel(activity == "swim" ? "Pace /100m" : "Avg speed")
                                     Text(lens)
                                         .font(.body.weight(.semibold))
                                         .foregroundStyle(RB.accent)
@@ -213,7 +213,7 @@ struct LogRunSheet: View {
 
                             // Power — the ride metric worth recording (optional).
                             if activity == "ride" {
-                                fieldGroup(label: "AVG POWER (W, OPTIONAL)") {
+                                fieldGroup(label: "Avg power (W, optional)") {
                                     TextField("210", text: $watts)
                                         .keyboardType(.numberPad)
                                         .foregroundStyle(.white)
@@ -243,7 +243,7 @@ struct LogRunSheet: View {
                         }
 
                         // Heart rate — digits only
-                        fieldGroup(label: "AVG HEART RATE (OPTIONAL)") {
+                        fieldGroup(label: "Avg heart rate (optional)") {
                             TextField("150", text: $hr)
                                 .keyboardType(.numberPad)
                                 .foregroundStyle(.white)
@@ -255,7 +255,7 @@ struct LogRunSheet: View {
 
                         // Feel — three effort icons, optional (tap again to clear)
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("HOW DID IT FEEL? (OPTIONAL)")
+                            RBLabel("How did it feel? (optional)")
                             HStack(spacing: 10) {
                                 feelChip(label: "Easy", face: .laugh, value: 1)
                                 feelChip(label: "Moderate", face: .smile, value: 3)
@@ -264,7 +264,7 @@ struct LogRunSheet: View {
                         }
 
                         // Free-form comment
-                        fieldGroup(label: "HOW DID IT GO? (OPTIONAL)") {
+                        fieldGroup(label: "How did it go? (optional)") {
                             TextField("Felt strong on the second half…", text: $note, axis: .vertical)
                                 .lineLimit(2...4)
                                 .foregroundStyle(.white)
@@ -367,7 +367,7 @@ struct LogRunSheet: View {
         let e = entry.wrappedValue
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                RBLabel("ANOTHER ACTIVITY")
+                RBLabel("Another activity")
                 Spacer()
                 Button {
                     moreEntries.removeAll { $0.id == e.id }
@@ -381,19 +381,19 @@ struct LogRunSheet: View {
                 activityChip(label: "Bike", symbol: "bicycle", value: "ride", selection: entry.activity)
                 activityChip(label: "Swim", symbol: "figure.pool.swim", value: "swim", selection: entry.activity)
             }
-            fieldGroup(label: e.activity == "swim" ? "DISTANCE (M)" : "DISTANCE (\(unit.rawValue.uppercased()))") {
+            fieldGroup(label: e.activity == "swim" ? "Distance (m)" : "Distance (\(unit.rawValue))") {
                 TextField(e.activity == "swim" ? "1500" : "4.5", text: entry.dist)
                     .keyboardType(.decimalPad)
                     .foregroundStyle(.white)
                     .rbField()
             }
-            fieldGroup(label: "TOTAL TIME") {
+            fieldGroup(label: "Total time") {
                 TextField("45:00", text: entry.time)
                     .foregroundStyle(.white)
                     .rbField()
             }
             if e.activity == "ride" {
-                fieldGroup(label: "AVG POWER (W, OPTIONAL)") {
+                fieldGroup(label: "Avg power (W, optional)") {
                     TextField("210", text: entry.watts)
                         .keyboardType(.numberPad)
                         .foregroundStyle(.white)

@@ -53,7 +53,7 @@ struct DeleteAccountView: View {
                     switch verification {
                     case .password:
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("CURRENT PASSWORD")
+                            RBLabel("Current password")
                             SecureField("Enter your password to confirm", text: $password)
                                 .textContentType(.password)
                                 .foregroundStyle(.white)

@@ -15,8 +15,8 @@ import { PROVIDERS, PROVIDER_LABEL, RETURN_TO, hasProvider, signInWithProvider, 
 
 const TITLES: CoachTitle[] = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const field = 'w-full rounded-[10px] border border-line bg-surface2 px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const label = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
-const eyebrow = 'mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent'
+const label = 'mb-1 block text-[11px] font-semibold text-text-faint'
+const eyebrow = 'mb-2 text-[11px] font-bold text-accent'
 
 /** `focus`: where a Google or Apple round trip left off. 'delete' means the
  *  person just re-verified, so the delete step opens ready to confirm. */

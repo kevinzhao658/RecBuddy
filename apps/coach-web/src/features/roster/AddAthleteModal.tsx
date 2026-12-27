@@ -11,7 +11,7 @@ const RACES: { label: string; dist: string }[] = [
   { label: 'Marathon', dist: '26.2 mi' },
 ]
 const field = 'rounded-[10px] border border-line bg-surface2 px-3 py-2.5 text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const eyebrow = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const eyebrow = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 export function AddAthleteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [mode, setMode] = useState<'new' | 'existing'>('new')

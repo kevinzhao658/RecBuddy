@@ -51,7 +51,7 @@ function WorkoutCardView({ p, onOpen }: { p: WorkoutCard; onOpen?: () => void })
       className="rb-card rb-card-sm flex w-full max-w-[85%] items-center gap-2 p-3 text-left transition enabled:hover:border-text-mute">
       <TypeIcon type={p.type} className="shrink-0 text-accent" />
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">Workout · {fmtDayDate(p.date)}</p>
+        <p className="text-[10px] font-semibold text-accent">Workout · {fmtDayDate(p.date)}</p>
         <p className="truncate font-semibold">{p.title}</p>
         {p.dist != null && <p className="font-num text-xs text-text-mute">{fmtDist(p.dist, unit)} {unit} · {fmtPace(p.pace, unit)}</p>}
       </div>
@@ -68,14 +68,14 @@ function RunCardView({ p, onOpen }: { p: RunCard; onOpen?: () => void }) {
       className="rb-card rb-card-sm flex w-full max-w-[85%] items-start gap-2 p-3 text-left transition enabled:hover:border-text-mute">
       {p.type && <TypeIcon type={p.type} className="mt-0.5 shrink-0 text-accent" />}
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">
+        <p className="text-[10px] font-semibold text-accent">
           Logged run{p.date ? ` · ${fmtDayDate(p.date)}` : ''}
         </p>
         <p className="mt-0.5 font-semibold">{p.title}</p>
         <div className="mt-2.5 grid grid-cols-3 gap-4 font-num text-xs text-text-mute">
-          <span><span className="mb-0.5 block text-[10px] uppercase text-text-faint">Dist</span>{p.dist}</span>
-          <span><span className="mb-0.5 block text-[10px] uppercase text-text-faint">Pace</span>{p.pace}</span>
-          <span><span className="mb-0.5 block text-[10px] uppercase text-text-faint">Time</span>{p.time}</span>
+          <span><span className="mb-0.5 block text-[10px] text-text-faint">Dist</span>{p.dist}</span>
+          <span><span className="mb-0.5 block text-[10px] text-text-faint">Pace</span>{p.pace}</span>
+          <span><span className="mb-0.5 block text-[10px] text-text-faint">Time</span>{p.time}</span>
         </div>
         {p.hr != null && <p className="mt-2.5 font-num text-xs text-text-faint">Avg HR {p.hr}</p>}
         {p.note && <p className="mt-2.5 text-xs text-text-mute">“{p.note}”</p>}
@@ -127,7 +127,7 @@ function ImageView({ p }: { p: ImageCard }) {
 function AdjustCardView({ p }: { p: AdjustCard }) {
   return (
     <div className="rb-card rb-card-sm w-full max-w-[85%] border-l-2 border-accent p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">Workout adjusted</p>
+      <p className="text-[10px] font-semibold text-accent">Workout adjusted</p>
       <p className="mt-1 font-num text-sm text-text-mute"><span className="line-through opacity-60">{p.from}</span> → <span className="text-text">{p.to}</span></p>
       {p.reason && <p className="mt-1 text-xs text-text-faint">{p.reason}</p>}
     </div>

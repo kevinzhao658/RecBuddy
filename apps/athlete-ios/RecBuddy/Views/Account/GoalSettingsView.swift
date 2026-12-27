@@ -101,7 +101,7 @@ struct GoalSettingsView: View {
                 VStack(alignment: .leading, spacing: 20) {
 
                     // Race name
-                    fieldGroup(label: "RACE NAME") {
+                    fieldGroup(label: "Race name") {
                         TextField("e.g. Boston Marathon", text: $raceName)
                             .foregroundStyle(.white)
                             .rbField()
@@ -112,7 +112,7 @@ struct GoalSettingsView: View {
                     // pair the coach edits (drives WEEK x OF y).
                     HStack(alignment: .top, spacing: 16) {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("TRAINING STARTS")
+                            RBLabel("Training starts")
                             DatePicker("", selection: $startDate, displayedComponents: .date)
                                 .datePickerStyle(.compact)
                                 .labelsHidden()
@@ -122,7 +122,7 @@ struct GoalSettingsView: View {
                                 .accessibilityLabel("Training start date")
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("RACE DATE")
+                            RBLabel("Race date")
                             DatePicker("", selection: $goalDate, displayedComponents: .date)
                                 .datePickerStyle(.compact)
                                 .labelsHidden()
@@ -136,7 +136,7 @@ struct GoalSettingsView: View {
 
                     // Distance — quick picks + two vertical drums
                     VStack(alignment: .leading, spacing: 8) {
-                        RBLabel("GOAL DISTANCE (\(unit.rawValue.uppercased()))")
+                        RBLabel("Goal distance (\(unit.rawValue))")
                         HStack(spacing: 8) {
                             ForEach(quickPicks, id: \.0) { pick in
                                 let active = distWhole == pick.1 && distTenth == pick.2
@@ -172,7 +172,7 @@ struct GoalSettingsView: View {
 
                     // Goal time — collapsed value field; H : MM : SS drums on tap
                     VStack(alignment: .leading, spacing: 8) {
-                        RBLabel("GOAL TIME")
+                        RBLabel("Goal time")
                         valueField(timeString, expanded: showTimeDrums, label: "Goal time") {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { showTimeDrums.toggle() }
                         }

@@ -73,7 +73,7 @@ export function AddExistingAthlete({ onAdded }: { onAdded: () => void }) {
 
       {picked && (
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint">Role for {picked.name.split(' ')[0]}</span>
+          <span className="text-[11px] font-semibold text-text-faint">Role for {picked.name.split(' ')[0]}</span>
           <div className="inline-flex self-start rounded-[10px] bg-surface2 p-1">
             {([['assistant', 'Co-coach'], ['head', 'Head coach']] as const).map(([val, label]) => (
               <button key={val} onClick={() => setRole(val)}
