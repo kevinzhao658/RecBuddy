@@ -302,3 +302,7 @@ File layout, names not given here, dial ranges, animation timing, and how the pe
 ## Default avatars (Kevin's pick, 2026-12-27)
 
 People without a photo get their initials on clear glass with a bright rim, the same for everyone, on iPhone and the website. Overlapping avatars have a small gap between them. High contrast makes the circle solid. New message and the conversation's people list now show photos too.
+
+## Dots on the weekly bar (Kevin, 2026-12-27)
+
+Each dot is the plan's running total after a run day, so the space between dots is that day's distance. Today's dot is larger: white until the green reaches it, then green. On a rest day it stays on the last run day. Other weeks have only the small dots, and the Cross view has none, because cross training has no planned distance.
