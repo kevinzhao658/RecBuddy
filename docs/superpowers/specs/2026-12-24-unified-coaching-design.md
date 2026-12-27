@@ -310,4 +310,4 @@ Three small dots mark 25%, 50%, and 75% of the week's planned miles, with none a
 
 ## A full week (Kevin's pick, 2026-12-27: "Quarter lights")
 
-When a run fills the weekly bar, one light travels inside it. It spills softly along the bar's length instead of in circles, swells at each quarter, and fades slowly. It plays only for the run that reaches 100%. "Week complete" then replaces "Weekly mileage" in lime for that week. With Less motion on, only the words change.
+When a run fills the weekly bar, one light travels inside it. It spills softly along the bar's length instead of in circles, swells at each quarter, and fades slowly. It plays only for the run that reaches 100%. The glow is drawn once in the background while the miles fly, and Core Animation slides a soft window across it at up to 120 frames a second, so the page never stalls. "Week complete" then replaces "Weekly mileage" in lime for that week. With Less motion on, only the words change.

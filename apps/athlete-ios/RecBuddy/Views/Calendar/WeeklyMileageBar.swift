@@ -13,6 +13,10 @@ struct WeeklyMileageBar: View {
     @State private var showCross = false
     /// When the light that marks a full week started.
     @State private var filled: Date?
+    @State private var glows: Task<[QuarterLights.Glow], Never>?
+    @State private var ready: [QuarterLights.Glow] = []
+    @State private var width: CGFloat = 0
+    @Environment(\.displayScale) private var displayScale
     @LessMotion private var lessMotion
 
     private var cross: Bool { showCross && store.weekHasCrossVolume }
@@ -55,21 +59,44 @@ struct WeeklyMileageBar: View {
                     }
                 }
                 .frame(height: 5)
-                .overlay { if let filled { QuarterLights(start: filled) } }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .overlay { if let filled { QuarterLights(glows: ready).id(filled) } }
                 .shadow(color: RB.accent.opacity(glowing ? 0.9 : 0), radius: 8)
                 .milesSpot(MilesSpots.bar)
                 .accessibilityHidden(true)
             }
         }
-        .onChange(of: incoming > 0) { _, coming in if coming { showCross = false } }
-        .onChange(of: incoming) { before, now in
-            if now == 0, !lessMotion,
-               QuarterLights.plays(landing: before, done: store.weekDoneRunMiles, planned: store.weekPlannedRunMiles) { filled = .now }
+        .onChange(of: incoming, initial: true) { before, now in
+            if now > 0 {
+                showCross = false
+                drawLight(landing: now)
+            } else if before > 0 {
+                drawLight(landing: before)   // in case the week's totals weren't loaded earlier
+                guard let drawing = glows else { return }
+                glows = nil
+                guard fills(landing: before) else { return }
+                Task {
+                    ready = await drawing.value
+                    filled = .now
+                }
+            }
         }
+        .onChange(of: width) { drawLight(landing: incoming) }   // miles can be waiting before the bar has a size
         .task(id: filled) {
             guard filled != nil, (try? await Task.sleep(for: .seconds(QuarterLights.seconds))) != nil else { return }
             filled = nil
+            ready = []
         }
+    }
+
+    /// When the miles on their way will fill the week, its light is drawn while they fly.
+    private func drawLight(landing miles: Double) {
+        guard glows == nil, !lessMotion, width > 0, fills(landing: miles) else { return }
+        glows = Task { [width, displayScale] in await QuarterLights.draw(width: width, scale: displayScale) }
+    }
+
+    private func fills(landing miles: Double) -> Bool {
+        QuarterLights.plays(landing: miles, done: store.weekDoneRunMiles, planned: store.weekPlannedRunMiles)
     }
 
     private func spoken(done: Double, planned: Double) -> String {

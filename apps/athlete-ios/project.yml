@@ -39,6 +39,8 @@ targets:
           UIImageName: LaunchWordmark
           UIImageRespectsSafeAreaInsets: false
         UIAppFonts: [SairaCondensed-ExtraBold.ttf]
+        # Lets animations that ask for it run at up to 120 frames a second on Pro iPhones.
+        CADisableMinimumFrameDurationOnPhone: true
         # Standard HTTPS/Supabase traffic is exempt encryption. Setting this to
         # NO skips the export-compliance question on every App Store upload.
         ITSAppUsesNonExemptEncryption: false
