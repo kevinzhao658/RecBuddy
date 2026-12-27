@@ -31,6 +31,9 @@ enum TimeOfDay: String, CaseIterable {
         case .night: 0.5
         }
     }
+
+    /// Lighter while the app opens, when only the wordmark sits on it.
+    var openingShade: Double { self == .night ? 0 : 0.4 }
 }
 
 /// The backgrounds people can choose from. To add one, add a case to it and to

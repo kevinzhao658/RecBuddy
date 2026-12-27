@@ -3,7 +3,7 @@ import UIKit
 @testable import RecBuddy
 
 /// The launch screen is the still wordmark iOS shows before the app runs; the
-/// Sprint splash then animates from that exact frame, so the two must match.
+/// splash then animates from that exact frame, so the two must match.
 @Suite struct LaunchScreenTests {
     @Test func launchScreenShowsTheWordmarkOnTheAppBackground() throws {
         let launch = try #require(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any])
@@ -25,8 +25,16 @@ import UIKit
 
     @Test func splashStaysUntilSignInAndTheOpeningMoveAreBothDone() {
         #expect(SplashView.isShowing(loading: true, introDone: false))
-        #expect(SplashView.isShowing(loading: true, introDone: true))   // slow sign-in: keep looping
-        #expect(SplashView.isShowing(loading: false, introDone: false)) // fast sign-in: finish the lunge
+        #expect(SplashView.isShowing(loading: true, introDone: true))   // slow sign-in: keep glowing
+        #expect(SplashView.isShowing(loading: false, introDone: false)) // fast sign-in: finish the opening
         #expect(!SplashView.isShowing(loading: false, introDone: true))
     }
+
+    @Test func theOpeningIsBrighterThanTheCalendarBehindIt() {
+        for time in TimeOfDay.allCases { #expect(time.openingShade < time.shade) }
+        // The silver letters still need something darker than a daytime sky.
+        #expect(TimeOfDay.day.openingShade >= 0.35 && TimeOfDay.sunset.openingShade >= 0.35)
+    }
+
+    @Test func theOpeningIsShort() { #expect(SplashView.introSeconds <= 1.6) }
 }

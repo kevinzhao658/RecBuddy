@@ -12,7 +12,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             // Building the tabs is heavy main-thread work; doing it under the
-            // splash stalls the opening move, so it waits until that has played.
+            // splash stalls the opening, so it waits until that has played.
             if introDone { content } else { RB.bg.ignoresSafeArea() }
             if showsSplash {
                 SplashView { introDone = true }

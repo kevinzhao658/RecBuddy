@@ -6,6 +6,8 @@ struct SceneBackground: View {
     var tab: AppTab? = nil
     /// Extra darkness, for pages that are mostly text.
     var dim: Double = 0
+    /// The brighter version the app opens with.
+    var opening = false
     @AppStorage(AppScene.storageKey) private var chosen = AppScene.aurora
     @State private var own = OwnBackground.shared
     @HighContrast private var highContrast
@@ -15,7 +17,7 @@ struct SceneBackground: View {
             if chosen == .own, let photo = own.image {
                 Image(uiImage: photo).resizable().scaledToFill()
                     .frame(width: space.size.width, height: space.size.height)
-                    .overlay(.black.opacity(own.shade))
+                    .overlay(.black.opacity(opening ? own.shade * 0.55 : own.shade))
             } else {
                 let scene = chosen.available(hasPhoto: false)
                 TimelineView(.everyMinute) { now in
@@ -23,7 +25,7 @@ struct SceneBackground: View {
                     ZStack {
                         Image(decorative: scene.image(time)).resizable().scaledToFill()
                             .frame(width: space.size.width, height: space.size.height, alignment: .top)
-                            .overlay(.black.opacity(time.shade))
+                            .overlay(.black.opacity(opening ? time.openingShade : time.shade))
                             .id(scene.image(time))
                             .transition(.opacity)
                     }
