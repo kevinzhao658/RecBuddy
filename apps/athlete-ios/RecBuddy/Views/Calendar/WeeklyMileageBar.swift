@@ -11,6 +11,9 @@ struct WeeklyMileageBar: View {
     /// They have just landed.
     var glowing = false
     @State private var showCross = false
+    /// When the light that marks a full week started.
+    @State private var filled: Date?
+    @LessMotion private var lessMotion
 
     private var cross: Bool { showCross && store.weekHasCrossVolume }
 
@@ -18,7 +21,10 @@ struct WeeklyMileageBar: View {
         let planned = store.weekPlannedRunMiles, done = max(0, store.weekDoneRunMiles - incoming)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Weekly mileage").font(.footnote).foregroundStyle(.white.opacity(0.85))
+                let complete = !cross && QuarterLights.complete(done: done, planned: planned)
+                Text(complete ? "Week complete" : "Weekly mileage").font(.footnote)
+                    .foregroundStyle(complete ? RB.accent : .white.opacity(0.85))
+                    .contentTransition(.opacity)
                 if store.weekHasCrossVolume { modeSwitch }
                 Spacer()
                 if !cross {
@@ -49,12 +55,21 @@ struct WeeklyMileageBar: View {
                     }
                 }
                 .frame(height: 5)
+                .overlay { if let filled { QuarterLights(start: filled) } }
                 .shadow(color: RB.accent.opacity(glowing ? 0.9 : 0), radius: 8)
                 .milesSpot(MilesSpots.bar)
                 .accessibilityHidden(true)
             }
         }
         .onChange(of: incoming > 0) { _, coming in if coming { showCross = false } }
+        .onChange(of: incoming) { before, now in
+            if now == 0, !lessMotion,
+               QuarterLights.plays(landing: before, done: store.weekDoneRunMiles, planned: store.weekPlannedRunMiles) { filled = .now }
+        }
+        .task(id: filled) {
+            guard filled != nil, (try? await Task.sleep(for: .seconds(QuarterLights.seconds))) != nil else { return }
+            filled = nil
+        }
     }
 
     private func spoken(done: Double, planned: Double) -> String {

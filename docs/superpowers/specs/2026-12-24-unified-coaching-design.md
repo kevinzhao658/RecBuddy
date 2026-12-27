@@ -298,7 +298,7 @@ File layout, names not given here, dial ranges, animation timing, and how the pe
 - **Finishing a workout, "Miles go in":** the circle closes, the distance flies into the weekly bar, the bar fills and glows, then the workout fades to the end. It plays once per workout, only when the calendar is in view: after a tap on the circle, after closing the log form, after a Health sync, or on the next open if the run synced while the app was closed. A workout with no run distance gets the check and the fade. Only today's synced runs play (my call). Coaches don't see it on an athlete's calendar.
 - **Up to date, "Date line flips":** when a refresh the person asked for changes nothing, the date rolls to "Up to date, 10:41 AM" for 2.5 seconds. It doesn't show if Health couldn't be read or a run is waiting to be confirmed. Calendars only.
 - **Pull to refresh, "Neon bolt":** pulling draws the bolt's outline. While loading, light travels clockwise around it; it never pulses. Used on calendars, Athletes, Chat, and conversations.
-- **Less motion** turns off the opening, the flying miles, and the traveling light.
+- **Less motion** turns off the opening, the flying miles, the traveling light, and the full week's light.
 
 ## Default avatars (Kevin's pick, 2026-12-27)
 
@@ -307,3 +307,7 @@ People without a photo get their initials on clear glass with a bright rim, the 
 ## Dots on the weekly bar (Kevin, 2026-12-27)
 
 Three small dots mark 25%, 50%, and 75% of the week's planned miles, with none at either end. They're light until the green passes them, then dark. The Cross view has none, because cross training has no planned distance.
+
+## A full week (Kevin's pick, 2026-12-27: "Quarter lights")
+
+When a run fills the weekly bar, one light travels inside it. It spills softly along the bar's length instead of in circles, swells at each quarter, and fades slowly. It plays only for the run that reaches 100%. "Week complete" then replaces "Weekly mileage" in lime for that week. With Less motion on, only the words change.
