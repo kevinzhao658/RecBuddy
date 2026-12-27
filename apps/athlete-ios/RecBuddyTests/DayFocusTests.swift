@@ -41,13 +41,14 @@ import UIKit
         #expect(DayFocus.stats(workout("a", dist: 14, pace: "8:45/mi"), actual: nil, unit: .mi)
                 == [.init("14 mi", "Distance"), .init("8:45/mi", "Pace"), .init("2h 3m", "Time")])
     }
-    @Test func timeBasedWorkoutsShowOnlyTime() {
+    /// The same three, in the same order, so the columns line up down the day.
+    @Test func timeBasedWorkoutsShowDashesForDistanceAndPace() {
         #expect(DayFocus.stats(workout("a", type: "cross", dist: 4, estMinutes: 45), actual: nil, unit: .mi)
-                == [.init("45m", "Time")])
+                == [.init(nil, "Distance"), .init(nil, "Pace"), .init("45m", "Time")])
     }
-    @Test func whatIsMissingIsLeftOut() {
-        #expect(DayFocus.stats(workout("a", dist: 5, pace: nil), actual: nil, unit: .mi) == [.init("5 mi", "Distance")])
-        #expect(DayFocus.stats(workout("a", dist: nil, pace: nil), actual: nil, unit: .mi).isEmpty)
+    @Test func whatIsMissingShowsADash() {
+        #expect(DayFocus.stats(workout("a", dist: 5, pace: nil), actual: nil, unit: .mi).map(\.value) == ["5 mi", "-", "-"])
+        #expect(DayFocus.stats(workout("a", dist: nil, pace: nil), actual: nil, unit: .mi).map(\.value) == ["-", "-", "-"])
     }
     @Test func aLoggedWorkoutShowsWhatHappened() throws {
         let stats = DayFocus.stats(workout("a", status: "done"), actual: try actual(), unit: .mi)
@@ -57,7 +58,10 @@ import UIKit
     @Test func aLoggedRideHasNoPace() throws {
         let stats = DayFocus.stats(workout("a", type: "cross", status: "done"),
                                    actual: try actual(pace: nil, activity: "ride"), unit: .mi)
-        #expect(stats.map(\.label) == ["Distance", "Time"])
+        #expect(stats.map(\.label) == ["Distance", "Pace", "Time"])
+        #expect(stats[1].value == "-")
+        let strength = try actual(dist: 0, pace: nil, activity: "other")
+        #expect(DayFocus.stats(strength, unit: .mi).map(\.value) == ["-", "-", "52:42"])
     }
     @Test func hoursAndMinutes() {
         #expect(DayFocus.duration(45) == "45m")

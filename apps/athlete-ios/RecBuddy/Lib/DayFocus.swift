@@ -29,7 +29,8 @@ enum DayFocus {
     struct Stat: Equatable {
         let value: String
         let label: String
-        init(_ value: String, _ label: String) { self.value = value; self.label = label }
+        let isMissing: Bool
+        init(_ value: String?, _ label: String) { self.value = value ?? "-"; self.label = label; isMissing = value == nil }
     }
 
     /// The day's workouts with the ones still to do first and finished ones last.
@@ -40,25 +41,24 @@ enum DayFocus {
         return real.filter { !isDone($0) } + real.filter(isDone)
     }
 
-    /// What was logged, or else what was planned. Anything unknown is left out.
+    /// What was logged, or else what was planned. Always distance, pace, and
+    /// time, so every workout reads the same way; a dash marks what's missing.
     static func stats(_ w: Workout, actual: WorkoutActual?, unit: Unit) -> [Stat] {
         if w.status == "done", let actual { return stats(actual, unit: unit) }
         // Cross and Other are planned by time only, even if an old row has a distance.
         let timed = w.type == "cross" || w.type == "other"
-        var out: [Stat] = []
-        if !timed, let d = w.dist, d > 0 { out.append(Stat("\(Units.fmtDist(d, unit)) \(unit.rawValue)", "Distance")) }
-        if !timed, let p = w.pace, !p.isEmpty { out.append(Stat(Units.fmtPace(p, unit), "Pace")) }
-        let minutes = EstMinutes.compute(type: w.type, estMinutes: w.estMinutes,
-                                         dist: timed ? nil : w.dist, pace: timed ? nil : w.pace, dur: w.dur)
-        if minutes > 0 { out.append(Stat(duration(minutes), "Time")) }
-        return out
+        let dist = timed ? nil : w.dist.flatMap { $0 > 0 ? $0 : nil }
+        let pace = timed ? nil : w.pace.flatMap { $0.isEmpty ? nil : $0 }
+        let minutes = EstMinutes.compute(type: w.type, estMinutes: w.estMinutes, dist: dist, pace: pace, dur: w.dur)
+        return [Stat(dist.map { "\(Units.fmtDist($0, unit)) \(unit.rawValue)" }, "Distance"),
+                Stat(pace.map { Units.fmtPace($0, unit) }, "Pace"),
+                Stat(minutes > 0 ? duration(minutes) : nil, "Time")]
     }
 
     static func stats(_ a: WorkoutActual, unit: Unit) -> [Stat] {
-        var out = [Stat(a.distDisplay(unit: unit), "Distance")]
-        if let p = a.pace, !p.isEmpty { out.append(Stat(Units.fmtPace(p, unit), "Pace")) }
-        if !a.time.isEmpty { out.append(Stat(a.time, "Time")) }
-        return out
+        [Stat(a.dist > 0 ? a.distDisplay(unit: unit) : nil, "Distance"),
+         Stat(a.pace.flatMap { $0.isEmpty ? nil : Units.fmtPace($0, unit) }, "Pace"),
+         Stat(a.time.isEmpty ? nil : a.time, "Time")]
     }
 
     /// 123 -> "2h 3m"

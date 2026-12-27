@@ -21,6 +21,7 @@ struct DayFocusView: View {
     @State private var fading: String?
     @ScaledMetric(relativeTo: .largeTitle) private var soloSize: CGFloat = 44
     @ScaledMetric(relativeTo: .title) private var listSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .callout) private var columnWidth: CGFloat = 74
     @Environment(\.dynamicTypeSize) private var textSize
     @LessMotion private var reduceMotion
     @HighContrast private var highContrast
@@ -73,22 +74,23 @@ struct DayFocusView: View {
             .foregroundStyle(.white)
     }
 
-    @ViewBuilder private func stats(_ item: DayItem, alone: Bool) -> some View {
+    /// Three equal columns, so Time is in the same place under every workout.
+    private func stats(_ item: DayItem, alone: Bool) -> some View {
         let stats = switch item {
         case .workout(let w): DayFocus.stats(w, actual: actuals[w.id], unit: unit)
         case .extra(let a): DayFocus.stats(a, unit: unit)
         }
-        if !stats.isEmpty {
-            HStack(alignment: .top, spacing: alone ? 22 : 18) {
-                ForEach(stats, id: \.label) { s in
-                    VStack(spacing: 1) {
-                        Text(s.value).font(alone ? .title3 : .callout).foregroundStyle(.white)
-                        Text(s.label).font(.caption).foregroundStyle(.white.opacity(0.8))
-                    }
+        return HStack(alignment: .bottom, spacing: 6) {
+            ForEach(stats, id: \.label) { s in
+                VStack(spacing: 1) {
+                    Text(s.value).font(alone ? .title3 : .callout).foregroundStyle(.white)
+                        .accessibilityLabel(s.isMissing ? "None" : s.value)
+                    Text(s.label).font(.caption).foregroundStyle(.white.opacity(0.8))
                 }
+                .frame(maxWidth: columnWidth * (alone ? 1.2 : 1))
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
         }
+        .lineLimit(1).minimumScaleFactor(0.7)
     }
 
     private func open(_ item: DayItem) {
