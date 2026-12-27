@@ -4,7 +4,7 @@ struct PreferencesPage: View {
     @AppStorage("unit") private var unitRaw = "mi"
 
     var body: some View {
-        SettingsPageScaffold(title: "Preferences", spacing: 32) {
+        SettingsPageScaffold(title: "Units and storage", spacing: 32) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Distance unit").foregroundStyle(.white)
                 Picker("Distance unit", selection: $unitRaw) {

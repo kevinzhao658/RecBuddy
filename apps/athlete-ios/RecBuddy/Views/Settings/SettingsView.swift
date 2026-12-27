@@ -1,12 +1,15 @@
 import SwiftUI
 
 enum SettingsPage: String, Hashable, Identifiable {
-    case profile, raceGoal, coaches, preferences, notifications, appsAndDevices, privacy, account, coachSettings, helpAndLegal
+    case profile, raceGoal, coaches, preferences, background, notifications, appsAndDevices, privacy, account, coachSettings, helpAndLegal
     var id: String { rawValue }
 
-    static func list(isCoach: Bool) -> [SettingsPage] {
-        [.profile, .raceGoal, .coaches, .preferences, .notifications, .appsAndDevices, .privacy, .account]
-            + (isCoach ? [.coachSettings] : []) + [.helpAndLegal]
+    struct Group: Equatable { var title: String?; let pages: [SettingsPage] }
+
+    static func groups(isCoach: Bool) -> [Group] {
+        [Group(pages: [.profile, .raceGoal, .coaches]),
+         Group(title: "Personalization", pages: [.background, .preferences, .notifications]),
+         Group(pages: [.appsAndDevices, .privacy, .account] + (isCoach ? [.coachSettings] : []) + [.helpAndLegal])]
     }
 
     var title: String {
@@ -14,7 +17,8 @@ enum SettingsPage: String, Hashable, Identifiable {
         case .profile: return "Profile"
         case .raceGoal: return "Race goal"
         case .coaches: return "Coaches"
-        case .preferences: return "Preferences"
+        case .preferences: return "Units and storage"
+        case .background: return "Background"
         case .notifications: return "Notifications"
         case .appsAndDevices: return "Apps and devices"
         case .privacy: return "Privacy"
@@ -34,6 +38,8 @@ struct SettingsView: View {
     @Environment(HealthSyncService.self) private var health
     @Environment(\.dismiss) private var dismiss
     @AppStorage("pushEnabled") private var pushEnabled = false
+    @AppStorage(AppScene.storageKey) private var scene = AppScene.aurora
+    @AppStorage("unit") private var unit = "mi"
     @State private var coachCount: Int?
 
     private var me: Profile { session.profile ?? profile }
@@ -51,8 +57,17 @@ struct SettingsView: View {
                 .accessibilityElement(children: .combine)
                 .padding(.bottom, 16)
 
-                ForEach(SettingsPage.list(isCoach: me.coachAccess)) { page in
-                    NavigationLink(value: page) { SettingsRow(title: page.title, value: value(page)) }
+                ForEach(Array(SettingsPage.groups(isCoach: me.coachAccess).enumerated()), id: \.offset) { i, group in
+                    if let title = group.title {
+                        Text(title).font(.footnote).foregroundStyle(RB.textMute)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.top, 20)
+                    } else if i > 0 {
+                        Color.clear.frame(height: 20)
+                    }
+                    ForEach(group.pages) { page in
+                        NavigationLink(value: page) { SettingsRow(title: page.title, value: value(page)) }
+                    }
                 }
                 Button { Task { await session.signOut(); dismiss() } } label: {
                     Text("Sign out").foregroundStyle(.red)
@@ -78,6 +93,8 @@ struct SettingsView: View {
             let parts = [plan?.goalRace, plan?.goalDate.map(Week.fmtShortDate)].compactMap { $0 }.filter { !$0.isEmpty }
             return parts.isEmpty ? "Not set" : parts.joined(separator: ", ")
         case .coaches: return coachCount.map { $0 == 0 ? "None" : "\($0)" }
+        case .background: return scene.available(hasPhoto: OwnBackground.shared.image != nil).title
+        case .preferences: return unit == "km" ? "Kilometers" : "Miles"
         case .notifications: return pushEnabled ? "On" : "Off"
         case .appsAndDevices: return health.state.connected ? "Apple Health" : nil
         default: return nil
@@ -91,6 +108,7 @@ struct SettingsView: View {
         case .coaches:
             TeamListView(athleteId: me.id, viewerId: me.id, athleteName: nil) { await session.refreshProfile() }
         case .preferences: PreferencesPage()
+        case .background: BackgroundPage()
         case .notifications: SettingsPageScaffold(title: page.title) { NotificationsSection() }
         case .appsAndDevices:
             SettingsPageScaffold(title: page.title) {

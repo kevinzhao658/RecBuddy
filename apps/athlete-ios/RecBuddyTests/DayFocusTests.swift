@@ -115,18 +115,6 @@ import UIKit
     }
 }
 
-@Suite struct SceneTests {
-    @Test func theFirstFrameIsAlwaysThereAndTheRestStayInRange() {
-        for t in stride(from: 0.0, through: 200, by: 3.7) {
-            #expect(AppScene.strength(frame: 0, at: t) == 1)
-            for f in 1...2 { #expect((0...1).contains(AppScene.strength(frame: f, at: t))) }
-        }
-    }
-    @Test func everyFrameExists() {
-        for name in AppScene.northernLights.frames { #expect(UIImage(named: name) != nil) }
-    }
-}
-
 @Suite @MainActor struct TodayRequestTests {
     @Test func tappingTheOpenCalendarTabAsksForToday() {
         let router = AppRouter()

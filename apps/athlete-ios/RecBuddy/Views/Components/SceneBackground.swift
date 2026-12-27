@@ -1,58 +1,45 @@
 import SwiftUI
 
-/// The picture behind the tabs. To offer another scene, add its images and a case.
-enum AppScene {
-    case northernLights
-    /// The same view at different moments. Fading between them makes the sky move.
-    var frames: [String] { ["Aurora1", "Aurora2", "Aurora3"] }
-
-    /// How strongly the frames above the first show, `t` seconds in. They drift
-    /// at different speeds, so the sky never visibly repeats.
-    static func strength(frame: Int, at t: TimeInterval) -> Double {
-        guard frame > 0 else { return 1 }
-        return 0.5 - 0.5 * cos(t * 2 * .pi / (frame == 1 ? 22 : 31))
-    }
-}
-
+/// The picture behind every screen: the chosen scene at the current time of day.
 struct SceneBackground: View {
-    /// The tab it sits behind. Sheets and settings pages have none: theirs holds still.
+    /// The tab it sits behind. Sheets and settings pages have none, and theirs is darker.
     var tab: AppTab? = nil
     /// Extra darkness, for pages that are mostly text.
     var dim: Double = 0
-    var scene: AppScene = .northernLights
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var phase
-    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    @State private var router = AppRouter.shared
-
-    private var paused: Bool { reduceMotion || lowPower || phase != .active || router.tab != tab }
+    @AppStorage(AppScene.storageKey) private var chosen = AppScene.aurora
+    @State private var own = OwnBackground.shared
 
     var body: some View {
         GeometryReader { space in
-            TimelineView(.animation(minimumInterval: 1 / 12, paused: paused)) { time in
-                ZStack {
-                    ForEach(Array(scene.frames.enumerated()), id: \.offset) { i, name in
-                        Image(decorative: name).resizable().scaledToFill()
+            if chosen == .own, let photo = own.image {
+                Image(uiImage: photo).resizable().scaledToFill()
+                    .frame(width: space.size.width, height: space.size.height)
+                    .overlay(.black.opacity(own.shade))
+            } else {
+                let scene = chosen.available(hasPhoto: false)
+                TimelineView(.everyMinute) { now in
+                    let time = scene.shown(at: TimeOfDay(now.date))
+                    ZStack {
+                        Image(decorative: scene.image(time)).resizable().scaledToFill()
                             .frame(width: space.size.width, height: space.size.height, alignment: .top)
-                            .opacity(AppScene.strength(frame: i, at: time.date.timeIntervalSinceReferenceDate))
+                            .overlay(.black.opacity(time.shade))
+                            .id(scene.image(time))
+                            .transition(.opacity)
                     }
+                    .animation(.easeInOut(duration: 0.8), value: scene.image(time))
                 }
             }
-            .opacity(0.9)
-            // Keeps text readable: a little at the very top and bottom, and more in sheets.
-            .overlay(LinearGradient(stops: [
-                .init(color: RB.bg.opacity(0.35), location: 0), .init(color: RB.bg.opacity(0), location: 0.18),
-                .init(color: RB.bg.opacity(0), location: 0.7), .init(color: RB.bg.opacity(0.45), location: 1),
-            ], startPoint: .top, endPoint: .bottom))
-            .overlay(RB.bg.opacity(tab == nil ? max(0.35, dim) : dim))
         }
+        // Keeps text readable: a little at the very top and bottom, and more in sheets.
+        .overlay(LinearGradient(stops: [
+            .init(color: RB.bg.opacity(0.35), location: 0), .init(color: RB.bg.opacity(0), location: 0.18),
+            .init(color: RB.bg.opacity(0), location: 0.7), .init(color: RB.bg.opacity(0.45), location: 1),
+        ], startPoint: .top, endPoint: .bottom))
+        .overlay(RB.bg.opacity(tab == nil ? max(0.35, dim) : dim))
         .background(RB.bg)
         .clipped()
         .ignoresSafeArea()
         .accessibilityHidden(true)
-        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)) { _ in
-            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        }
     }
 }
 

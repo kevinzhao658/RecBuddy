@@ -166,6 +166,7 @@ struct DeleteAccountView: View {
                 "delete-account",
                 options: FunctionInvokeOptions(body: body)
             )
+            OwnBackground.shared.remove()
             await session.signOut()
         } catch let FunctionsError.httpError(_, data) {
             let serverMsg = (try? JSONDecoder().decode([String: AnyJSON].self, from: data))?["error"]?.stringValue
