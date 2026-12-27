@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The day's workouts in full, centered, with a short line between them and their
-/// done circles in one column on the left. A workout on its own is larger.
+/// done circles in one column on the left. Text is the same size on every day.
 /// A finished one keeps its place until its miles have gone in, then fades to the end.
 struct DayFocusView: View {
     let workouts: [Workout]
@@ -19,8 +19,7 @@ struct DayFocusView: View {
     let onFinish: (Workout) async -> Void
 
     private let circleSize: CGFloat = 24
-    @ScaledMetric(relativeTo: .largeTitle) private var soloSize: CGFloat = 44
-    @ScaledMetric(relativeTo: .title) private var listSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .title) private var nameSize: CGFloat = 28
     @ScaledMetric(relativeTo: .callout) private var columnWidth: CGFloat = 74
     @LessMotion private var reduceMotion
     @HighContrast private var highContrast
@@ -32,7 +31,7 @@ struct DayFocusView: View {
                 WorkoutColumn {
                     ForEach(items) { item in
                         circle(item).transition(.opacity)
-                        details(item, alone: items.count == 1).transition(.opacity)
+                        details(item).transition(.opacity)
                         Rectangle().fill(.white.opacity(0.35))
                             .opacity(item.id == items.last?.id ? 0 : 1)
                             .accessibilityHidden(true)
@@ -46,13 +45,12 @@ struct DayFocusView: View {
 
     // MARK: - Pieces
 
-    private func details(_ item: DayItem, alone: Bool) -> some View {
-        let size = alone ? soloSize : listSize
-        return Button { open(item) } label: {
-            VStack(spacing: alone ? 8 : 3) {
-                // A long name keeps its size and continues on the next line.
-                name(item, size: size).fixedSize(horizontal: false, vertical: true)
-                stats(item, alone: alone)
+    private func details(_ item: DayItem) -> some View {
+        Button { open(item) } label: {
+            VStack(spacing: 3) {
+                // A long name keeps its size: a second line, then "…".
+                name(item).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+                stats(item)
             }
             .multilineTextAlignment(.center)
             .opacity(item.isDone && !holding.contains(item.id) ? (highContrast ? 0.85 : 0.55) : 1)
@@ -63,14 +61,14 @@ struct DayFocusView: View {
     }
 
     /// The only heavy text up here, so it's what you see first.
-    private func name(_ item: DayItem, size: CGFloat) -> some View {
-        (Text(symbol(item)).font(.system(size: size * 0.6, weight: .semibold)).baselineOffset(size * 0.07).foregroundColor(tint(item))
-            + Text(" \(item.title)").font(.system(size: size, weight: .heavy)).tracking(size * -0.025))
+    private func name(_ item: DayItem) -> some View {
+        (Text(symbol(item)).font(.system(size: nameSize * 0.6, weight: .semibold)).baselineOffset(nameSize * 0.07).foregroundColor(tint(item))
+            + Text(" \(item.title)").font(.system(size: nameSize, weight: .heavy)).tracking(nameSize * -0.025))
             .foregroundStyle(.white)
     }
 
     /// Three equal columns, so Time is in the same place under every workout.
-    private func stats(_ item: DayItem, alone: Bool) -> some View {
+    private func stats(_ item: DayItem) -> some View {
         let stats = switch item {
         case .workout(let w): DayFocus.stats(w, actual: actuals[w.id], unit: unit)
         case .extra(let a): DayFocus.stats(a, unit: unit)
@@ -78,11 +76,11 @@ struct DayFocusView: View {
         return HStack(alignment: .bottom, spacing: 6) {
             ForEach(stats, id: \.label) { s in
                 VStack(spacing: 1) {
-                    Text(s.value).font(alone ? .title3 : .callout).foregroundStyle(.white)
+                    Text(s.value).font(.callout).foregroundStyle(.white)
                         .accessibilityLabel(s.isMissing ? "None" : s.value)
                     Text(s.label).font(.caption).foregroundStyle(.white.opacity(0.8))
                 }
-                .frame(maxWidth: columnWidth * (alone ? 1.2 : 1))
+                .frame(maxWidth: columnWidth)
                 .milesSpot(s.label == "Distance" ? item.id : "\(item.id)-\(s.label)")
             }
         }
@@ -160,7 +158,7 @@ struct DayFocusView: View {
                 }
                 .font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.9))
                 Text(isLoading ? "Loading" : rest == nil ? "Nothing planned" : "Rest Day")
-                    .font(.system(size: soloSize, weight: .heavy)).tracking(-1.1)
+                    .font(.system(size: nameSize, weight: .heavy)).tracking(nameSize * -0.025)
                     .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.55)
                     .redacted(reason: isLoading ? .placeholder : [])
                 if !isLoading {
