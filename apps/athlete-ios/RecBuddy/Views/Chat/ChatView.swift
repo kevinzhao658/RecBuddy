@@ -511,6 +511,8 @@ struct ChatView: View {
             }
         }
         .onChange(of: stagedVideo?.file) { _, _ in stagedPreview?.pause(); stagedPreview = nil }
+        .limit($newName, to: TextLimit.chatName)
+        .limit($draft, to: TextLimit.message)
         .alert("Rename Chat", isPresented: $renaming) {
             TextField("Chat name", text: $newName)
             Button("Save") { Task { await saveName() } }

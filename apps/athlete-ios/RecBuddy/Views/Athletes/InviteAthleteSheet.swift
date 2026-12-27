@@ -37,6 +37,7 @@ struct InviteAthleteSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             RBLabel("Athlete's name")
             TextField("", text: $name)
+                .limit($name, to: TextLimit.personName)
                 .textContentType(.name).textInputAutocapitalization(.words)
                 .foregroundStyle(.white).rbField()
                 .focused($nameFocused)

@@ -266,6 +266,7 @@ struct LogRunSheet: View {
                         // Free-form comment
                         fieldGroup(label: "How did it go? (optional)") {
                             TextField("Felt strong on the second half…", text: $note, axis: .vertical)
+                                .limit($note, to: TextLimit.note)
                                 .lineLimit(2...4)
                                 .foregroundStyle(.white)
                                 .rbField()

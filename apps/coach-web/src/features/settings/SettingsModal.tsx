@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Modal } from '../../components/ui/Modal'
@@ -155,7 +156,7 @@ export function SettingsModal({ open, onClose, focus, notice }: {
         <section>
           <p className={eyebrow}>Profile</p>
           <span className={label}>Name</span>
-          <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <input aria-label="Name" maxLength={LIMITS.personName} value={name} onChange={(e) => setName(e.target.value)} className={field} />
           <span className={`${label} mt-3`}>Coaching title</span>
           <div className="flex flex-wrap gap-1.5">
             {TITLES.map((t) => (

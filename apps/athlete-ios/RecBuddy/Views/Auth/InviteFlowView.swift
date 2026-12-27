@@ -257,6 +257,7 @@ struct InviteFlowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 RBLabel("Full name")
                 TextField("", text: $name)
+                    .limit($name, to: TextLimit.personName)
                     .textContentType(.name)
                     .foregroundStyle(.white)
                     .rbField()
@@ -377,6 +378,7 @@ struct InviteFlowView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     RBLabel("Goal race")
                     TextField("", text: $goalRace)
+                        .limit($goalRace, to: TextLimit.raceName)
                         .foregroundStyle(.white)
                         .rbField()
                         .accessibilityLabel("Goal race")

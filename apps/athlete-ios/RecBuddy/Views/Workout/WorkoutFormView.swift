@@ -102,8 +102,10 @@ struct WorkoutFormView: View {
     private var titleBox: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Title").font(.caption).foregroundStyle(RB.textMute).accessibilityHidden(true)
-            TextField("", text: Binding(get: { form.draft.title }, set: { form.draft.setTitle($0) }),
+            let title = Binding(get: { form.draft.title }, set: { form.draft.setTitle($0) })
+            TextField("", text: title,
                       prompt: Text(WorkoutDraft.defaultTitle(form.draft.type)).foregroundStyle(RB.textFaint))
+                .limit(title, to: TextLimit.workoutTitle)
                 .font(.body.weight(.semibold)).foregroundStyle(.white)
                 .focused($titleFocused).submitLabel(.done)
                 .accessibilityLabel("Title")
@@ -153,6 +155,7 @@ struct WorkoutFormView: View {
 
     private var note: some View {
         TextField("", text: $form.draft.note, prompt: Text("Optional").foregroundStyle(RB.textFaint), axis: .vertical)
+            .limit($form.draft.note, to: TextLimit.note)
             .lineLimit(3...8).foregroundStyle(.white)
             .padding(14).modifier(FieldBox())
             .accessibilityLabel("Note")
@@ -166,8 +169,10 @@ struct WorkoutFormView: View {
                 HStack(spacing: 8) {
                     VStack(spacing: 8) {
                         TextField("", text: step(i, 0), prompt: Text("Step, such as Warm-up").foregroundStyle(RB.textFaint))
+                            .limit(step(i, 0), to: TextLimit.stepName)
                             .font(.body.weight(.semibold)).accessibilityLabel("Step \(i + 1) name")
                         TextField("", text: step(i, 1), prompt: Text("Details, such as 2 mi easy").foregroundStyle(RB.textFaint))
+                            .limit(step(i, 1), to: TextLimit.stepDetail)
                             .font(.subheadline).accessibilityLabel("Step \(i + 1) details")
                     }
                     .foregroundStyle(.white)

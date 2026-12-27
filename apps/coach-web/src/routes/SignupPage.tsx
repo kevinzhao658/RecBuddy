@@ -1,3 +1,4 @@
+import { LIMITS } from '../lib/limits'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -180,7 +181,7 @@ export default function SignupPage() {
 
               <div className="mt-8 flex flex-col gap-4">
                 <ProviderButtons returnPath="/signup" verb="Sign up with" dividerBelow="or with email" onError={setErr} />
-                <IconField label="Full name" icon={<UserIcon />} placeholder="Coach name" required
+                <IconField label="Full name" icon={<UserIcon />} placeholder="Coach name" required maxLength={LIMITS.personName}
                   value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 <IconField label="Work email" type="email" icon={<MailIcon />} placeholder="you@email.com" required
                   value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />

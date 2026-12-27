@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useState, useEffect } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
@@ -67,12 +68,12 @@ export function AddAthleteModal({ open, onClose }: { open: boolean; onClose: () 
 
           <div>
             <span className={eyebrow}>Athlete name</span>
-            <input aria-label="Athlete name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jordan Lee" className={`${field} w-full`} />
+            <input aria-label="Athlete name" maxLength={LIMITS.personName} value={name} onChange={(e) => setName(e.target.value)} placeholder="Jordan Lee" className={`${field} w-full`} />
           </div>
 
           <div>
             <span className={eyebrow}>Goal race <span className="normal-case text-text-faint">(optional)</span></span>
-            <input aria-label="Goal race" value={race} onChange={(e) => setRace(e.target.value)} placeholder="Riverside Half Marathon" className={`${field} w-full`} />
+            <input aria-label="Goal race" maxLength={LIMITS.raceName} value={race} onChange={(e) => setRace(e.target.value)} placeholder="Riverside Half Marathon" className={`${field} w-full`} />
           </div>
 
           <div className="flex gap-2">

@@ -20,6 +20,7 @@ struct NewMessageView: View {
                 PeoplePicker(store: store, selection: $selection)
                 if selection.isGroup {
                     TextField("", text: $groupName, prompt: Text("Group name (optional)").foregroundStyle(RB.textFaint))
+                        .limit($groupName, to: TextLimit.chatName)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .overlay(Rectangle().fill(RB.line).frame(height: 1), alignment: .top)
@@ -46,6 +47,7 @@ struct NewMessageView: View {
     private var composer: some View {
         HStack(spacing: 8) {
             TextField("", text: $message, prompt: Text("Message").foregroundStyle(RB.textFaint), axis: .vertical)
+                .limit($message, to: TextLimit.message)
                 .lineLimit(1...4)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 10)

@@ -70,6 +70,7 @@ struct ReportSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     RBLabel("Details (optional)")
                     TextField("", text: $details, axis: .vertical)
+                        .limit($details, to: TextLimit.note)
                         .lineLimit(3...6)
                         .foregroundStyle(.white)
                         .rbField()

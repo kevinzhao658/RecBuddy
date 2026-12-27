@@ -39,6 +39,7 @@ struct NameProfileView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         RBLabel("Full name")
                         TextField("", text: $name)
+                            .limit($name, to: TextLimit.personName)
                             .foregroundStyle(.white)
                             .rbField()
                             .accessibilityLabel("Full name")

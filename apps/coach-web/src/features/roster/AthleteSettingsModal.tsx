@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
@@ -52,7 +53,7 @@ export function AthleteSettingsModal({ open, onClose, athlete, plan, onRemoved, 
       <div className="flex flex-col gap-3">
         <div>
           <span className={eyebrow}>Goal race</span>
-          <input aria-label="Goal race" value={race} onChange={(e) => setRace(e.target.value)}
+          <input aria-label="Goal race" maxLength={LIMITS.raceName} value={race} onChange={(e) => setRace(e.target.value)}
             placeholder="Riverside Half Marathon" disabled={goalDisabled} className={`${field} w-full disabled:opacity-50`} />
         </div>
 

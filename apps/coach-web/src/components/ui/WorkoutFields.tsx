@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useState } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -91,7 +92,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
 
         <div>
           <span className={labelEyebrow}>Title</span>
-          <input aria-label="Title" value={d.title} onChange={(e) => set({ title: e.target.value })} className={field} />
+          <input aria-label="Title" maxLength={LIMITS.workoutTitle} value={d.title} onChange={(e) => set({ title: e.target.value })} className={field} />
         </div>
 
         {hasDistPace && (
@@ -138,7 +139,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
 
         <div>
           <span className={labelEyebrow}>Coach's note</span>
-          <textarea aria-label="Note" value={d.note} onChange={(e) => set({ note: e.target.value })} rows={3} className={`${field} resize-none`} />
+          <textarea aria-label="Note" maxLength={LIMITS.note} value={d.note} onChange={(e) => set({ note: e.target.value })} rows={3} className={`${field} resize-none`} />
         </div>
       </fieldset>
     </div>
@@ -225,10 +226,10 @@ function PhaseRowBody({ i, p, editPhase, onRemove, handleProps, ghost = false }:
         className={`shrink-0 rounded p-1 text-text-faint ${ghost ? '' : 'cursor-grab touch-none hover:text-text-mute active:cursor-grabbing'}`}>
         <GripIcon className="h-4 w-4" />
       </button>
-      <input aria-label={ghost ? undefined : `Phase ${i + 1} label`} value={p[0]} placeholder="Label"
+      <input aria-label={ghost ? undefined : `Phase ${i + 1} label`} value={p[0]} placeholder="Label" maxLength={LIMITS.stepName}
         readOnly={ghost} onChange={(e) => editPhase?.(i, 0, e.target.value)}
         className={`w-24 shrink-0 ${phaseField}`} />
-      <input aria-label={ghost ? undefined : `Phase ${i + 1} detail`} value={p[1]} placeholder="Detail"
+      <input aria-label={ghost ? undefined : `Phase ${i + 1} detail`} value={p[1]} placeholder="Detail" maxLength={LIMITS.stepDetail}
         readOnly={ghost} onChange={(e) => editPhase?.(i, 1, e.target.value)}
         className={`min-w-0 flex-1 ${phaseField}`} />
       <button type="button" aria-label={ghost ? undefined : `Remove phase ${i + 1}`} onClick={() => onRemove?.(i)}

@@ -16,6 +16,7 @@ struct WorkoutDetailSheet: View {
     @Environment(CoachSettingsStore.self) private var coachSettings
     @Environment(CelebrationRain.self) private var rain
     @State private var celebrations: CelebrationsStore?
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var logOpen = false
     @State private var editOpen = false
     @State private var busy = false
@@ -56,6 +57,7 @@ struct WorkoutDetailSheet: View {
                         Text(live.title)
                             .font(.largeTitle.bold())
                             .foregroundStyle(.white)
+                            .lineLimit(textSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.5)
                         if let line = live.attribution(isOwn: store.isOwn) {
                             Text(line).font(.subheadline).foregroundStyle(RB.textMute)
                         }

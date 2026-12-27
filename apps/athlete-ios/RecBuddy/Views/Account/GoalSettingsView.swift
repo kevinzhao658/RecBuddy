@@ -103,6 +103,7 @@ struct GoalSettingsView: View {
                     // Race name
                     fieldGroup(label: "Race name") {
                         TextField("e.g. Boston Marathon", text: $raceName)
+                            .limit($raceName, to: TextLimit.raceName)
                             .foregroundStyle(.white)
                             .rbField()
                             .onChange(of: raceName) { _, _ in saved = false }
