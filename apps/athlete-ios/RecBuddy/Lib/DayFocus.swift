@@ -34,10 +34,10 @@ enum DayFocus {
     }
 
     /// The day's workouts with the ones still to do first and finished ones last.
-    /// `holding` keeps a workout in place while it fades after being finished.
-    static func ordered(_ day: [Workout], holding: String? = nil) -> [Workout] {
+    /// `holding` keeps just-finished ones in place until their animation has played.
+    static func ordered(_ day: [Workout], holding: Set<String> = []) -> [Workout] {
         let real = day.filter { $0.type != "rest" && $0.status != "rest" }
-        func isDone(_ w: Workout) -> Bool { w.status == "done" && w.id != holding }
+        func isDone(_ w: Workout) -> Bool { w.status == "done" && !holding.contains(w.id) }
         return real.filter { !isDone($0) } + real.filter(isDone)
     }
 

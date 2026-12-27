@@ -32,7 +32,7 @@ import UIKit
 
     @Test func aFinishingWorkoutKeepsItsPlaceWhileItFades() {
         let day = [workout("a", status: "done"), workout("b")]
-        #expect(DayFocus.ordered(day, holding: "a").map(\.id) == ["a", "b"])
+        #expect(DayFocus.ordered(day, holding: ["a"]).map(\.id) == ["a", "b"])
         #expect(DayFocus.ordered(day).map(\.id) == ["b", "a"])
     }
 

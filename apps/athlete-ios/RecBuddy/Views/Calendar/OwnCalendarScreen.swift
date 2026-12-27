@@ -19,6 +19,7 @@ struct OwnCalendarScreen: View {
     @State private var linkRequests: [LinkRequest] = []
     // Drives the sync badge's arrow rotation while a pass runs.
     @State private var syncSpin = false
+    @State private var refreshing = false
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
 
@@ -33,13 +34,13 @@ struct OwnCalendarScreen: View {
             person: CalendarPerson(me: profile), store: store, 
             windowWeeks: profile.coachAccess ? coachSettings.settings.raceWindowWeeks : 2,
             emptyWeekText: session.hasCoach == true ? "Your coach hasn't built your plan yet." : "No workouts this week.",
-            onPhoto: { accountOpen = true }, onBack: onBack, refresh: syncAndRefresh,
+            onPhoto: { accountOpen = true }, onBack: onBack, refresh: checkForNews,
             onSaved: {
                 // A coach's first workout of their own makes them an athlete too.
                 if !profile.athleteAccess { await session.refreshProfile() }
                 await syncAndRefresh()
             },
-            openWorkout: $openWorkout
+            openWorkout: $openWorkout, covered: accountOpen || confirmOpen
         ) {
             if health.state.connected { healthSyncBadge }
         } banners: {
@@ -55,6 +56,7 @@ struct OwnCalendarScreen: View {
             await syncAndRefresh()
         }
         .task { await loadLinkRequests() }
+        .onChange(of: store.finished.ids) { _, ids in loadIfSynced(ids) }
         .onChange(of: router.openWorkoutId, initial: true) { _, id in
             guard let id else { return }
             router.openWorkoutId = nil
@@ -80,9 +82,33 @@ struct OwnCalendarScreen: View {
         }
     }
 
+    /// A refresh the person asked for, which says so when nothing was new.
+    private func checkForNews() async {
+        await store.checkForNews {
+            let last = health.state.lastSync
+            await syncAndRefresh()
+            guard profile.athleteAccess, health.state.connected, health.state.autoSyncEnabled else { return true }
+            // Not if Health couldn't be read, or a run is waiting to be confirmed.
+            return health.state.lastSync != last && health.state.pending.isEmpty
+        }
+    }
+
     private func syncAndRefresh() async {
+        refreshing = true
+        defer { refreshing = false }
         if profile.athleteAccess { await health.syncNow(athleteId: profile.id) }
         await store.refresh()
+        // Only today's runs still play; older ones from a first sync just show as done.
+        let today = Week.todayISO()
+        if store.phase == .idle, store.weekDates.contains(today) {
+            store.finished.keep(only: Set((store.workoutsByDate[today] ?? []).map(\.id)))
+        }
+    }
+
+    /// Health can finish a workout on its own while the calendar is open.
+    private func loadIfSynced(_ finished: Set<String>) {
+        let known = Set(store.workoutsByDate.values.joined().filter { $0.status == "done" }.map(\.id))
+        if !refreshing, !finished.isSubset(of: known) { Task { await store.refresh() } }
     }
 
     private func loadLinkRequests() async {
@@ -162,7 +188,7 @@ struct OwnCalendarScreen: View {
     private var healthSyncBadge: some View {
         Button {
             Task {
-                await syncAndRefresh()
+                await checkForNews()
             }
         } label: {
             ZStack {

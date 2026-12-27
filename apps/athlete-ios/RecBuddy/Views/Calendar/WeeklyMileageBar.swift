@@ -5,22 +5,27 @@ import SwiftUI
 struct WeeklyMileageBar: View {
     let store: PlanStore
     let unit: Unit
+    /// Miles still on their way here from a workout that was just finished.
+    var incoming: Double = 0
+    /// They have just landed.
+    var glowing = false
     @State private var showCross = false
 
     private var cross: Bool { showCross && store.weekHasCrossVolume }
 
     var body: some View {
-        let planned = store.weekPlannedRunMiles, done = store.weekDoneRunMiles
+        let planned = store.weekPlannedRunMiles, done = max(0, store.weekDoneRunMiles - incoming)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Weekly mileage").font(.footnote).foregroundStyle(.white.opacity(0.85))
                 if store.weekHasCrossVolume { modeSwitch }
                 Spacer()
                 if !cross {
-                    (Text(fmt(done)).fontWeight(.medium)
+                    (Text(fmt(done)).fontWeight(glowing ? .bold : .medium)
                         + Text(planned > 0 ? " / \(fmt(planned)) \(unit.rawValue)" : " \(unit.rawValue)")
                             .foregroundColor(.white.opacity(0.75)))
                         .font(.footnote).foregroundStyle(.white)
+                        .contentTransition(.numericText(value: done))
                 }
             }
             .lineLimit(1).dynamicTypeSize(...DynamicTypeSize.xLarge)   // larger sizes break the words apart
@@ -33,9 +38,13 @@ struct WeeklyMileageBar: View {
                     }
                 }
                 .frame(height: 5)
+                .scaleEffect(y: glowing ? 1.8 : 1)
+                .shadow(color: RB.accent.opacity(glowing ? 0.9 : 0), radius: 8)
+                .milesSpot(MilesSpots.bar)
                 .accessibilityHidden(true)
             }
         }
+        .onChange(of: incoming > 0) { _, coming in if coming { showCross = false } }
     }
 
     private func fmt(_ miles: Double) -> String { String(format: "%.1f", Units.fromMiles(miles, unit)) }

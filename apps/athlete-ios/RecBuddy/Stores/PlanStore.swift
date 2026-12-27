@@ -17,11 +17,15 @@ final class PlanStore {
     /// calendar passes one, so nobody else's day can reach your widget.
     private let onDayLoaded: ((String, [Workout]) -> Void)?
 
-    init(athleteId: String, isOwn: Bool = true, client: SupabaseClient = Supa.shared,
+    /// Workouts whose finishing animation is still to play. Only yours are added.
+    let finished: FinishedWorkouts
+
+    init(athleteId: String, isOwn: Bool = true, client: SupabaseClient = Supa.shared, finished: FinishedWorkouts? = nil,
          onDayLoaded: ((String, [Workout]) -> Void)? = nil) {
         self.athleteId = athleteId
         self.isOwn = isOwn
         self.client = client
+        self.finished = finished ?? .shared
         self.onDayLoaded = onDayLoaded
     }
 
@@ -96,13 +100,38 @@ final class PlanStore {
         var total = 0.0
         for w in workoutsByDate.values.flatMap({ $0 }) {
             guard w.status == "done", (w.type == "cross") == cross else { continue }
-            total += actualsByWorkout[w.id]?.dist ?? w.dist ?? 0
+            total += loggedMiles(w)
         }
         for a in standaloneByDate.values.flatMap({ $0 }) {
             let isCrossExtra = a.declaredActivity != "run"
             if isCrossExtra == cross { total += a.dist }
         }
         return total
+    }
+
+    private func loggedMiles(_ w: Workout) -> Double { actualsByWorkout[w.id]?.dist ?? w.dist ?? 0 }
+
+    /// What finishing this workout adds to the weekly bar.
+    func runMiles(_ w: Workout) -> Double { w.type == "cross" ? 0 : loggedMiles(w) }
+
+    // MARK: - Up to date
+
+    /// When a refresh the person asked for last found nothing new.
+    private(set) var upToDateAt: Date?
+
+    private struct Loaded: Equatable {
+        let monday: String, plan: Plan?, workouts: [String: [Workout]]
+        let actuals: [String: WorkoutActual], extras: [String: [WorkoutActual]]
+    }
+    private var loaded: Loaded {
+        Loaded(monday: weekMonday, plan: plan, workouts: workoutsByDate, actuals: actualsByWorkout, extras: standaloneByDate)
+    }
+
+    /// Runs a refresh and notes whether it changed anything on screen. `work`
+    /// returns false when something else still needs attention.
+    func checkForNews(_ work: () async -> Bool) async {
+        let before = loaded
+        if await work(), phase == .idle, loaded == before { upToDateAt = Date() }
     }
 
     func goToWeek(offset: Int) async {
@@ -209,6 +238,8 @@ final class PlanStore {
         // Find the workout by ID within its day (a date can hold several now).
         let idx = workoutsByDate[workout.date]?.firstIndex { $0.id == workout.id }
         let old = idx.flatMap { workoutsByDate[workout.date]?[$0].status }
+        if status != "done" { finished.remove([workout.id]) }
+        else if isOwn, let old, old != "done" { finished.add(workout.id) }
         // Explicit reassignment ensures @Observable tracks the dictionary write.
         if let idx, var day = workoutsByDate[workout.date] {
             day[idx].status = status
@@ -221,6 +252,7 @@ final class PlanStore {
                 params: ["p_workout_id": workout.id, "p_status": status]).execute()
         } catch {
             // Roll back optimistic update.
+            if status == "done" { finished.remove([workout.id]) }
             if let old, var day = workoutsByDate[workout.date],
                let idx = day.firstIndex(where: { $0.id == workout.id }) {
                 day[idx].status = old

@@ -2,11 +2,13 @@ import SwiftUI
 
 /// The day's workouts in full, centered, with a short line between them and their
 /// done circles in one column on the left. A workout on its own is larger.
-/// Finishing one fades it, then moves it to the end.
+/// A finished one keeps its place until its miles have gone in, then fades to the end.
 struct DayFocusView: View {
     let workouts: [Workout]
     let extras: [WorkoutActual]
     let actuals: [String: WorkoutActual]
+    /// Just finished, with the animation still to play.
+    let holding: Set<String>
     let isToday: Bool
     let isLoading: Bool
     let emptyText: String
@@ -17,8 +19,6 @@ struct DayFocusView: View {
     let onFinish: (Workout) async -> Void
 
     private let circleSize: CGFloat = 24
-    /// Just finished: keeps its place until the fade is over.
-    @State private var fading: String?
     @ScaledMetric(relativeTo: .largeTitle) private var soloSize: CGFloat = 44
     @ScaledMetric(relativeTo: .title) private var listSize: CGFloat = 28
     @ScaledMetric(relativeTo: .callout) private var columnWidth: CGFloat = 74
@@ -27,7 +27,7 @@ struct DayFocusView: View {
     @HighContrast private var highContrast
 
     var body: some View {
-        let items = DayFocus.ordered(workouts, holding: fading).map(DayItem.workout) + extras.map(DayItem.extra)
+        let items = DayFocus.ordered(workouts, holding: holding).map(DayItem.workout) + extras.map(DayItem.extra)
         Group {
             if items.isEmpty { empty } else {
                 WorkoutColumn {
@@ -42,7 +42,7 @@ struct DayFocusView: View {
             }
         }
         .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: items.map { "\($0.id)\($0.isDone)" })
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: items.map { "\($0.id)\($0.isDone)\(holding.contains($0.id))" })
     }
 
     // MARK: - Pieces
@@ -60,7 +60,7 @@ struct DayFocusView: View {
                 stats(item, alone: alone)
             }
             .multilineTextAlignment(.center)
-            .opacity(item.isDone ? (highContrast ? 0.85 : 0.55) : 1)
+            .opacity(item.isDone && !holding.contains(item.id) ? (highContrast ? 0.85 : 0.55) : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -88,6 +88,7 @@ struct DayFocusView: View {
                     Text(s.label).font(.caption).foregroundStyle(.white.opacity(0.8))
                 }
                 .frame(maxWidth: columnWidth * (alone ? 1.2 : 1))
+                .milesSpot(s.label == "Distance" ? item.id : "\(item.id)-\(s.label)")
             }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
@@ -125,7 +126,7 @@ struct DayFocusView: View {
     @ViewBuilder private func circle(_ w: Workout) -> some View {
         let done = w.status == "done"
         if canFinish(w) {
-            Button { done ? onOpen(w) : finish(w) } label: { mark(done: done) }
+            Button { if done { onOpen(w) } else { Task { await onFinish(w) } } } label: { mark(done: done) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(done ? "\(w.title), completed" : "Mark \(w.title) as done")
         } else {
@@ -136,26 +137,22 @@ struct DayFocusView: View {
     /// Small to look at, but always a full-size target.
     private func mark(done: Bool) -> some View {
         ZStack {
-            Circle().strokeBorder(done ? RB.accent : .white.opacity(0.8), lineWidth: 1.5)
-            if done {
+            Circle().strokeBorder(.white.opacity(done ? 0 : 0.8), lineWidth: 1.5)
+            // The ring closes, then the check pops in.
+            Circle().inset(by: 1).trim(from: 0, to: done ? 1 : 0)
+                .stroke(RB.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: done)
+            ZStack {
                 Circle().fill(RB.accent)
                 Image(systemName: "checkmark").font(.system(size: circleSize * 0.46, weight: .heavy)).foregroundStyle(RB.onAccent)
             }
+            .scaleEffect(done ? 1 : 0.01).opacity(done ? 1 : 0)
+            .animation(reduceMotion ? nil : done ? .spring(response: 0.3, dampingFraction: 0.55).delay(0.18) : .easeOut(duration: 0.15), value: done)
         }
         .frame(width: circleSize, height: circleSize)
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
-    }
-
-    private func finish(_ w: Workout) {
-        guard fading == nil else { return }
-        fading = w.id
-        Task {
-            async let saved: Void = onFinish(w)
-            try? await Task.sleep(for: .milliseconds(650))
-            fading = nil
-            await saved
-        }
     }
 
     @ViewBuilder private var empty: some View {

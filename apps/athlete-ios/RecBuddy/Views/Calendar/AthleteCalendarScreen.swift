@@ -22,7 +22,8 @@ struct AthleteCalendarScreen: View {
 
     var body: some View {
         PersonCalendarView(person: person, store: store, windowWeeks: windowWeeks,
-                           onPhoto: { teamOpen = true }, onBack: { dismiss() }, refresh: refresh,
+                           onPhoto: { teamOpen = true }, onBack: { dismiss() },
+                           refresh: { await store.checkForNews { await refresh(); return true } }, onSaved: refresh,
                            trailing: { EmptyView() }, banners: { EmptyView() })
             .task { await refresh() }
             .toolbar(.hidden, for: .navigationBar)

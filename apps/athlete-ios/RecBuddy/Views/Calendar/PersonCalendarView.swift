@@ -17,6 +17,8 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     var onSaved: (() async -> Void)? = nil
     /// A workout to open once its week has loaded. Cleared when it opens.
     var openWorkout: Binding<Workout?> = .constant(nil)
+    /// Something else is on top, so animations wait.
+    var covered = false
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let banners: Banners
 
@@ -35,6 +37,29 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     @State private var router = AppRouter.shared
     @State private var clock = DayClock.shared
     @LessMotion private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Finished workouts whose animation is running, whose miles are in the air, and whose miles are in the bar.
+    @State private var playing: Set<String> = []
+    @State private var flying: [Workout] = []
+    @State private var landed: Set<String> = []
+    @State private var landings = 0
+    @State private var notice: String?
+
+    /// This day's workouts that were just finished. Only your own calendar has any.
+    private var justFinished: Set<String> {
+        guard person.isOwn else { return [] }
+        return store.finished.ids.intersection(dayWorkouts.filter { $0.status == "done" }.map(\.id))
+    }
+    private var incomingMiles: Double {
+        let waiting = justFinished.subtracting(landed)
+        return dayWorkouts.filter { waiting.contains($0.id) }.map(store.runMiles).reduce(0, +)
+    }
+    /// The calendar is really in view, so nothing plays behind a sheet or another tab.
+    private var inView: Bool {
+        !covered && selected == nil && !adding && selectedExtra == nil && scenePhase == .active
+            && router.tab == .calendar && store.phase != .loading
+    }
 
     /// While a new week loads, the month already knows what's on the day.
     private var dayWorkouts: [Workout] {
@@ -47,14 +72,14 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             // 24 points between sections, and 40 around the day's workouts so they stand apart.
             VStack(alignment: .leading, spacing: 24) {
                 CalendarHeader(person: person, plan: store.plan, weekMonday: store.weekMonday,
-                               date: selectedDate, windowWeeks: windowWeeks,
+                               date: selectedDate, windowWeeks: windowWeeks, notice: notice,
                                onPhoto: onPhoto, onBack: onBack) { trailing }
                 banners
-                WeeklyMileageBar(store: store, unit: unit)
+                WeeklyMileageBar(store: store, unit: unit, incoming: incomingMiles, glowing: !landed.isEmpty)
                 // Adding belongs with the day it adds to, so it sits closer.
                 VStack(spacing: 16) {
                     DayFocusView(workouts: dayWorkouts, extras: store.standaloneByDate[selectedDate] ?? [],
-                                 actuals: store.actualsByWorkout, isToday: selectedDate == clock.today,
+                                 actuals: store.actualsByWorkout, holding: justFinished, isToday: selectedDate == clock.today,
                                  isLoading: store.phase == .loading && dayWorkouts.isEmpty, emptyText: emptyDayText,
                                  unit: unit, canFinish: { store.canFinish($0, today: clock.today) }, onOpen: { selected = $0 },
                                  onOpenExtra: { selectedExtra = $0 }, onFinish: finish)
@@ -72,6 +97,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 56) // clears the tab bar
+            .overlayPreferenceValue(MilesSpots.self) { spots in milesInFlight(spots) }
             .id(Self.pageId)
         }
         }
@@ -98,6 +124,11 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         }
         // Left open overnight: a calendar showing today moves on to the new day.
         .onChange(of: clock.today) { old, new in if selectedDate == old { pickDay(new) } }
+        .onChange(of: inView ? justFinished.subtracting(playing) : [], initial: true) { _, new in
+            if !new.isEmpty { playing.formUnion(new); Task { await play(new) } }
+        }
+        .sensoryFeedback(.success, trigger: landings)
+        .onChange(of: store.upToDateAt) { _, at in if let at { showUpToDate(at) } }
         // Tapping the Calendar tab again.
         .onChange(of: router.todayRequests) { goToToday() }
         .alert(finishError ?? "", isPresented: Binding(get: { finishError != nil }, set: { if !$0 { finishError = nil } })) {
@@ -146,6 +177,59 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     private func finish(_ workout: Workout) async {
         do { try await store.setStatus(workout, to: "done") }
         catch { finishError = "Couldn't mark this as done. Try again." }
+    }
+
+    // MARK: - Finishing
+
+    /// The check, then the miles fly into the weekly bar, then the workout fades
+    /// to the end. Without a distance, it only fades.
+    private func play(_ ids: Set<String>) async {
+        try? await Task.sleep(for: .milliseconds(350))
+        let runs = dayWorkouts.filter { ids.contains($0.id) && store.runMiles($0) > 0 }
+        if !reduceMotion, !runs.isEmpty {
+            flying += runs
+            try? await Task.sleep(for: .seconds(FlyingMiles.seconds - 0.1))
+            landings += 1
+            withAnimation(.easeOut(duration: 0.6)) { landed.formUnion(ids) }
+            try? await Task.sleep(for: .milliseconds(700))
+            flying.removeAll { ids.contains($0.id) }
+        } else {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) {
+            store.finished.remove(ids)
+            landed.subtract(ids)
+        }
+        playing.subtract(ids)
+    }
+
+    private func milesInFlight(_ spots: [String: Anchor<CGRect>]) -> some View {
+        GeometryReader { page in
+            if let bar = spots[MilesSpots.bar].map({ page[$0] }) {
+                let planned = store.weekPlannedRunMiles
+                let filled = planned > 0 ? min(store.weekDoneRunMiles / planned, 1) : 0
+                ForEach(flying) { run in
+                    if let start = spots[run.id].map({ page[$0] }) {
+                        FlyingMiles(text: "+\(Units.fmtDist(store.runMiles(run), unit)) \(unit.rawValue)",
+                                    from: CGPoint(x: start.midX, y: start.minY + start.height * 0.3),
+                                    to: CGPoint(x: min(max(bar.minX + bar.width * filled, bar.minX + 24), bar.maxX - 24), y: bar.midY))
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    // MARK: - Up to date
+
+    private func showUpToDate(_ at: Date) {
+        let text = "Up to date, \(at.formatted(date: .omitted, time: .shortened))"
+        notice = text
+        AccessibilityNotification.Announcement(text).post()
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            if store.upToDateAt == at { notice = nil }   // a newer one stays its full time
+        }
     }
 
     // MARK: - Adding

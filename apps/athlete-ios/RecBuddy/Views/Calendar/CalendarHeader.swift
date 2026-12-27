@@ -7,6 +7,7 @@ struct CalendarHeader<Trailing: View>: View {
     let weekMonday: String
     let date: String
     let windowWeeks: Int?
+    var notice: String? = nil
     /// Nil when the photo has nowhere to go.
     let onPhoto: (() -> Void)?
     var onBack: (() -> Void)? = nil
@@ -23,7 +24,7 @@ struct CalendarHeader<Trailing: View>: View {
                      onPhoto: onPhoto, onBack: onBack,
                      eyebrow: person.isOwn ? plan.flatMap { Self.weekLabel($0, monday: weekMonday) } : person.name,
                      eyebrowColor: person.isOwn ? RB.accent : .white,
-                     title: Week.fmtWeekday(date), subtitle: subtitle) {
+                     title: Week.fmtWeekday(date), subtitle: subtitle, notice: notice) {
             trailing
             if let countdown { RaceCountdownLabel(countdown: countdown) }
         }

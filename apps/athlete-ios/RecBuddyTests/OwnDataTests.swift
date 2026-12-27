@@ -92,6 +92,64 @@ private struct NoStorage: AuthLocalStorage {
         #expect(!store.canFinish(workout(of: "my-athlete"), today: "2026-12-24"))
     }
 
+    // MARK: - Just finished
+
+    private func finishedList() -> FinishedWorkouts {
+        FinishedWorkouts(defaults: UserDefaults(suiteName: "Finished-\(UUID().uuidString)")!)
+    }
+
+    private func loaded(isOwn: Bool = true, _ finished: FinishedWorkouts) async -> PlanStore {
+        let store = PlanStore(athleteId: "me", isOwn: isOwn, client: recordingClient(), finished: finished)
+        store.weekMonday = "2026-12-21"
+        await store.refresh()
+        return store
+    }
+
+    @Test func finishingAWorkoutQueuesItsAnimationOnce() async throws {
+        let finished = finishedList()
+        let store = await loaded(finished)
+        let workout = try #require(store.workoutsByDate["2026-12-24"]?.first)
+        try await store.setStatus(workout, to: "done")
+        #expect(finished.ids == ["w1"])
+        #expect(store.runMiles(workout) == 5)
+        finished.remove(["w1"])
+        try await store.setStatus(workout, to: "done")      // editing a finished run
+        #expect(finished.ids.isEmpty)
+        try await store.setStatus(workout, to: "planned")
+        try await store.setStatus(workout, to: "done")
+        try await store.setStatus(workout, to: "planned")   // undone before it played
+        #expect(finished.ids.isEmpty)
+    }
+
+    @Test func aCoachsViewNeverQueuesOne() async throws {
+        let finished = finishedList()
+        let store = await loaded(isOwn: false, finished)
+        try await store.setStatus(try #require(store.workoutsByDate["2026-12-24"]?.first), to: "done")
+        #expect(finished.ids.isEmpty)
+    }
+
+    @Test func aRunSyncedInTheBackgroundWaitsForTheNextOpen() {
+        let defaults = UserDefaults(suiteName: "Finished-\(UUID().uuidString)")!
+        FinishedWorkouts(defaults: defaults).add("w1")
+        let next = FinishedWorkouts(defaults: defaults)
+        #expect(next.ids == ["w1"])
+        next.keep(only: ["w2"])
+        #expect(FinishedWorkouts(defaults: defaults).ids.isEmpty)
+    }
+
+    // MARK: - Up to date
+
+    @Test func upToDateShowsOnlyWhenARefreshChangedNothing() async {
+        let store = PlanStore(athleteId: "me", client: recordingClient(), finished: finishedList())
+        store.weekMonday = "2026-12-21"
+        await store.checkForNews { await store.refresh(); return true }
+        #expect(store.upToDateAt == nil)       // the first load is news
+        await store.checkForNews { await store.refresh(); return false }
+        #expect(store.upToDateAt == nil)       // Health sync failed, or a run needs confirming
+        await store.checkForNews { await store.refresh(); return true }
+        #expect(store.upToDateAt != nil)
+    }
+
     // MARK: - Viewing someone else's calendar
 
     private func queries(for table: String) -> [[URLQueryItem]] {

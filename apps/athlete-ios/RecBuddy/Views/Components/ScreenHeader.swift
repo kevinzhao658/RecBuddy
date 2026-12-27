@@ -15,8 +15,11 @@ struct ScreenHeader<Trailing: View>: View {
     var eyebrowColor: Color = .white
     let title: String
     let subtitle: String?
+    /// Takes the subtitle's place for a moment, rolling in from below.
+    var notice: String? = nil
     @ViewBuilder let trailing: Trailing
     @Environment(\.dynamicTypeSize) private var typeSize
+    @LessMotion private var reduceMotion
 
     var body: some View {
         // At the largest text sizes, the right side moves below so the date isn't cut off.
@@ -60,10 +63,23 @@ struct ScreenHeader<Trailing: View>: View {
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
-                line(subtitle).font(.footnote).foregroundStyle(.white.opacity(0.8))
+                ZStack(alignment: .leading) {
+                    if let notice {
+                        Text(notice).foregroundStyle(RB.accent).transition(roll(from: .bottom))
+                    } else {
+                        line(subtitle).foregroundStyle(.white.opacity(0.8)).transition(roll(from: .top))
+                    }
+                }
+                .font(.footnote)
+                .clipped()
+                .animation(.easeInOut(duration: 0.4), value: notice)
             }
             .lineLimit(1)
         }
+    }
+
+    private func roll(from edge: Edge) -> AnyTransition {
+        reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
     }
 
     /// Hidden rather than left out, so an empty line still takes its space.
