@@ -166,9 +166,9 @@ struct OwnCalendarScreen: View {
             }
         } label: {
             ZStack {
-                Circle()
-                    .fill(RB.fill)
+                Color.clear
                     .frame(width: 40, height: 40)
+                    .glass(in: Circle())
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(health.isSyncing || health.state.lastSync != nil ? RB.accent : RB.textMute)

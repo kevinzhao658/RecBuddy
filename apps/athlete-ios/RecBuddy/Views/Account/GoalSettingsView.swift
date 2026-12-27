@@ -146,8 +146,7 @@ struct GoalSettingsView: View {
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .foregroundStyle(active ? RB.onAccent : RB.textMute)
-                                .background(active ? AnyShapeStyle(RB.accent) : AnyShapeStyle(RB.fill))
-                                .clipShape(Capsule())
+                                .glass(or: active ? RB.accent : nil, in: Capsule())
                                 .overlay(Capsule().stroke(active ? .clear : RB.line, lineWidth: 1))
                             }
                         }

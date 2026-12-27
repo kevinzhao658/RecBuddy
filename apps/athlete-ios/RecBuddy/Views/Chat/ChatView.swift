@@ -253,12 +253,11 @@ struct ChatView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             VStack(spacing: 0) {
                 chatHeader
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(RB.bg)
                     .overlay(
                         Rectangle().fill(RB.line).frame(height: 1),
                         alignment: .bottom
@@ -292,7 +291,7 @@ struct ChatView: View {
                                     HStack {
                                         if i % 2 == 1 { Spacer(minLength: 52) }
                                         RoundedRectangle(cornerRadius: 18)
-                                            .fill(RB.surface)
+                                            .fill(RB.fill)
                                             .frame(width: 180 + CGFloat(i % 3) * 30, height: 40)
                                         if i % 2 == 0 { Spacer(minLength: 52) }
                                     }
@@ -391,7 +390,6 @@ struct ChatView: View {
                             .padding(.vertical, 10)
                     }
                 }
-                .background(RB.bg)
                 .overlay(
                     Rectangle().fill(RB.line).frame(height: 1),
                     alignment: .top
@@ -715,20 +713,16 @@ struct ChatView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(RB.surface2)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20).stroke(RB.line, lineWidth: 1)
-                    )
+                    .glass(in: RoundedRectangle(cornerRadius: 20))
 
                 // Volt lime send button
                 Button {
                     Task { await send() }
                 } label: {
                     ZStack {
-                        Circle()
-                            .fill(sendDisabled ? RB.surface2 : RB.accent)
+                        Color.clear
                             .frame(width: 36, height: 36)
+                            .glass(or: sendDisabled ? nil : RB.accent, in: Circle())
                         Image(systemName: editing == nil ? "arrow.up" : "checkmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(sendDisabled ? RB.textMute : RB.onAccent)

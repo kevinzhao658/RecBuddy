@@ -49,16 +49,14 @@ struct NewMessageView: View {
                 .lineLimit(1...4)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(RB.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .glass(in: RoundedRectangle(cornerRadius: 20))
                 .accessibilityLabel("Message")
             Button { Task { await send() } } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(selection.canSend ? RB.onAccent : RB.textMute)
                     .frame(width: 36, height: 36)
-                    .background(selection.canSend ? RB.accent : RB.fill)
-                    .clipShape(Circle())
+                    .glass(or: selection.canSend ? RB.accent : nil, in: Circle())
             }
             .disabled(!selection.canSend || busy)
             .accessibilityLabel(message.isEmpty ? "Open conversation" : "Send message")
@@ -151,7 +149,7 @@ struct PeoplePicker: View {
                     Button { selection.toggle(p) } label: {
                         HStack(spacing: 10) {
                             Text(p.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                                .frame(width: 32, height: 32).background(RB.fill).clipShape(Circle())
+                                .frame(width: 32, height: 32).glass(in: Circle())
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                                 Text(p.context).font(.caption).foregroundStyle(RB.textMute)

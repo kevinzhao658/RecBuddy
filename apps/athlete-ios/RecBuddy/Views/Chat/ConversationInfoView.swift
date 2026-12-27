@@ -148,7 +148,7 @@ struct ConversationInfoView: View {
     private func personRow(initials: String, name: String) -> some View {
         HStack(spacing: 10) {
             Text(initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                .frame(width: 30, height: 30).background(RB.fill).clipShape(Circle())
+                .frame(width: 30, height: 30).glass(in: Circle())
             Text(name).foregroundStyle(.white)
         }
     }

@@ -40,7 +40,7 @@ struct CelebrateBar: View {
                 Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(RB.textMute)
                     .frame(width: 48, height: 48)
-                    .background(RB.fill, in: Circle())
+                    .glass(in: Circle())
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -53,7 +53,7 @@ struct CelebrateBar: View {
     private func face(_ emoji: String) -> some View {
         Text(emoji).font(.system(size: 24))
             .frame(width: 48, height: 48)
-            .background(RB.fill, in: Circle())
+            .glass(in: Circle())
             .contentShape(Circle())
     }
 }

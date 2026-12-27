@@ -192,8 +192,7 @@ struct WorkoutDetailSheet: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(RB.fill)
-                .clipShape(Circle())
+                .glass(in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Message coach about this workout")
@@ -204,7 +203,7 @@ struct WorkoutDetailSheet: View {
             Label("Edit", systemImage: "pencil")
                 .font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(RB.fill, in: Capsule())
+                .glass(in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -222,8 +221,7 @@ struct WorkoutDetailSheet: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RB.fill)
-        .clipShape(Capsule())
+        .glass(in: Capsule())
     }
 
     // MARK: - Close Button
@@ -231,9 +229,9 @@ struct WorkoutDetailSheet: View {
     private var closeButton: some View {
         Button { dismiss() } label: {
             ZStack {
-                Circle()
-                    .fill(RB.fill)
+                Color.clear
                     .frame(width: 32, height: 32)
+                    .glass(in: Circle())
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(RB.textMute)

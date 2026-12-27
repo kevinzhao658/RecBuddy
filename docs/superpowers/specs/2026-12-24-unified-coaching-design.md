@@ -88,7 +88,7 @@ Shipping any of these counts as a failure.
 - **Finishing one:** the done circle is small (24 points, with a 44-point target). The workout fades, then moves to the end. A finished circle opens the workout, where it can be undone.
 - **One folding calendar** replaces the Month/Week switch. It opens on the week. Pulling down or tapping the heading unfolds the month; pushing up or tapping a day folds it to that day's week.
 - **The fold:** the week is a row of the month. The other weeks unroll from above and below that exact row, its icons shrink into the month's dots, and the card follows the finger. With Reduce Motion it switches without moving.
-- **Glass everywhere:** every sheet, settings page, and sign-in screen shows the same scene, slightly darker and still. Every card is clear glass. Buttons and fields inside them are see-through. An open conversation keeps its dark background, so messages stay easy to read. **(my call)**
+- **Glass everywhere:** every sheet, settings page, conversation, and sign-in screen shows the same scene, slightly darker and still. Cards, buttons, fields, received messages, and the tab bar are all clear Liquid Glass (frosted before iOS 26). Solid lime is kept for main buttons, selections, and your own messages.
 - **The lake:** the scene's lower half reflects the sky, so glass low on the screen has color to show.
 - **Workout stats:** the three tiles use one smaller size, and each value stays on one line.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.

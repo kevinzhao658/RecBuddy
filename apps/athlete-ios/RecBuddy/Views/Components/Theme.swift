@@ -9,7 +9,7 @@ enum RB {
     static let bg        = Color(red: 0x0A/255, green: 0x0C/255, blue: 0x08/255) // #0A0C08 (matches web --color-bg)
     static let surface   = Color(red: 0x15/255, green: 0x18/255, blue: 0x10/255) // cards
     static let surface2  = Color(red: 0x1D/255, green: 0x21/255, blue: 0x16/255) // fields / raised
-    static let fill      = Color.white.opacity(0.12)                              // buttons and fields on glass or the scene
+    static let fill      = Color.white.opacity(0.12)                              // small tiles inside a glass card
     static let line      = Color.white.opacity(0.08)                              // hairlines
     static let textMute  = Color.white.opacity(0.75)
     static let textFaint = Color.white.opacity(0.55)
@@ -87,9 +87,8 @@ struct VoltButtonStyle: ButtonStyle {
             .kerning(0.5)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(prominent ? RB.accent : RB.fill)
             .foregroundStyle(prominent ? RB.onAccent : .white)
-            .clipShape(Capsule())
+            .glass(or: prominent ? RB.accent : nil, in: Capsule())
             .contentShape(Capsule()) // whole pill tappable
             .shadow(color: prominent ? RB.accent.opacity(configuration.isPressed ? 0.15 : 0.45) : .clear,
                     radius: 14, y: 2)
@@ -116,9 +115,7 @@ struct RBField: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 14).padding(.vertical, 13)
-            .background(RB.fill)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(RB.line, lineWidth: 1))
+            .glass(in: RoundedRectangle(cornerRadius: 12))
     }
 }
 extension View {

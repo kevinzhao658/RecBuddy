@@ -154,8 +154,7 @@ struct MessageRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(RB.surface.opacity(0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .glass(in: RoundedRectangle(cornerRadius: 10))
             }
             .buttonStyle(.plain)
             .disabled(quote.onTap == nil || !quote.available)
@@ -182,9 +181,7 @@ struct MessageRow: View {
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(RB.surface)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(RB.line, lineWidth: 1))
+                .glass(in: Capsule())
             }
         }
     }
@@ -247,9 +244,7 @@ struct MessageRow: View {
                 .foregroundStyle(RB.textFaint)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(RB.surface)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(RB.line, lineWidth: 1))
+                .glass(in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(onJumpToLatest == nil)
@@ -268,8 +263,7 @@ struct MessageRow: View {
                 .foregroundStyle(mine ? RB.onAccent : .white)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(mine ? RB.accent : RB.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .glass(or: mine ? RB.accent : nil, in: RoundedRectangle(cornerRadius: 18))
 
         case "runcard":
             // Logged-run widget — same composition as the calendar workout card
@@ -347,8 +341,7 @@ struct MessageRow: View {
                         .foregroundStyle(mine ? RB.onAccent : .white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(mine ? RB.accent : RB.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .glass(or: mine ? RB.accent : nil, in: RoundedRectangle(cornerRadius: 18))
                 }
             }
 
@@ -361,8 +354,7 @@ struct MessageRow: View {
                         .foregroundStyle(mine ? RB.onAccent : .white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(mine ? RB.accent : RB.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .glass(or: mine ? RB.accent : nil, in: RoundedRectangle(cornerRadius: 18))
                 }
             }
 
@@ -450,11 +442,7 @@ struct MessageRow: View {
             content()
         }
         .padding(10)
-        .background(RB.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14).stroke(RB.line, lineWidth: 1)
-        )
+        .glass(in: RoundedRectangle(cornerRadius: 14))
     }
 }
 

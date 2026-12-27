@@ -161,7 +161,7 @@ struct RBTabBar: View {
         }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82), value: tab) // follows a swipe too
         .padding(5)
-        .glass(in: Capsule(), clear: false)   // frosted: text scrolls under it
+        .glass(in: Capsule())
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity) // centered, floating — content shows around it
     }

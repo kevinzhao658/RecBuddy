@@ -43,6 +43,6 @@ struct CelebrationEmojisPage: View {
     private func circle(_ emoji: String) -> some View {
         Text(emoji).font(.system(size: 26))
             .frame(width: 52, height: 52)
-            .background(RB.fill, in: Circle())
+            .glass(in: Circle())
     }
 }

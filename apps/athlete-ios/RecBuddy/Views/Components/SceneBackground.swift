@@ -60,15 +60,20 @@ extension View {
     /// Clear Liquid Glass over the scene. Before iOS 26, frosted glass with a bright top edge.
     func glassCard(radius: CGFloat = 18) -> some View { glass(in: RoundedRectangle(cornerRadius: radius)) }
 
-    @ViewBuilder func glass(in shape: some InsettableShape, clear: Bool = true) -> some View {
+    @ViewBuilder func glass(in shape: some InsettableShape) -> some View {
         if #available(iOS 26, *) {
-            glassEffect(clear ? .clear : .regular, in: shape)
+            glassEffect(.clear, in: shape)
         } else {
             background(RB.bg.opacity(0.3), in: shape)
                 .background(.ultraThinMaterial, in: shape)
                 .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0.08)],
                                                            startPoint: .top, endPoint: .bottom), lineWidth: 1))
         }
+    }
+
+    /// A solid colour when it's set (a selection, or your own message), otherwise clear glass.
+    @ViewBuilder func glass(or color: Color?, in shape: some InsettableShape) -> some View {
+        if let color { background(color, in: shape) } else { glass(in: shape) }
     }
 
     /// A short sheet the page behind shows through: the system's own glass, or frosted before iOS 26.

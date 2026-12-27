@@ -125,8 +125,7 @@ struct NameProfileView: View {
             .padding(14)
         }
         .buttonStyle(.plain)
-        .background(RB.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
@@ -148,8 +147,7 @@ struct NameProfileView: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(RB.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)

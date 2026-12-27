@@ -59,8 +59,7 @@ private struct ExperienceLevelCard: View {
             .padding(14)
         }
         .buttonStyle(.plain)
-        .background(RB.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
@@ -90,8 +89,7 @@ private struct GoalChip: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(RB.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
@@ -212,7 +210,7 @@ struct InviteFlowView: View {
         HStack(alignment: .center, spacing: 12) {
             Button { goBack() } label: {
                 ZStack {
-                    Circle().fill(RB.fill).frame(width: 36, height: 36)
+                    Color.clear.frame(width: 36, height: 36).glass(in: Circle())
                     Image(systemName: "chevron.left")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
@@ -481,8 +479,7 @@ struct InviteFlowView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RB.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .glass(in: RoundedRectangle(cornerRadius: 12))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(RB.accent.opacity(0.4), lineWidth: 1)

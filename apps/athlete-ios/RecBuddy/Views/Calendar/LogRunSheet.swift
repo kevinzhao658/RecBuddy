@@ -353,8 +353,7 @@ struct LogRunSheet: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .foregroundStyle(selected ? RB.accent : RB.textMute)
-            .background(selected ? RB.accent.opacity(0.12) : RB.fill)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .glass(or: selected ? RB.accent.opacity(0.12) : nil, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(selected ? RB.accent : RB.line, lineWidth: 1))
         }
@@ -411,8 +410,7 @@ struct LogRunSheet: View {
             }
         }
         .padding(12)
-        .background(RB.fill)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .glass(in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(RB.line, lineWidth: 1))
     }
 
@@ -430,8 +428,7 @@ struct LogRunSheet: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .foregroundStyle(selected ? RB.accent : RB.textMute)
-            .background(selected ? RB.accent.opacity(0.12) : RB.fill)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .glass(or: selected ? RB.accent.opacity(0.12) : nil, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(selected ? RB.accent : RB.line, lineWidth: 1))
         }
