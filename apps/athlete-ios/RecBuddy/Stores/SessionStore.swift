@@ -49,6 +49,13 @@ final class SessionStore {
         var name: String?
         var experienceLevel: String?
         var primaryGoal: String?
+
+        /// Trimmed, and short enough to save. One name that's too long would
+        /// lose the other answers too. Nil when blank.
+        var savedName: String? {
+            let trimmed = TextLimit.clip((name ?? "").trimmingCharacters(in: .whitespaces), to: TextLimit.personName)
+            return trimmed.isEmpty ? nil : trimmed
+        }
     }
     var pendingProfile: PendingProfile? {
         get { UserDefaults.standard.data(forKey: "pendingProfile").flatMap { try? JSONDecoder().decode(PendingProfile.self, from: $0) } }
@@ -158,9 +165,8 @@ final class SessionStore {
             let experience_level: String?
             let primary_goal: String?
         }
-        let name = pending.name?.trimmingCharacters(in: .whitespaces)
         _ = try? await Supa.shared.from("profiles")
-            .update(Patch(name: name?.isEmpty == false ? name : nil,
+            .update(Patch(name: pending.savedName,
                           experience_level: pending.experienceLevel,
                           primary_goal: pending.primaryGoal))
             .eq("id", value: user.id.uuidString.lowercased())

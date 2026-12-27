@@ -57,6 +57,17 @@ struct AppSceneTests {
         #expect(reopened.image == nil)
     }
 
+    /// "Stays on this iPhone" has to include iCloud backups.
+    @Test func thePhotoIsLeftOutOfBackups() async throws {
+        let store = OwnBackground(folder: folder)
+        store.open(owner: "maya")
+        for _ in 1...2 { // replacing the photo must not bring it back
+            try await store.save(photo(.white, CGSize(width: 300, height: 600)))
+            let saved = folder.appending(path: "maya.jpg")
+            #expect(try saved.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+        }
+    }
+
     @Test func largePhotosShrinkAndBrightOnesDarken() async throws {
         let store = OwnBackground(folder: folder)
         store.open(owner: "maya")

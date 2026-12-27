@@ -28,12 +28,16 @@ final class OwnBackground {
     }
 
     func save(_ data: Data) async throws {
-        guard let owner, let file else { throw Failure.signedOut }
+        guard let owner, var file else { throw Failure.signedOut }
         guard let jpeg = await Task.detached(operation: { Self.shrunk(data) }).value,
               let picture = UIImage(data: jpeg) else { throw Failure.unreadable }
         guard owner == self.owner else { throw Failure.signedOut }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try jpeg.write(to: file, options: .atomic)
+        // Kept on this phone, so out of iCloud backups too. Each write makes a new file, so set it every time.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try file.setResourceValues(values)
         image = picture
         shade = Self.shade(for: picture)
     }

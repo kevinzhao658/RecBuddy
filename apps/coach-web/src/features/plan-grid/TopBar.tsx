@@ -16,11 +16,11 @@ function FlagIcon({ className = '' }: { className?: string }) {
 
 export function TopBar({ athlete, plan, monday, actions, onMenu, onSettings }: { athlete: Profile; plan: Plan | null; monday: string; actions?: ReactNode; onMenu?: () => void; onSettings?: () => void }) {
   // Week x of y derives from the training block (start_date -> goal_date) and
-  // FOLLOWS the week being viewed; static plan_week/plan_weeks is the fallback
-  // for plans without a start date.
-  const week = plan
-    ? blockLabel(monday, plan.start_date, plan.goal_date) ?? `Week ${plan.plan_week} of ${plan.plan_weeks}`
-    : null
+  // FOLLOWS the week being viewed. A plan can lack a race or dates, so show only
+  // what it has; the stored plan_week/plan_weeks are just defaults.
+  const details = plan
+    ? [plan.goal_race, fmtShortDate(plan.goal_date), blockLabel(monday, plan.start_date, plan.goal_date)].filter(Boolean).join(' · ')
+    : ''
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-6 py-4">
       {onMenu && (
@@ -40,10 +40,10 @@ export function TopBar({ athlete, plan, monday, actions, onMenu, onSettings }: {
             </button>
           )}
         </div>
-        {plan && (
+        {details && (
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-text-mute">
             <FlagIcon className="h-3.5 w-3.5 shrink-0 text-accent" />
-            <span className="truncate">{plan.goal_race} · {fmtShortDate(plan.goal_date)} · {week}</span>
+            <span className="truncate">{details}</span>
           </p>
         )}
       </div>

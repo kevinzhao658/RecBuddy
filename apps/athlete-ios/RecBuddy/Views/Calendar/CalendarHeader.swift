@@ -21,7 +21,7 @@ struct CalendarHeader<Trailing: View>: View {
         ScreenHeader(initials: person.initials, avatarUrl: person.avatarUrl,
                      photoLabel: person.isOwn ? "Settings" : "\(person.firstName)'s coaches",
                      onPhoto: onPhoto, onBack: onBack,
-                     eyebrow: person.isOwn ? plan.map { Self.weekLabel($0, monday: weekMonday) } : person.name,
+                     eyebrow: person.isOwn ? plan.flatMap { Self.weekLabel($0, monday: weekMonday) } : person.name,
                      eyebrowColor: person.isOwn ? RB.accent : .white,
                      title: Week.fmtWeekday(date), subtitle: subtitle) {
             trailing
@@ -31,20 +31,18 @@ struct CalendarHeader<Trailing: View>: View {
 
     private var subtitle: String {
         guard !person.isOwn else { return Week.fmtFullDate(date) }
-        guard let plan else { return Week.fmtShortDate(date) }
-        let week = Self.weekLabel(plan, monday: weekMonday)
+        guard let plan, let week = Self.weekLabel(plan, monday: weekMonday) else { return Week.fmtShortDate(date) }
         return "\(Week.fmtShortDate(date)), \(week.prefix(1).lowercased() + week.dropFirst())"
     }
 
     /// "Week 6 of 18", from the training block (start to race) and the week on
-    /// screen. Uses the stored counters when no start date is set.
-    static func weekLabel(_ plan: Plan, monday: String) -> String {
-        if let start = plan.startDate, let goal = plan.goalDate {
-            let total = Week.blockWeeks(start: start, goal: goal)
-            let w = Week.blockWeek(monday: monday, start: start)
-            if w < 1 { return "Starts \(Week.fmtShortDate(start))" }
-            return "Week \(min(w, total)) of \(total)"
-        }
-        return "Week \(plan.planWeek) of \(plan.planWeeks)"
+    /// screen. Nil without both dates: the stored counters are only defaults,
+    /// so showing them would make up a training week.
+    static func weekLabel(_ plan: Plan, monday: String) -> String? {
+        guard let start = plan.startDate, let goal = plan.goalDate else { return nil }
+        let total = Week.blockWeeks(start: start, goal: goal)
+        let w = Week.blockWeek(monday: monday, start: start)
+        if w < 1 { return "Starts \(Week.fmtShortDate(start))" }
+        return "Week \(min(w, total)) of \(total)"
     }
 }
