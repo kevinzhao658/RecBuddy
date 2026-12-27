@@ -88,9 +88,9 @@ export function TeamPopover({ athleteId, isAdmin, isHead = false }: { athleteId:
 
   return (
     <div className="relative">
-      <div className="flex shrink-0 items-center -space-x-2">
+      <div className="rb-avatar-stack flex shrink-0 items-center -space-x-1">
         {/* Cap the visible stack at 3; the rest collapse into a +N chip. */}
-        {members.slice(0, 3).map((m) => <Avatar key={m.coach_id} size="team" initials={m.coach?.initials ?? '?'} url={m.coach?.avatar_url} className="ring-1 ring-line" />)}
+        {members.slice(0, 3).map((m) => <Avatar key={m.coach_id} size="team" initials={m.coach?.initials ?? '?'} url={m.coach?.avatar_url} />)}
         {members.length > 3 && (
           <span className="grid h-7 w-7 place-items-center rounded-full bg-surface2 text-[10px] font-semibold text-text-mute ring-1 ring-line md:h-9 md:w-9 md:text-xs">
             +{members.length - 3}

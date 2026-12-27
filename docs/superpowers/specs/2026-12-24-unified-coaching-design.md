@@ -298,3 +298,7 @@ File layout, names not given here, dial ranges, animation timing, and how the pe
 - **Up to date, "Date line flips":** when a refresh the person asked for changes nothing, the date rolls to "Up to date, 10:41 AM" for 2.5 seconds. It doesn't show if Health couldn't be read or a run is waiting to be confirmed. Calendars only.
 - **Pull to refresh, "Neon bolt":** pulling draws the bolt's outline. While loading, light travels clockwise around it; it never pulses. Used on calendars, Athletes, Chat, and conversations.
 - **Less motion** turns off the opening, the flying miles, and the traveling light.
+
+## Default avatars (Kevin's pick, 2026-12-27)
+
+People without a photo get their initials on clear glass with a bright rim, the same for everyone, on iPhone and the website. Overlapping avatars have a small gap between them. High contrast makes the circle solid. New message and the conversation's people list now show photos too.

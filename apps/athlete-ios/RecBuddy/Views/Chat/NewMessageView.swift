@@ -150,8 +150,7 @@ struct PeoplePicker: View {
                 ForEach(people) { p in
                     Button { selection.toggle(p) } label: {
                         HStack(spacing: 10) {
-                            Text(p.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                                .frame(width: 32, height: 32).glass(in: Circle())
+                            PersonAvatar(initials: p.initials, url: p.avatarUrl, size: 32)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                                 Text(p.context).font(.caption).foregroundStyle(RB.textMute)

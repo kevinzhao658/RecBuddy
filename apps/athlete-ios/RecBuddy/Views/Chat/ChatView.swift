@@ -457,28 +457,6 @@ struct ChatView: View {
 
     // ── Custom header ──────────────────────────────────────────────────────
 
-    /// One member avatar — photo when set (public avatars bucket), else
-    /// initials. A bg-colored ring separates avatars in the overlap stack.
-    private func memberAvatar(_ m: ThreadPerson) -> some View {
-        ZStack {
-            Circle()
-                .fill(RB.surface2)
-                .frame(width: 36, height: 36)
-            if let url = m.avatarUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Text(m.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                }
-                .frame(width: 36, height: 36)
-                .clipShape(Circle())
-            } else {
-                Text(m.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-            }
-        }
-        .overlay(Circle().stroke(RB.bg, lineWidth: 2))
-    }
-
     private var chatHeader: some View {
         HStack(spacing: 12) {
             if threadId != nil {
@@ -561,15 +539,14 @@ struct ChatView: View {
     private var headerIdentity: some View {
         HStack(spacing: 12) {
             // Overlapping avatar stack — every team member (up to three shown)
-            HStack(spacing: -10) {
+            HStack(spacing: -3) {
                 if team.isEmpty {
-                    ZStack {
-                        Circle().fill(RB.surface2).frame(width: 36, height: 36)
-                        Text("?").font(.caption.weight(.bold)).foregroundStyle(.white)
-                    }
+                    PersonAvatar(initials: "?", url: nil, size: 32)
                 } else {
-                    ForEach(team.prefix(3), id: \.userId) { m in
-                        memberAvatar(m)
+                    let shown = team.prefix(3)
+                    ForEach(shown, id: \.userId) { m in
+                        PersonAvatar(initials: m.initials, url: m.avatarUrl, size: 32)
+                            .overlapped(by: m.userId == shown.last?.userId ? nil : 32, x: 29)
                     }
                 }
             }

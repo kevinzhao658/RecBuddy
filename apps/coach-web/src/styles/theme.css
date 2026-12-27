@@ -75,6 +75,21 @@ body {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 40px rgba(0, 0, 0, 0.5);
 }
 
+/* initials on clear glass, for people without a photo (same look as the iPhone app) */
+.rb-avatar {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.15));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 1px 1.5px 1.5px rgba(255, 255, 255, 0.5),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.18);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+/* a small gap where the next avatar overlaps this one */
+.rb-avatar-stack { --d: 28px; }
+@media (min-width: 768px) { .rb-avatar-stack { --d: 36px; } }
+.rb-avatar-stack > *:not(:last-child) {
+  -webkit-mask: radial-gradient(circle calc(var(--d) / 2 + 2px) at calc(var(--d) * 1.5 - 4px) 50%, transparent 97%, #000);
+  mask: radial-gradient(circle calc(var(--d) / 2 + 2px) at calc(var(--d) * 1.5 - 4px) 50%, transparent 97%, #000);
+}
+
 /* two-tone metallic wordmark — never background-clip the italic glyphs */
 .rb-metal-lime {
   color: #c8ff5c;

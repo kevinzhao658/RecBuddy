@@ -38,7 +38,7 @@ struct ConversationInfoView: View {
                 Section("\(shown.count + 1) people") {
                     personRow(initials: meInitials, name: "You")
                     ForEach(shown, id: \.userId) { p in
-                        personRow(initials: p.initials, name: p.name)
+                        personRow(initials: p.initials, url: p.avatarUrl, name: p.name)
                             .swipeActions(edge: .trailing) {
                                 if canRemove {
                                     Button("Remove", role: .destructive) { removing = p }
@@ -145,10 +145,9 @@ struct ConversationInfoView: View {
         }
     }
 
-    private func personRow(initials: String, name: String) -> some View {
+    private func personRow(initials: String, url: String? = nil, name: String) -> some View {
         HStack(spacing: 10) {
-            Text(initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                .frame(width: 30, height: 30).glass(in: Circle())
+            PersonAvatar(initials: initials, url: url, size: 30)
             Text(name).foregroundStyle(.white)
         }
     }

@@ -182,12 +182,12 @@ struct ChatsView: View {
         let people = Array(c.members.prefix(2))
         ZStack {
             if people.count >= 2 {
-                avatar(people[0], size: 28).offset(x: -7, y: -7)
-                avatar(people[1], size: 28).offset(x: 7, y: 7)
+                avatar(people[0], size: 26).overlapped(by: 26, x: 18, y: 18).offset(x: -9, y: -9)
+                avatar(people[1], size: 26).offset(x: 9, y: 9)
             } else if let p = people.first {
                 avatar(p, size: 42)
             } else {
-                Circle().fill(RB.surface2).frame(width: 42, height: 42)
+                PersonAvatar(initials: "", url: nil, size: 42)
             }
         }
         .frame(width: 44, height: 44)
@@ -195,20 +195,7 @@ struct ChatsView: View {
     }
 
     private func avatar(_ m: ConversationMember, size: CGFloat) -> some View {
-        ZStack {
-            Circle().fill(RB.surface2)
-            if let url = m.avatarUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: {
-                    Text(m.initials).font(.system(size: size * 0.32, weight: .bold)).foregroundStyle(.white)
-                }
-                .frame(width: size, height: size)
-                .clipShape(Circle())
-            } else {
-                Text(m.initials).font(.system(size: size * 0.32, weight: .bold)).foregroundStyle(.white)
-            }
-        }
-        .frame(width: size, height: size)
-        .overlay(Circle().stroke(RB.bg, lineWidth: 2))
+        PersonAvatar(initials: m.initials, url: m.avatarUrl, size: size)
     }
 
     private var errorState: some View {
