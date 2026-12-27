@@ -22,7 +22,6 @@ struct DayFocusView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var soloSize: CGFloat = 44
     @ScaledMetric(relativeTo: .title) private var listSize: CGFloat = 28
     @ScaledMetric(relativeTo: .callout) private var columnWidth: CGFloat = 74
-    @Environment(\.dynamicTypeSize) private var textSize
     @LessMotion private var reduceMotion
     @HighContrast private var highContrast
 
@@ -51,12 +50,8 @@ struct DayFocusView: View {
         let size = alone ? soloSize : listSize
         return Button { open(item) } label: {
             VStack(spacing: alone ? 8 : 3) {
-                // A long name shrinks to stay on one line. It wraps only at the largest text sizes.
-                ViewThatFits(in: .horizontal) {
-                    name(item, size: size).lineLimit(1)
-                    name(item, size: size * 0.8).lineLimit(1)
-                    name(item, size: size * 0.7).lineLimit(textSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.5)
-                }
+                // A long name keeps its size and continues on the next line.
+                name(item, size: size).fixedSize(horizontal: false, vertical: true)
                 stats(item, alone: alone)
             }
             .multilineTextAlignment(.center)
