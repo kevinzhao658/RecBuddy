@@ -88,8 +88,8 @@ private func workout(status: String = "planned", canEdit: Bool? = nil, byCoach: 
     }
 
     @Test func textThatIsTooLongSaysWhichField() async {
-        StubProtocol.answer = (400, #"{"code":"23514","message":"Titles can have up to 30 characters."}"#)
-        await #expect(throws: WorkoutError.invalid("Titles can have up to 30 characters.")) {
+        StubProtocol.answer = (400, #"{"code":"23514","message":"Titles can have up to 35 characters."}"#)
+        await #expect(throws: WorkoutError.invalid("Titles can have up to 35 characters.")) {
             try await api.save(athleteId: "a1", draft: WorkoutDraft(newOn: "2026-12-24"), workoutId: nil)
         }
     }
@@ -119,9 +119,9 @@ private func workout(status: String = "planned", canEdit: Bool? = nil, byCoach: 
 
     @Test func theServersReasonIsShown() async {
         let form = WorkoutForm(athleteId: "a1", isOwn: true, day: "2026-12-24",
-                               save: { _, _, _ in throw WorkoutError.invalid("Titles can have up to 30 characters.") })
+                               save: { _, _, _ in throw WorkoutError.invalid("Titles can have up to 35 characters.") })
         #expect(await form.save() == false)
-        #expect(form.error == "Titles can have up to 30 characters.")
+        #expect(form.error == "Titles can have up to 35 characters.")
     }
 
     @Test func aFailedSaveKeepsTheDraft() async {

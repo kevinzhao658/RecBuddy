@@ -3,7 +3,7 @@ import SwiftUI
 /// The most characters each field takes. The database enforces the same
 /// numbers (text_limits migration), and so does the website (lib/limits.ts).
 enum TextLimit {
-    static let workoutTitle = 30 // one line on the smallest iPhone
+    static let workoutTitle = 35 // one line on the smallest iPhone
     static let raceName = 40
     static let chatName = 40
     static let personName = 50

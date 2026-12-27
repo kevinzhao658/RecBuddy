@@ -1,7 +1,7 @@
 /** The most characters each field takes. The database enforces the same
  *  numbers (text_limits migration), and so does the iPhone app (TextLimit). */
 export const LIMITS = {
-  workoutTitle: 30, // one line on the smallest iPhone
+  workoutTitle: 35, // one line on the smallest iPhone
   raceName: 40,
   chatName: 40,
   personName: 50,

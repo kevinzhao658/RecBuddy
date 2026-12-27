@@ -60,11 +60,11 @@ end;
 $$;
 
 create trigger text_limits before insert or update on workouts
-  for each row execute function enforce_text_limits('title', '30', 'Titles', 'note', '1000', 'Notes');
+  for each row execute function enforce_text_limits('title', '35', 'Titles', 'note', '1000', 'Notes');
 create trigger step_limits before insert or update on workouts
   for each row execute function enforce_step_limits();
 create trigger text_limits before insert or update on library_workouts
-  for each row execute function enforce_text_limits('title', '30', 'Titles', 'note', '1000', 'Notes');
+  for each row execute function enforce_text_limits('title', '35', 'Titles', 'note', '1000', 'Notes');
 create trigger step_limits before insert or update on library_workouts
   for each row execute function enforce_step_limits();
 create trigger text_limits before insert or update on workout_actuals

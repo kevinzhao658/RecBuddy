@@ -19,11 +19,11 @@ beforeAll(async () => {
 
 describe('new text', () => {
   it.each([
-    ['workout title', LIMITS.workoutTitle, (n: number) => save({ title: x(n) }), 'Titles can have up to 30 characters.'],
+    ['workout title', LIMITS.workoutTitle, (n: number) => save({ title: x(n) }), 'Titles can have up to 35 characters.'],
     ['workout note', LIMITS.note, (n: number) => save({ note: x(n) }), 'Notes can have up to 1000 characters.'],
     ['step name', LIMITS.stepName, (n: number) => save({ sets: [[x(n), '']] }), 'Step names can have up to 40 characters.'],
     ['step details', LIMITS.stepDetail, (n: number) => save({ sets: [['Warm up', x(n)]] }), 'Step details can have up to 100 characters.'],
-    ['library title', LIMITS.workoutTitle, (n: number) => dani.client.from('library_workouts').insert({ coach_id: dani.id, type: 'easy', title: x(n), custom: true }), 'Titles can have up to 30 characters.'],
+    ['library title', LIMITS.workoutTitle, (n: number) => dani.client.from('library_workouts').insert({ coach_id: dani.id, type: 'easy', title: x(n), custom: true }), 'Titles can have up to 35 characters.'],
     ['race name', LIMITS.raceName, (n: number) => maya.client.rpc('update_my_goal', { p_goal_race: x(n), p_goal_distance: '13.1 mi', p_goal_date: '2027-06-01', p_goal_time: '1:48:00' }), 'Race names can have up to 40 characters.'],
     ['invite race', LIMITS.raceName, (n: number) => dani.client.rpc('create_invite', { p_athlete_name: 'Jo', p_goal_race: x(n) }), 'Race names can have up to 40 characters.'],
     ['invited name', LIMITS.personName, (n: number) => dani.client.rpc('create_invite', { p_athlete_name: x(n) }), 'Names can have up to 50 characters.'],
@@ -81,7 +81,7 @@ describe('copying older text', () => {
     expect((await save({ title: x(62) }, '2027-02-09')).error).toBeNull()
   })
   it('text that isn\'t a copy still has to fit', async () => {
-    expect((await save({ title: x(63) }, '2027-02-10')).error?.message).toBe('Titles can have up to 30 characters.')
+    expect((await save({ title: x(63) }, '2027-02-10')).error?.message).toBe('Titles can have up to 35 characters.')
     expect((await save({ sets: [[x(46), '']] }, '2027-02-10')).error?.message).toBe('Step names can have up to 40 characters.')
   })
 })
