@@ -11,3 +11,5 @@ export const LIMITS = {
   message: 4000,
 } as const
 export const MAX_STEPS = 30
+/** Typed only on the website; the iPhone uses dials. */
+export const MAX_GOAL_TIME = 20

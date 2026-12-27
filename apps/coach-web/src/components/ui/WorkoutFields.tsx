@@ -101,7 +101,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
               <span className={labelEyebrow}>Distance ({unit})</span>
               <NumberField ariaLabel="Distance" step={0.5}
                 value={d.dist != null ? Math.round(fromMiles(d.dist, unit) * 10) / 10 : null}
-                onChange={(v) => editMetric('dist', { dist: v != null ? Math.round(toMiles(v, unit) * 100) / 100 : null })} />
+                onChange={(v) => editMetric('dist', { dist: v != null ? Math.max(0, Math.round(toMiles(v, unit) * 100) / 100) : null })} />
             </div>
             <div className="flex-1">
               <span className={labelEyebrow}>Pace</span>
@@ -115,13 +115,13 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
           <span className={labelEyebrow}>Total time (min)</span>
           {/* The auto estimate renders as a real value (not a faded
               placeholder) — the field always shows the live number. */}
-          <input aria-label="Total time" type="number"
+          <input aria-label="Total time" type="number" min={0}
             value={timeDraft ?? d.est_minutes ?? (autoEst || '')}
             onFocus={(e) => setTimeDraft(e.target.value)}
             onBlur={() => setTimeDraft(null)}
             onChange={(e) => {
               setTimeDraft(e.target.value)
-              editMetric('time', { est_minutes: e.target.value ? Number(e.target.value) : null })
+              editMetric('time', { est_minutes: e.target.value ? Math.max(0, Number(e.target.value)) : null })
             }} className={`${field} font-num`} />
         </div>
 

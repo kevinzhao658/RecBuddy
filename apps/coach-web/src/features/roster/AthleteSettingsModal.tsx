@@ -1,4 +1,4 @@
-import { LIMITS } from '../../lib/limits'
+import { LIMITS, MAX_GOAL_TIME } from '../../lib/limits'
 import { useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
@@ -81,7 +81,7 @@ export function AthleteSettingsModal({ open, onClose, athlete, plan, onRemoved, 
           </div>
           <div className="flex-1">
             <span className={eyebrow}>Goal time <span className="normal-case text-text-faint">(optional)</span></span>
-            <input aria-label="Goal time" value={time} onChange={(e) => setTime(e.target.value)}
+            <input aria-label="Goal time" maxLength={MAX_GOAL_TIME} value={time} onChange={(e) => setTime(e.target.value)}
               placeholder="1:48:00" disabled={goalDisabled} className={`${field} w-full font-num disabled:opacity-50`} />
           </div>
         </div>

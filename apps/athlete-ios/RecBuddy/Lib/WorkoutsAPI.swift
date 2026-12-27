@@ -29,7 +29,8 @@ struct WorkoutsAPI {
             where error.code == "42501" || error.message.contains("can't change this workout")
                 || error.message.contains("can't add to this plan") {
             throw WorkoutError.notAllowed
-        } catch let error as PostgrestError where error.code == "23514" {
+        } catch let error as PostgrestError where error.code == "23514"
+            && !error.message.contains("check constraint") { // Postgres's own wording isn't for people
             throw WorkoutError.invalid(error.message)
         }
     }

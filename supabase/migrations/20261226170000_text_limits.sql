@@ -60,19 +60,21 @@ end;
 $$;
 
 create trigger text_limits before insert or update on workouts
-  for each row execute function enforce_text_limits('title', '35', 'Titles', 'note', '1000', 'Notes');
+  for each row execute function enforce_text_limits('title', '35', 'Titles', 'note', '1000', 'Notes', 'pace', '20', 'Paces');
 create trigger step_limits before insert or update on workouts
   for each row execute function enforce_step_limits();
 create trigger text_limits before insert or update on library_workouts
-  for each row execute function enforce_text_limits('title', '35', 'Titles', 'note', '1000', 'Notes');
+  for each row execute function enforce_text_limits('title', '35', 'Titles', 'note', '1000', 'Notes', 'pace', '20', 'Paces');
 create trigger step_limits before insert or update on library_workouts
   for each row execute function enforce_step_limits();
 create trigger text_limits before insert or update on workout_actuals
-  for each row execute function enforce_text_limits('note', '1000', 'Notes');
+  for each row execute function enforce_text_limits('note', '1000', 'Notes', 'pace', '20', 'Paces', 'time', '20', 'Times');
 create trigger text_limits before insert or update on plans
-  for each row execute function enforce_text_limits('goal_race', '40', 'Race names');
+  for each row execute function enforce_text_limits('goal_race', '40', 'Race names', 'goal_time', '20', 'Goal times',
+    'goal_distance', '20', 'Goal distances', 'goal_pace', '20', 'Goal paces');
 create trigger text_limits before insert or update on invites
-  for each row execute function enforce_text_limits('goal_race', '40', 'Race names', 'athlete_name', '50', 'Names');
+  for each row execute function enforce_text_limits('goal_race', '40', 'Race names', 'athlete_name', '50', 'Names',
+    'goal_time', '20', 'Goal times', 'goal_distance', '20', 'Goal distances');
 create trigger text_limits before insert or update on profiles
   for each row execute function enforce_text_limits('name', '50', 'Names');
 create trigger text_limits before insert or update on message_threads

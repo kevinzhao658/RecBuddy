@@ -94,6 +94,13 @@ private func workout(status: String = "planned", canEdit: Bool? = nil, byCoach: 
         }
     }
 
+    @Test func rawDatabaseWordingIsNeverShown() async {
+        StubProtocol.answer = (400, #"{"code":"23514","message":"new row for relation \"workouts\" violates check constraint \"workouts_dist_range\""}"#)
+        await #expect(throws: PostgrestError.self) {
+            try await api.save(athleteId: "a1", draft: WorkoutDraft(newOn: "2026-12-24"), workoutId: nil)
+        }
+    }
+
     @Test func aDeleteThatRemovesNothingWasRefused() async throws {
         StubProtocol.answer = (200, "[]")
         await #expect(throws: WorkoutError.notAllowed) { try await api.delete(id: "w1") }
