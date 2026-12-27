@@ -34,10 +34,7 @@ struct AuthFlowView: View {
                     Spacer()
                     VStack(spacing: 10) {
                         Wordmark(size: 46)
-
-                        Text("Unleash yourself")
-                            .font(.caption)
-                            .foregroundStyle(RB.textMute)
+                        Tagline()
                     }
                     Spacer()
 

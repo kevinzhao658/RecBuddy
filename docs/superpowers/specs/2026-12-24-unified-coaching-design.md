@@ -294,7 +294,7 @@ File layout, names not given here, dial ranges, animation timing, and how the pe
 
 ## Motion (Kevin's picks, 2026-12-27)
 
-- **Opening, "First light":** starts from the still launch frame, then the chosen background brightens from the horizon up and settles into the calendar. 1.5 seconds. While sign-in is slow, the light eases down and up.
+- **Opening, "First light":** starts from the still launch frame, then the chosen background brightens from the horizon up and settles into the calendar. 1.5 seconds. While sign-in is slow, the light eases down and up. The tagline under the logo, here and on sign-in, is "UNLEASH YOURSELF" in the logo's slanted letters with normal spacing (Kevin's pick, 2026-12-27).
 - **Finishing a workout, "Miles go in":** the circle closes, the distance flies into the weekly bar, the bar fills and glows, then the workout fades to the end. It plays once per workout, only when the calendar is in view: after a tap on the circle, after closing the log form, after a Health sync, or on the next open if the run synced while the app was closed. A workout with no run distance gets the check and the fade. Only today's synced runs play (my call). Coaches don't see it on an athlete's calendar.
 - **Up to date, "Date line flips":** when a refresh the person asked for changes nothing, the date rolls to "Up to date, 10:41 AM" for 2.5 seconds. It doesn't show if Health couldn't be read or a run is waiting to be confirmed. Calendars only.
 - **Pull to refresh, "Neon bolt":** pulling draws the bolt's outline. While loading, light travels clockwise around it; it never pulses. Used on calendars, Athletes, Chat, and conversations.

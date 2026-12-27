@@ -123,6 +123,21 @@ extension View {
 }
 
 
+/// The line under the wordmark, in the same slanted letters.
+struct Tagline: View {
+    var body: some View {
+        Text("UNLEASH YOURSELF")
+            .font(.custom("SairaCondensed-ExtraBold", fixedSize: 16))
+            .foregroundStyle(.white.opacity(0.88))
+            .shadow(color: .black.opacity(0.5), radius: 1.5, y: 1)
+            .fixedSize()
+            .transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.21, d: 1, tx: 0, ty: 0))
+            // The slant leaves the wordmark's letters left of its center; this lines up with them.
+            .offset(x: -5.5)
+            .accessibilityLabel("Unleash yourself")
+    }
+}
+
 /// The RecBuddy wordmark — Saira Condensed ExtraBold (bundled), synthetic
 /// italic, -0.03em tracking, two-tone embossed metal. Mirrors the coach web
 /// Wordmark component exactly.

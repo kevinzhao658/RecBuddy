@@ -32,10 +32,7 @@ struct SplashView: View {
             Wordmark(size: Self.wordmarkSize)
                 .shadow(color: RB.accent.opacity(lit ? 0.35 : 0), radius: 14)
                 .overlay(alignment: .bottom) {
-                    Text("Unleash yourself")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .fixedSize()
+                    Tagline()
                         .opacity(tagline || reduceMotion ? 1 : 0)
                         .alignmentGuide(.bottom) { d in d[.top] - 10 }
                 }
