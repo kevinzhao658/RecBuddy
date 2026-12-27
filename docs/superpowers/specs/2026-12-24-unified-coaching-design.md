@@ -158,7 +158,7 @@ Coaches can celebrate from the iPhone app and the website. The website needs its
 
 - On a completed workout, the coach's saved emojis appear as circles under the Message button, spread across its width. A **…** circle at the end picks any other emoji.
 - Pressing one sends it. It fades and can't be pressed again on that workout. There is no undo. Coaches can send several.
-- A **…** pick is used once, isn't saved, and takes the … circle's place. That makes five the most one coach can send per workout. **(my call)**
+- An emoji picked with **…** isn't saved to Coach settings. It joins the row faded, just before the … circle, which stays (Kevin, 2026-12-26). One coach can send up to five per workout **(my call)**; then the whole row fades.
 - Any linked coach can celebrate, including one with Read access. Coaches can't celebrate their own workouts. **(my call)**
 - The athlete gets a notification such as "🎉 Dani celebrated your Tempo Run". Each coach triggers one notification per workout, however many emojis they send. **(my call)** Tapping it opens that workout.
 - The next time the athlete opens the app, every unseen emoji rains down the screen together. It lasts about three seconds, plays once, and never blocks a tap. If the app is already open, it plays right away. **(my call)**

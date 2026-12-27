@@ -6,16 +6,26 @@ struct CelebrateBar: View {
     let saved: [String]
     /// "Maya", when known.
     let athlete: String?
+    /// More circles than this don't fit a small iPhone, so the row scrolls.
+    private static let fits = 6
     @State private var picking = false
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 0) {
-                let slots = store.slots(saved: saved)
-                ForEach(Array(slots.enumerated()), id: \.offset) { i, slot in
-                    if i > 0 { Spacer(minLength: 4) }
-                    circle(slot)
+            let slots = store.slots(saved: saved)
+            if slots.count <= Self.fits {
+                HStack(spacing: 0) {
+                    ForEach(slots, id: \.self) { slot in
+                        if slot != slots.first { Spacer(minLength: 4) }
+                        circle(slot)
+                    }
                 }
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) { ForEach(slots, id: \.self) { circle($0) } }
+                }
+                .scrollIndicators(.hidden)
+                .defaultScrollAnchor(.trailing) // the newest one and … stay in view
             }
             if let error = store.error {
                 Text(error).font(.footnote).foregroundStyle(.red)
@@ -31,7 +41,7 @@ struct CelebrateBar: View {
         case .emoji(let emoji, sent: true):
             face(emoji).opacity(0.45).accessibilityLabel("\(emoji) sent")
         case .emoji(let emoji, sent: false):
-            Button { Task { await store.send(emoji) } } label: { face(emoji) }
+            Button { Task { await store.send(emoji) } } label: { face(emoji).opacity(store.isFull ? 0.45 : 1) }
                 .buttonStyle(.plain)
                 .disabled(store.isFull)
                 .accessibilityLabel("Celebrate with \(emoji)")
@@ -42,6 +52,7 @@ struct CelebrateBar: View {
                     .frame(width: 48, height: 48)
                     .glass(in: Circle())
                     .contentShape(Circle())
+                    .opacity(store.isFull ? 0.45 : 1)
             }
             .buttonStyle(.plain)
             .disabled(store.isFull)

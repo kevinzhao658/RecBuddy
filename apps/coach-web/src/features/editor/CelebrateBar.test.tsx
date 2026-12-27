@@ -59,7 +59,7 @@ test('stays off the coach’s own workouts', async () => {
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
-test('another emoji comes from the list or the box, once, and takes the last spot', async () => {
+test('another emoji comes from the list or the box, once, and joins the row before the … button', async () => {
   show()
   fireEvent.click(await button('Choose another emoji'))
   const picker = screen.getByRole('dialog', { name: 'Choose another emoji' })
@@ -73,7 +73,15 @@ test('another emoji comes from the list or the box, once, and takes the last spo
   fireEvent.change(box, { target: { value: '🦄' } })
   expect(await button('🦄 sent')).toBeDisabled()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Choose another emoji' })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button').slice(-2).map((b) => b.getAttribute('aria-label'))).toEqual(['🦄 sent', 'Choose another emoji'])
+  expect(await button('Choose another emoji')).toBeEnabled()
+})
+
+test('five is the most a coach can send', async () => {
+  sent = ['🚀', '🦄', '💯', '🙌', '⭐️'].map((e) => from(e))
+  show()
+  expect(await button('Choose another emoji')).toBeDisabled()
+  expect(await button('Celebrate with 🎉')).toBeDisabled()
 })
 
 test('shows up to four badges, then how many more there are', async () => {

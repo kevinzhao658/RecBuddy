@@ -53,10 +53,11 @@ struct BadgeStackTests {
         #expect(s.error == "We couldn't send that. Please try again.")
     }
 
-    @Test func aPickReplacesTheMoreCircle() async {
+    @Test func picksJoinTheRowBeforeTheMoreCircle() async {
         let s = await store()
         await s.send("🚀")
-        #expect(s.slots(saved: ["🎉"]) == [.emoji("🎉", sent: false), .emoji("🚀", sent: true)])
+        await s.send("🦄")
+        #expect(s.slots(saved: ["🎉"]) == [.emoji("🎉", sent: false), .emoji("🚀", sent: true), .emoji("🦄", sent: true), .more])
     }
 
     @Test func pickingASavedEmojiUsesItsOwnCircle() async {

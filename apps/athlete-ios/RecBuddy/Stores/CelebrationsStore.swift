@@ -31,15 +31,16 @@ import Observation
     }
     var isFull: Bool { mine.count >= Self.maxPerCoach }
 
-    /// Your saved emojis, then the … circle, or the emoji you picked with it.
+    /// Your saved emojis, then any others you sent, then the … circle.
     func slots(saved: [String]) -> [Slot] {
         let mine = mine
-        let last: Slot = mine.last { !saved.contains($0) }.map { .emoji($0, sent: true) } ?? .more
-        return saved.map { .emoji($0, sent: mine.contains($0)) } + [last]
+        return saved.map { .emoji($0, sent: mine.contains($0)) }
+            + mine.filter { !saved.contains($0) }.map { .emoji($0, sent: true) }
+            + [.more]
     }
 
     func load() async {
-        // Badges are extra. If they can't load, the workout still shows.
+        // Emojis are extra. If they can't load, the workout still shows.
         if let rows = try? await fetch() { items = rows }
         loaded = true
     }
