@@ -54,6 +54,7 @@ WHY RECBUDDY
 • Add your own workouts alongside your coach’s
 • Get celebrated: your coach’s emojis rain down when you finish a workout
 • Coaches: see all your athletes, and plan and edit their workouts from your iPhone
+• Choose a background, from the northern lights to a stadium track, or use your own photo
 • Get workouts adjusted in the chat when life gets in the way
 • Report or block anyone, any time
 • Keep your plan even between coaches — your training is yours to keep
@@ -76,13 +77,18 @@ Questions or feedback? Reach us at support@recbuddy.app.
 
 ## What's New (version 1.3)
 ```
-New in 1.3:
-• Coaches can now use the iPhone app: see every athlete, and add or edit their workouts
-• Athletes can add their own workouts
+RecBuddy has a whole new look, and coaches can now use the iPhone app.
+
+• Coaches: see every athlete, and add or edit their workouts
+• Add your own workouts alongside your coach’s
 • Coaches can celebrate your finished workouts with emojis
+• A new calendar puts today’s workouts first, and opens from week to month
+• Choose a background that changes with the time of day, or use your own photo
+• Fill your weekly mileage and watch the bar light up
+• Log a run with quick dials for distance, pace, and time
 • See how many days are left until your race
+• Larger text, high contrast, and less motion, all in Settings
 • Swipe left or right to switch tabs
-• Settings are simpler and easier to find your way around
 ```
 
 ---
