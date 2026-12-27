@@ -7,7 +7,7 @@ struct AthletesView: View {
     let profile: Profile
     @Environment(\.scenePhase) private var scenePhase
     @State private var store = AthletesStore()
-    /// Your own plan. Loaded here too, so the widget and "Me" stay current while the list is open.
+    /// Your own plan. Loaded here too, so the widget and your row stay current while the list is open.
     let mine: PlanStore
     @State private var path: [CalendarPerson] = []
     @State private var query = ""
@@ -38,11 +38,9 @@ struct AthletesView: View {
                     }
                     // You and your athletes are separate cards, so they never read as one list.
                     if query.isEmpty {
+                        heading("Your training").padding(.top, 6)
                         meRow.padding(.horizontal, 12).padding(.vertical, 6).glassCard()
-                        Text("Your athletes")
-                            .font(.headline).foregroundStyle(.white)
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.top, 28).padding(.bottom, 10)
+                        heading("Your athletes").padding(.top, 28)
                     }
                     VStack(alignment: .leading, spacing: 0) { athletes }
                         .frame(maxWidth: .infinity)
@@ -76,7 +74,7 @@ struct AthletesView: View {
             }
         }
         .task { await reload() }
-        // A coach who also trains: their runs sync without opening "Me".
+        // A coach who also trains: their runs sync without opening their calendar.
         .task(id: profile.athleteAccess) {
             guard profile.athleteAccess else { return }
             health.startObservingIfNeeded(athleteId: profile.id)
@@ -134,11 +132,18 @@ struct AthletesView: View {
         let countdown = RaceCountdown(raceName: myPlan?.goalRace, raceDate: myPlan?.goalDate, windowWeeks: windowWeeks, today: today)
         let line = AthleteRow.raceLine(race: myPlan?.goalRace, date: myPlan?.goalDate)
         return Button { path = [me] } label: {
-            row(initials: profile.initials, url: profile.avatarUrl, name: "Me", line: line, unread: false, countdown: countdown)
+            row(initials: profile.initials, url: profile.avatarUrl, name: profile.name, line: line, unread: false, countdown: countdown)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(["Me", line, countdown?.spokenText].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([profile.name, line, countdown?.spokenText].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint("Opens your calendar")
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .font(.headline).foregroundStyle(.white)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.bottom, 10)
     }
 
     @ViewBuilder private var athletes: some View {

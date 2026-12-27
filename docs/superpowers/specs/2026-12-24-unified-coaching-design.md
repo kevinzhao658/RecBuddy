@@ -101,10 +101,10 @@ Shipping any of these counts as a failure.
 
 ### Athlete list (a coach's Calendar tab)
 
-- **Two cards (2026-12-26):** "Me" has its own card. A "Your athletes" heading and a second card follow. This replaces the separator line.
+- **Two cards (2026-12-26):** The coach's own row has its own card under a "Your training" heading, labeled with their name, not "Me" (2026-12-27). A "Your athletes" heading and a second card follow. This replaces the separator line.
 
-- The coach's own row is first, labeled "Me", and opens their own calendar. There are no lines between athletes.
-- A coach who is linked to themselves on the web appears only as "Me". **(my call)**
+- The coach's own row is first, labeled with their name, and opens their own calendar. There are no lines between athletes.
+- A coach who is linked to themselves on the web appears only in "Your training". **(my call)**
 - Each row shows the photo, name, race, and countdown. A search field sits on top.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**
 - When an athlete has sent a message the coach hasn't read, in the team chat or a one-to-one chat, their name is bold and white. Other names are regular weight and light gray. There are no dots or badges. VoiceOver adds "unread message".
