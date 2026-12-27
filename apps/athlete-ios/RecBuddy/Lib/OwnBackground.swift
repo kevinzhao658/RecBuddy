@@ -61,13 +61,13 @@ final class OwnBackground {
         guard let input = CIImage(image: image),
               let average = CIFilter(name: "CIAreaAverage", parameters: [
                   kCIInputImageKey: input, kCIInputExtentKey: CIVector(cgRect: input.extent),
-              ])?.outputImage else { return 0.35 }
+              ])?.outputImage else { return 0.7 }
         var c = [UInt8](repeating: 0, count: 4)
         CIContext().render(average, toBitmap: &c, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
                            format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
         return shade(brightness: (0.299 * Double(c[0]) + 0.587 * Double(c[1]) + 0.114 * Double(c[2])) / 255)
     }
 
-    /// Dark photos stay as they are. Brighter ones darken, up to half.
-    nonisolated static func shade(brightness: Double) -> Double { min(0.5, max(0, brightness - 0.2)) }
+    /// The same range as the app's own scenes: a dark photo is treated like night, a bright one like day.
+    nonisolated static func shade(brightness: Double) -> Double { min(0.7, 0.5 + max(0, brightness - 0.15) * 0.5) }
 }

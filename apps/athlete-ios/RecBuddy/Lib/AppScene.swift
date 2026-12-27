@@ -27,9 +27,8 @@ enum TimeOfDay: String, CaseIterable {
     /// How much to darken the picture so white text stays readable on it.
     var shade: Double {
         switch self {
-        case .day: 0.35
-        case .sunset: 0.2
-        case .night: 0
+        case .day, .sunset: 0.7
+        case .night: 0.5
         }
     }
 }

@@ -36,7 +36,7 @@ struct SceneBackground: View {
             .init(color: RB.bg.opacity(0.35), location: 0), .init(color: RB.bg.opacity(0), location: 0.18),
             .init(color: RB.bg.opacity(0), location: 0.7), .init(color: RB.bg.opacity(0.45), location: 1),
         ], startPoint: .top, endPoint: .bottom))
-        .overlay(RB.bg.opacity(max(dim, highContrast ? 0.6 : tab == nil ? 0.35 : 0)))
+        .overlay(RB.bg.opacity(max(dim, highContrast ? 0.6 : tab == nil ? 0.15 : 0)))
         .background(RB.bg)
         .clipped()
         .ignoresSafeArea()

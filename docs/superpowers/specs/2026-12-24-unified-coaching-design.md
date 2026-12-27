@@ -93,8 +93,8 @@ Shipping any of these counts as a failure.
 - **Calendar heading:** centered, with Today on the left and the month arrows on either side of the month's name.
 - **Back to today:** a Today button in the calendar heading, or tapping the Calendar tab again.
 - **Cards:** Apple's clear Liquid Glass on iOS 26 and later, frosted glass before that. Read names are 85% white so they stay legible over bright parts of the scene; unread ones are bold and full white.
-- **Background (2026-12-26):** eight scenes from Kevin's photos, chosen in Settings, where each shows all of its pictures. Aurora is the default and has only a night picture. The others follow the phone's clock: day 8 to 5, sunset 6 to 8 and 5 to 8, night otherwise. Day is darkened 35% and sunset 20%. Hayward Field is called "Stadium track". `AppScene` holds the scenes.
-- **Own photo (2026-12-26):** people can use their own photo all day. It stays on the phone, belongs to one account, is darkened by how bright it is, and is removed with the account.
+- **Background (2026-12-26):** eight scenes from Kevin's photos, chosen in Settings, where each shows all of its pictures. Aurora is the default and has only a night picture. The others follow the phone's clock: day 8 to 5, sunset 6 to 8 and 5 to 8, night otherwise. So text stays easy to read, day and sunset are darkened 70% and night 50%. Hayward Field is called "Stadium track". `AppScene` holds the scenes.
+- **Own photo (2026-12-26):** people can use their own photo all day. It stays on the phone, belongs to one account, is darkened 50% to 70% by how bright it is, and is removed with the account.
 - **(my call)** Arrows appear beside the month name, and the icon legend is gone from the calendar. It stays in the day picker.
 
 ### Athlete list (a coach's Calendar tab)

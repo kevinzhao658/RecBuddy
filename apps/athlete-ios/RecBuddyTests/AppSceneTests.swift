@@ -62,9 +62,9 @@ struct AppSceneTests {
         store.open(owner: "maya")
         try await store.save(photo(.white))
         #expect(max(store.image!.size.width, store.image!.size.height) == 2868)
-        #expect(store.shade == 0.5)
+        #expect(store.shade == 0.7)
         try await store.save(photo(.black, CGSize(width: 300, height: 600)))
-        #expect(store.shade == 0)
+        #expect(store.shade == 0.5)
     }
 
     @Test func badFilesAndSignedOutPeopleAreRefused() async {
