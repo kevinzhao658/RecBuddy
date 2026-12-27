@@ -267,7 +267,7 @@ struct WorkoutDetailSheet: View {
     }
 
     private func statTile(label: String, main: String, sub: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 6) {
             RBLabel(label)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(main)
@@ -281,7 +281,7 @@ struct WorkoutDetailSheet: View {
             }
         }
         .lineLimit(1).minimumScaleFactor(0.6)   // one line at any length, so the tiles match
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(12)
         .rbCard()
     }
@@ -353,7 +353,7 @@ struct WorkoutDetailSheet: View {
 
     private func loggedRunCard(_ a: WorkoutActual) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 24) {
+            HStack(spacing: 8) {
                 loggedStat(label: "Distance", value: "\(Units.fmtDist(a.dist, unit)) \(unit.rawValue)")
                 loggedStat(label: "Pace", value: Units.fmtPace(a.pace, unit))
                 loggedStat(label: "Time", value: a.time)
@@ -373,13 +373,14 @@ struct WorkoutDetailSheet: View {
     }
 
     private func loggedStat(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 4) {
             RBLabel(label)
             Text(value)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
-                .lineLimit(1).minimumScaleFactor(0.6)
         }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Actions

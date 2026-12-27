@@ -281,7 +281,7 @@ struct MessageRow: View {
                 Divider()
                     .overlay(RB.line)
                     .padding(.vertical, 5)
-                HStack(alignment: .top, spacing: 26) {
+                HStack(alignment: .top, spacing: 8) {
                     if let dist = message.payloadString("dist") {
                         runStat("Distance", dist)
                     }
@@ -365,7 +365,7 @@ struct MessageRow: View {
 
     /// One labeled stat column in the logged-run widget (small label + bold value).
     private func runStat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(spacing: 3) {
             Text(label)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(RB.textFaint)
@@ -373,6 +373,8 @@ struct MessageRow: View {
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
         }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity)
     }
 
     // ── Image bubble ──────────────────────────────────────────────────────
