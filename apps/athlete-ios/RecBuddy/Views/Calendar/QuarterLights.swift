@@ -2,7 +2,8 @@ import CoreImage
 import SwiftUI
 
 /// Plays when a run fills the weekly bar: one light travels inside it, spilling
-/// softly along its length, swelling at each quarter, and fading slowly.
+/// softly along its length and swelling at each quarter. At the end it bursts, and
+/// a wave rushes back through the bar, which `WeeklyMileageBar` then keeps glowing.
 struct QuarterLights: View {
     static let seconds = 5.8
     /// Lets the bar finish filling first.
@@ -12,7 +13,7 @@ struct QuarterLights: View {
     /// Room around the bar for the light to spill into.
     nonisolated static let spill: CGFloat = 70
 
-    let glows: [Glow]
+    let glows: Drawing
 
     /// Rounded the way the miles are shown, so "35.0 / 35.0" is always complete.
     static func complete(done: Double, planned: Double) -> Bool { planned > 0 && done >= planned - 0.05 }
@@ -31,7 +32,7 @@ struct QuarterLights: View {
     }
 
     var body: some View {
-        TravelingLight(glows: glows)
+        TravelingLight(drawing: glows)
             .padding(-Self.spill)
             .allowsHitTesting(false)
     }
@@ -39,13 +40,22 @@ struct QuarterLights: View {
     /// The whole bar lit at once, and how many bar lengths its light trails behind the front edge.
     struct Glow { let image: CGImage, tail: Double }
 
+    struct Drawing { var glows: [Glow] = [], burst: CGImage? }
+
+    /// Seconds until the light reaches the end of the bar and bursts.
+    nonisolated static func burst(width: Double) -> Double {
+        wait + ((Double(spill) + width) / max(width, 1) + 0.14) * pace
+    }
+
     /// Draws the light itself, and the quarters, which take longer to fade.
     /// It's slow, so it happens once, off the main thread, while the miles are still flying.
-    nonisolated static func draw(width: CGFloat, scale: CGFloat) async -> [Glow] {
-        guard width > 0 else { return [] }
+    nonisolated static func draw(width: CGFloat, scale: CGFloat) async -> Drawing {
+        guard width > 0 else { return Drawing() }
         async let light = glow(width: width, scale: scale) { 0.5 + 0.5 * swell(at: $0) }
         async let quarters = glow(width: width, scale: scale) { 0.5 * swell(at: $0) }
-        return await [light.map { Glow(image: $0, tail: 1.5) }, quarters.map { Glow(image: $0, tail: 2.2) }].compactMap { $0 }
+        async let flash = flash(scale: scale)
+        let glows = await [light.map { Glow(image: $0, tail: 1.5) }, quarters.map { Glow(image: $0, tail: 2.2) }].compactMap { $0 }
+        return await Drawing(glows: glows, burst: flash)
     }
 
     nonisolated private static func glow(width: CGFloat, scale: CGFloat, light: @Sendable (Double) -> Double) async -> CGImage? {
@@ -94,6 +104,36 @@ struct QuarterLights: View {
         return CIContext().createCGImage(picture, from: area, format: .RGBA8, colorSpace: space)
     }
 
+    nonisolated static let burstSize = CGSize(width: 340, height: 220)
+
+    /// The burst: stretched along the bar and uneven all round, so it isn't a circle.
+    nonisolated private static func flash(scale: CGFloat) async -> CGImage? {
+        let width = Int(burstSize.width * scale), height = Int(burstSize.height * scale)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        for row in 0..<height {
+            let y = (Double(row) - Double(height) / 2) / scale
+            for column in 0..<width {
+                let x = (Double(column) - Double(width) / 2) / scale
+                let angle = atan2(y, x), away = sqrt(x * x / 3.6 + y * y)
+                let uneven = 1 + 0.16 * sin(2 * angle + 1) + 0.1 * sin(3 * angle + 2.2)
+                let cloud = 0.75 * exp(-pow(away / (27 * uneven), 1.35)), core = 0.7 * exp(-pow(away / 8, 2))
+                let edge = max(0, 1 - pow(2 * x / burstSize.width, 2)) * max(0, 1 - pow(2 * y / burstSize.height, 2))
+                let light = (1 - exp(-1.5 * (cloud + core))) * edge
+                // White at the heart, then lime, then deep green where it's faint.
+                let hot = 0.8 * pow(core / 0.7, 1.5), faint = min(1, light / 0.4)
+                let at = (row * width + column) * 4
+                pixels[at] = UInt8(255 * light * ((0.3 + 0.38 * faint) * (1 - hot) + 0.97 * hot))
+                pixels[at + 1] = UInt8(255 * light * ((0.72 + 0.28 * faint) * (1 - hot) + hot))
+                pixels[at + 2] = UInt8(255 * light * (0.18 * (1 - hot) + 0.88 * hot))
+                pixels[at + 3] = UInt8(255 * light)
+            }
+        }
+        guard let data = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                       provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
     nonisolated private static let layers: [(CGFloat, CGFloat, (CGFloat, CGFloat, CGFloat), Double)] = [
         (16, 50, (0.25, 0.59, 0.16), 0.5),
         (8, 24, (0.47, 0.84, 0.18), 0.42),
@@ -105,17 +145,17 @@ struct QuarterLights: View {
 /// Slides a soft window over the drawn glow. Core Animation moves it outside the
 /// app's own drawing, so it stays smooth while the page below rearranges.
 private struct TravelingLight: UIViewRepresentable {
-    let glows: [QuarterLights.Glow]
+    let drawing: QuarterLights.Drawing
 
-    func makeUIView(context: Context) -> LightView { LightView(glows: glows) }
+    func makeUIView(context: Context) -> LightView { LightView(drawing: drawing) }
     func updateUIView(_ view: LightView, context: Context) {}
 }
 
 private final class LightView: UIView {
-    private let glows: [QuarterLights.Glow]
+    private let drawing: QuarterLights.Drawing
 
-    init(glows: [QuarterLights.Glow]) {
-        self.glows = glows
+    init(drawing: QuarterLights.Drawing) {
+        self.drawing = drawing
         super.init(frame: .zero)
         isUserInteractionEnabled = false
     }
@@ -125,7 +165,55 @@ private final class LightView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard layer.sublayers == nil, bounds.width > 2 * QuarterLights.spill else { return }
-        for glow in glows { slide(glow, in: bounds.size) }
+        for glow in drawing.glows { slide(glow, in: bounds.size) }
+        burst(in: bounds.size)
+    }
+
+    /// Everything at the end of the bar: the flash, and the wave back.
+    private func burst(in size: CGSize) {
+        let bar = size.width - 2 * QuarterLights.spill
+        let start = CACurrentMediaTime() + QuarterLights.burst(width: bar)
+        let end = CGPoint(x: size.width - QuarterLights.spill - 3, y: size.height / 2)
+
+        if let glow = drawing.glows.first {
+            let wave = CALayer(), window = CAGradientLayer()
+            wave.frame = CGRect(origin: .zero, size: size)
+            wave.contents = glow.image
+            window.startPoint = CGPoint(x: 0, y: 0.5)
+            window.endPoint = CGPoint(x: 1, y: 0.5)
+            window.colors = [0, 0.5, 1, 0.8, 0.35, 0].map { UIColor(white: 1, alpha: $0).cgColor }
+            window.locations = [0, 0.1, 0.22, 0.45, 0.75, 1]
+            let length = 1.3 * bar
+            window.frame = CGRect(x: size.width, y: 0, width: length, height: size.height)
+            wave.mask = window
+            layer.addSublayer(wave)
+            window.add(animation("position.x", [size.width + length / 2, -length / 2], [0, 1], 1.5, start,
+                                 CAMediaTimingFunction(controlPoints: 0.15, 0.5, 0.5, 1)), forKey: "wave")
+        }
+        guard let image = drawing.burst else { return }
+        let flash = CALayer()
+        flash.bounds = CGRect(origin: .zero, size: QuarterLights.burstSize)
+        flash.position = end
+        flash.contents = image
+        flash.opacity = 0
+        layer.addSublayer(flash)
+        let out = CAMediaTimingFunction(controlPoints: 0.1, 0.7, 0.3, 1)
+        flash.add(animation("opacity", [0, 0.9, 0.55, 0.15, 0], [0, 0.08, 0.28, 0.6, 1], 1, start), forKey: "opacity")
+        flash.add(animation("transform.scale", [0.2, 0.85], [0, 1], 1, start, out), forKey: "scale")
+    }
+
+    private func animation(_ key: String, _ values: [Any], _ times: [Double], _ seconds: Double, _ start: CFTimeInterval,
+                           _ timing: CAMediaTimingFunction? = nil) -> CAKeyframeAnimation {
+        let animation = CAKeyframeAnimation(keyPath: key)
+        animation.values = values
+        animation.keyTimes = times.map { NSNumber(value: $0) }
+        animation.duration = seconds
+        animation.beginTime = start
+        animation.timingFunction = timing
+        animation.fillMode = .both
+        animation.isRemovedOnCompletion = false
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        return animation
     }
 
     private func slide(_ light: QuarterLights.Glow, in size: CGSize) {

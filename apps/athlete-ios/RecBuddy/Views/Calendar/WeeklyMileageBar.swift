@@ -13,8 +13,13 @@ struct WeeklyMileageBar: View {
     @State private var showCross = false
     /// When the light that marks a full week started.
     @State private var filled: Date?
-    @State private var glows: Task<[QuarterLights.Glow], Never>?
-    @State private var ready: [QuarterLights.Glow] = []
+    @State private var glows: Task<QuarterLights.Drawing, Never>?
+    @State private var ready = QuarterLights.Drawing()
+    /// The bar waits for the burst before it starts to glow.
+    @State private var charging = false
+    /// Extra glow right after the burst, 0 to 1.
+    @State private var surge = 0.0
+    @State private var bursts = 0
     @State private var width: CGFloat = 0
     @Environment(\.displayScale) private var displayScale
     @LessMotion private var lessMotion
@@ -48,6 +53,7 @@ struct WeeklyMileageBar: View {
                             Capsule().fill(.white.opacity(0.22))
                             Capsule().fill(RB.accent)
                                 .frame(width: proxy.size.width * (planned > 0 ? min(done / planned, 1) : 0))
+                            charge.opacity(QuarterLights.complete(done: done, planned: planned) && !charging ? 1 : 0)
                         }
                         .scaleEffect(y: glowing ? 1.8 : 1)
                         ForEach([0.25, 0.5, 0.75], id: \.self) { quarter in
@@ -75,17 +81,24 @@ struct WeeklyMileageBar: View {
                 guard let drawing = glows else { return }
                 glows = nil
                 guard fills(landing: before) else { return }
+                charging = true
                 Task {
                     ready = await drawing.value
                     filled = .now
+                    try? await Task.sleep(for: .seconds(QuarterLights.burst(width: width)))
+                    bursts += 1
+                    withAnimation(.easeOut(duration: 0.25)) { charging = false; surge = 1 }
+                    try? await Task.sleep(for: .milliseconds(250))
+                    withAnimation(.easeInOut(duration: 2)) { surge = 0 }
                 }
             }
         }
+        .sensoryFeedback(.impact(weight: .heavy), trigger: bursts)
         .onChange(of: width) { drawLight(landing: incoming) }   // miles can be waiting before the bar has a size
         .task(id: filled) {
             guard filled != nil, (try? await Task.sleep(for: .seconds(QuarterLights.seconds))) != nil else { return }
             filled = nil
-            ready = []
+            ready = QuarterLights.Drawing()
         }
     }
 
@@ -97,6 +110,22 @@ struct WeeklyMileageBar: View {
 
     private func fills(landing miles: Double) -> Bool {
         QuarterLights.plays(landing: miles, done: store.weekDoneRunMiles, planned: store.weekPlannedRunMiles)
+    }
+
+    /// A full week's bar stays lit: a bright line inside it, and a soft glow around it.
+    private var charge: some View {
+        ZStack {
+            Capsule().fill(RB.accent)
+                .shadow(color: RB.accent.opacity(0.55), radius: 5)
+                .shadow(color: RB.accent.opacity(0.3), radius: 13)
+            Capsule().fill(RB.accent)
+                .shadow(color: RB.accent.opacity(0.8), radius: 7)
+                .shadow(color: RB.accent.opacity(0.45), radius: 16)
+                .opacity(surge)
+            Capsule().fill(LinearGradient(colors: [.white.opacity(0.15), .white.opacity(0.75), .white.opacity(0.15)],
+                                          startPoint: .top, endPoint: .bottom))
+                .opacity(0.55 + 0.45 * surge)
+        }
     }
 
     private func spoken(done: Double, planned: Double) -> String {
