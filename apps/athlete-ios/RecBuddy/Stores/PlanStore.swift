@@ -85,13 +85,10 @@ final class PlanStore {
     }
 
     private func plannedRunMiles() -> Double {
-        plannedRunMilesByDate.values.reduce(0, +)
-    }
-
-    var plannedRunMilesByDate: [String: Double] {
-        workoutsByDate.mapValues { day in
-            day.filter { $0.type != "rest" && $0.type != "cross" }.compactMap(\.dist).reduce(0, +)
-        }
+        workoutsByDate.values.flatMap { $0 }
+            .filter { $0.type != "rest" && $0.type != "cross" }
+            .compactMap(\.dist)
+            .reduce(0, +)
     }
 
     /// ACTUAL miles completed: each done workout counts its logged actual's

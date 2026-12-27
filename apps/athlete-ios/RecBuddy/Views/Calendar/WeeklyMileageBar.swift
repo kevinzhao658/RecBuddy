@@ -2,8 +2,7 @@ import SwiftUI
 
 /// The week's running against the plan, in one slim line. Weeks with cross
 /// training get a Run/Cross switch; the two are never added together. The dots
-/// are the plan's running total after each run day, and today's is larger: once
-/// the green reaches it, you're on track.
+/// mark a quarter, half, and three quarters of the week's miles.
 struct WeeklyMileageBar: View {
     let store: PlanStore
     let unit: Unit
@@ -17,7 +16,6 @@ struct WeeklyMileageBar: View {
 
     var body: some View {
         let planned = store.weekPlannedRunMiles, done = max(0, store.weekDoneRunMiles - incoming)
-        let marks = MileMark.week(store.weekDates, planned: store.plannedRunMilesByDate, today: DayClock.shared.today)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Weekly mileage").font(.footnote).foregroundStyle(.white.opacity(0.85))
@@ -29,7 +27,7 @@ struct WeeklyMileageBar: View {
                             .foregroundColor(.white.opacity(0.75)))
                         .font(.footnote).foregroundStyle(.white)
                         .contentTransition(.numericText(value: done))
-                        .accessibilityLabel(spoken(done: done, planned: planned, marks: marks))
+                        .accessibilityLabel(spoken(done: done, planned: planned))
                 }
             }
             .lineLimit(1).dynamicTypeSize(...DynamicTypeSize.xLarge)   // larger sizes break the words apart
@@ -42,9 +40,11 @@ struct WeeklyMileageBar: View {
                                 .frame(width: proxy.size.width * (planned > 0 ? min(done / planned, 1) : 0))
                         }
                         .scaleEffect(y: glowing ? 1.8 : 1)
-                        ForEach(marks) { mark in
-                            dot(mark, reached: done >= mark.miles - 0.05)
-                                .position(x: proxy.size.width * mark.miles / planned, y: proxy.size.height / 2)
+                        ForEach([0.25, 0.5, 0.75], id: \.self) { quarter in
+                            // Dark on the green, light on the rest.
+                            Circle().fill(planned > 0 && done / planned >= quarter ? RB.bg.opacity(0.7) : .white.opacity(0.85))
+                                .frame(width: 3, height: 3)
+                                .position(x: proxy.size.width * quarter, y: proxy.size.height / 2)
                         }
                     }
                 }
@@ -57,20 +57,8 @@ struct WeeklyMileageBar: View {
         .onChange(of: incoming > 0) { _, coming in if coming { showCross = false } }
     }
 
-    /// Dark on the green, light on the rest.
-    @ViewBuilder private func dot(_ mark: MileMark, reached: Bool) -> some View {
-        if mark.isToday {
-            Circle().fill(reached ? RB.accent : .white).frame(width: 9, height: 9)
-                .padding(2).background(RB.bg, in: Circle())
-        } else {
-            Circle().fill(reached ? RB.bg.opacity(0.7) : .white.opacity(0.85)).frame(width: 3, height: 3)
-        }
-    }
-
-    private func spoken(done: Double, planned: Double, marks: [MileMark]) -> String {
-        guard planned > 0 else { return "\(fmt(done)) \(unit.rawValue)" }
-        let today = marks.first(where: \.isToday).map { ", \(fmt($0.miles)) planned by the end of today" } ?? ""
-        return "\(fmt(done)) of \(fmt(planned)) \(unit.rawValue)\(today)"
+    private func spoken(done: Double, planned: Double) -> String {
+        planned > 0 ? "\(fmt(done)) of \(fmt(planned)) \(unit.rawValue)" : "\(fmt(done)) \(unit.rawValue)"
     }
 
     private func fmt(_ miles: Double) -> String { String(format: "%.1f", Units.fromMiles(miles, unit)) }
