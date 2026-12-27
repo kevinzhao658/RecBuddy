@@ -108,12 +108,13 @@ test('header shows the conversation title, and a read-only thread has no compose
   expect(screen.queryByLabelText('Message')).toBeNull()
 })
 
-test('reactions show under messages with names, and clicking a chip reacts', () => {
+test('reactions show under messages with names, and the message menu reacts', () => {
   const { react } = setup()
   wrap(<ThreadView threadId="th1" conversation={team} />)
-  expect(screen.getByRole('button', { name: 'Like, 1: You' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Like, 1: You' }))
-  expect(react.mutate).toHaveBeenCalledWith({ messageId: 'm1', kind: 'like' })
+  expect(screen.getByLabelText('Like, 1: You')).toBeInTheDocument()
+  openMenu('hey coach')
+  fireEvent.click(screen.getByRole('button', { name: 'Laugh' }))
+  expect(react.mutate).toHaveBeenCalledWith({ messageId: 'm1', kind: 'laugh' })
 })
 
 test("other people's messages offer Report and Block; Block confirms then blocks", async () => {

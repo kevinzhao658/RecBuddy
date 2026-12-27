@@ -155,7 +155,8 @@ export function MessageItem({ m, mine, sender, showName, showAvatar, grouped, su
   quote?: Quote
   /** Briefly true after jumping here from a reply quote. */
   highlighted?: boolean
-  /** Used reactions (summarize output) and the toggle; chips sit under the bubble. */
+  /** Used reactions (summarize output), shown as chips under the bubble. onReact
+   *  is the toggle, used only by the press-and-hold menu. */
   reactions?: ReactionSummary[]
   onReact?: (kind: ReactionKind) => void
 }) {
@@ -164,7 +165,6 @@ export function MessageItem({ m, mine, sender, showName, showAvatar, grouped, su
   const openMenu = (by: 'pointer' | 'keyboard') => { if (bubbleRef.current) setMenu({ by, source: bubbleRef.current }) }
   const menuOpen = menu !== null
   const closeMenu = useCallback(() => setMenu(null), [])
-  const [hovered, setHovered] = useState(false)
   const bubbleRef = useRef<HTMLDivElement>(null)
   const optionsRef = useRef<HTMLButtonElement>(null)
   // Press and hold (mouse or touch) opens the menu; a quick click doesn't. The
@@ -173,10 +173,6 @@ export function MessageItem({ m, mine, sender, showName, showAvatar, grouped, su
   const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const cancelHold = () => { clearTimeout(holdTimer.current); setPressing(false) }
   useLayoutEffect(() => () => clearTimeout(holdTimer.current), [])
-  const [focused, setFocused] = useState(false)
-  const chips = !superseded && (onReact || reactions.length)
-    ? <ReactionChips items={reactions} onToggle={onReact} showAll={!menuOpen && (hovered || focused)} />
-    : null
   // A newer card for the same workout exists below — roll this one up into a
   // compact placeholder that jumps the chat to that newest card.
   const body = superseded ? (
@@ -227,11 +223,8 @@ export function MessageItem({ m, mine, sender, showName, showAvatar, grouped, su
         holdTimer.current = setTimeout(() => { setPressing(false); openMenu('pointer') }, HOLD_MS)
       }}
       onPointerUp={cancelHold} onPointerCancel={cancelHold}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { cancelHold(); setHovered(false) }}
-      // Keyboard: tabbing into the message reveals every reaction and the options button.
-      onFocus={(e) => { if (e.currentTarget.contains(e.target as Node)) setFocused(true) }}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false) }}>
+      onMouseLeave={cancelHold}>
+      {/* Keyboard: tabbing into the message reveals this button, which opens the same menu. */}
       <button ref={optionsRef} type="button" aria-label="Message options" onClick={() => openMenu('keyboard')}
         className={`sr-only focus:not-sr-only focus:absolute focus:top-0 focus:z-10 focus:rounded-full focus:border focus:border-line focus:bg-surface2 focus:px-2.5 focus:py-1 focus:text-xs focus:text-text
           ${mine ? 'focus:left-0' : 'focus:right-0'}`}>•••</button>
@@ -240,7 +233,7 @@ export function MessageItem({ m, mine, sender, showName, showAvatar, grouped, su
         style={menuOpen ? { visibility: 'hidden' } : undefined}
         className={`flex w-full flex-col transition-transform duration-[450ms] ease-out motion-reduce:transition-none ${mine ? 'items-end origin-right' : 'items-start origin-left'} ${pressing ? 'scale-[0.97]' : ''}`}>{body}</div>
       {m.edited_at && !superseded && <EditedTag mine={mine} />}
-      {chips}
+      <ReactionChips items={reactions} />
       {menu && (
         <MessageMenu source={menu.source} actions={actions} reactions={reactions} onReact={onReact} mine={mine}
           focusFirst={menu.by === 'keyboard'}
