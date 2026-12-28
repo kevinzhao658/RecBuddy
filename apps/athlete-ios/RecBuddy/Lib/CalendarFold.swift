@@ -25,6 +25,14 @@ enum CalendarFold {
         return sideways < 0 ? 1 : -1
     }
 
+    /// The week a sideways pull lands on: a flick decides, otherwise it takes a third of the way.
+    static func page(pulled: CGFloat, flick: CGFloat, width: CGFloat) -> Int {
+        guard width > 0 else { return 0 }
+        if abs(flick) > 60 { return flick * pulled < 0 ? 0 : flick < 0 ? 1 : -1 }   // flicking back stays
+        guard abs(pulled) > width / 3 else { return 0 }
+        return pulled < 0 ? 1 : -1
+    }
+
     /// The month's days in rows of seven, Monday first.
     static func rows(month: String) -> [[String]] {
         let days = Week.monthGridDates(anchor: month)

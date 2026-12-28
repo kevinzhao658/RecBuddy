@@ -38,6 +38,7 @@ final class PlanStore {
     private(set) var standaloneByDate: [String: [WorkoutActual]] = [:]
     private(set) var plan: Plan?
     private(set) var monthWorkouts: [String: [Workout]] = [:]
+    private var monthRange: ClosedRange<String>?
     /// The month the grid last loaded; refresh() reloads it too.
     private var loadedMonthAnchor: String?
     var weekMonday: String = Week.mondayOf(Week.todayISO())
@@ -134,10 +135,19 @@ final class PlanStore {
         if await work(), phase == .idle, loaded == before { upToDateAt = Date() }
     }
 
-    func goToWeek(offset: Int) async {
+    /// Moves to another week at once, with what the month already knows. Follow with `refresh`.
+    func showWeek(offset: Int) {
         weekMonday = Week.addDays(weekMonday, offset * 7)
-        await refresh()
+        phase = .loading
     }
+
+    /// A day's workouts. Outside the loaded week, or while it loads, the month knows them.
+    func workouts(on date: String) -> [Workout] {
+        workoutsByDate[date] ?? (weekDates.contains(date) && phase != .loading ? [] : monthWorkouts[date] ?? [])
+    }
+
+    /// Whether the month has loaded this day, even if it's empty.
+    func knows(_ date: String) -> Bool { monthRange?.contains(date) ?? false }
 
     func refresh() async {
         phase = .loading
@@ -204,18 +214,21 @@ final class PlanStore {
         return rows.first
     }
 
-    /// Fetch all workouts in the calendar grid for the month containing `anchor`.
+    /// Fetch all workouts in the calendar grid for the month containing `anchor`,
+    /// and two weeks on each side, so the next week is ready before you swipe to it.
     /// Updates monthWorkouts; silently ignores network errors (dots are best-effort).
     func loadMonth(anchor: String) async {
         loadedMonthAnchor = anchor
         let dates = Week.monthGridDates(anchor: anchor)
-        guard let first = dates.first, let last = dates.last else { return }
+        guard let start = dates.first, let end = dates.last else { return }
+        let first = Week.addDays(start, -14), last = Week.addDays(end, 14)
         do {
             let workouts: [Workout] = try await client.from("workouts")
                 .select(Workout.columns).eq("athlete_id", value: athleteId).gte("date", value: first).lte("date", value: last)
                 .order("date").order("created_at").execute().value
             guard loadedMonthAnchor == anchor else { return } // stale response: another month won
             monthWorkouts = Dictionary(grouping: workouts, by: \.date)
+            monthRange = first...last
         } catch {
             // Silently ignore — month grid dots are best-effort.
         }
