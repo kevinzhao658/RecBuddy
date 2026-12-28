@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// One calendar. The week is a row of the month: opening unrolls the other weeks
-/// from around it while its icons shrink to dots, and follows the finger.
+/// from around it while its icons shrink to dots, and follows the finger. Folded,
+/// the weeks beside it follow a sideways finger too.
 struct FoldingCalendar: View {
     let store: PlanStore
     let selected: String
@@ -18,11 +19,29 @@ struct FoldingCalendar: View {
     @State private var progress: CGFloat = 0
     /// Where the current drag began, once it's clearly up or down.
     @State private var dragStart: CGFloat?
+    @State private var slide = WeekSlide()
+    /// The week a slide started from, while weeks are moving.
+    @State private var slideOrigin: Int?
+    /// A sideways drag: where the finger and the weeks were when it began.
+    @State private var pull: (finger: CGFloat, x: CGFloat)?
+    /// The week the last swipe landed on.
+    @State private var aim: Int?
+    @State private var slides = 0
+    /// Just swiped. The card may have moved up from under the finger, so for a
+    /// moment the space below it still changes weeks instead of tabs.
+    @State private var justSwiped = false
+    @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 46
     @LessMotion private var reduceMotion
     private var today: String { DayClock.shared.today }
 
-    private var rows: [[String]] { CalendarFold.rows(month: month) }
+    /// Folded, the rows always hold the selected week, even before `month` catches up.
+    private var rows: [[String]] {
+        let rows = CalendarFold.rows(month: month)
+        return open || rows.contains { $0.contains(selected) } ? rows : CalendarFold.rows(month: selected)
+    }
+    private var week: Int { (Week.daysBetween(Self.firstMonday, Week.mondayOf(selected)) ?? 0) / 7 }
+    private static let firstMonday = "2024-01-01"
 
     var body: some View {
         let rows = rows, focus = rows.firstIndex { $0.contains(selected) }
@@ -46,6 +65,9 @@ struct FoldingCalendar: View {
                     .transition(.identity)
                 }
             }
+            .opacity(slideOrigin == nil ? 1 : 0)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .overlay(alignment: .topLeading) { if let slideOrigin { weeks(from: slideOrigin) } }
             .clipped()
             Capsule().fill(.white.opacity(0.35)).frame(width: 32, height: 4)
                 .frame(maxWidth: .infinity, minHeight: 20)
@@ -55,14 +77,36 @@ struct FoldingCalendar: View {
         }
         .padding(.horizontal, 10).padding(.top, 4)
         .glassCard()
-        .contentShape(Rectangle())
+        .contentShape(ReachBelow(points: justSwiped ? 320 : 0))
+        .task(id: slides) {
+            guard justSwiped, (try? await Task.sleep(for: .seconds(1.2))) != nil else { return }
+            justSwiped = false
+        }
         // Before the page's own scrolling and the swipe between tabs.
         .highPriorityGesture(DragGesture(minimumDistance: 12, coordinateSpace: .global).onChanged(drag).onEnded(settle))
         .onAppear { progress = open ? 1 : 0 }
-        .onChange(of: open) { showSelected(); animate() }
+        .onChange(of: open) { slideOrigin = nil; showSelected(); animate() }
+        .onChange(of: week) { _, now in if now != aim { slideOrigin = nil } }   // it was changed another way
         .onChange(of: selected) { showSelected() }
         .accessibilityAction(named: open ? "Next month" : "Next week") { step(1) }
         .accessibilityAction(named: open ? "Previous month" : "Previous week") { step(-1) }
+    }
+
+    /// This week and the ones beside it, while they move.
+    private func weeks(from origin: Int) -> some View {
+        Sliding(slide: slide) {
+            ZStack(alignment: .topLeading) {
+                ForEach([week - 1, week, week + 1], id: \.self) { n in
+                    HStack(alignment: .top, spacing: 2) {
+                        ForEach(Week.weekDates(mondayIso: Week.addDays(Self.firstMonday, n * 7)), id: \.self) { day($0, inWeek: true) }
+                    }
+                    .frame(width: width)
+                    .offset(x: CGFloat(n - origin) * width)
+                    .transition(.identity)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     private var heading: some View {
@@ -131,8 +175,11 @@ struct FoldingCalendar: View {
 
     private func drag(_ g: DragGesture.Value) {
         let (dx, dy) = (g.translation.width, g.translation.height)
+        if pull != nil { return follow(dx) }
         if dragStart == nil {
+            if !open, !reduceMotion, abs(dx) > abs(dy) { return grab(dx) }
             guard abs(dy) > abs(dx), open || dy > 0 else { return }
+            slideOrigin = nil
             if !open, !sameMonth(selected) { month = selected }
             dragStart = progress
         }
@@ -142,6 +189,7 @@ struct FoldingCalendar: View {
 
     private func settle(_ g: DragGesture.Value) {
         let (dx, dy) = (g.translation.width, g.translation.height)
+        if pull != nil { return release(flick: g.predictedEndTranslation.width - dx, speed: g.velocity.width) }
         guard dragStart != nil else {
             if let by = CalendarFold.step(sideways: dx, vertical: dy) { step(by) }
             else if !open, dy < 0 { onReveal() }
@@ -150,6 +198,43 @@ struct FoldingCalendar: View {
         dragStart = nil
         let travelled = reduceMotion ? dy / (rowHeight * CGFloat(rows.count - 1)) + (open ? 1 : 0) : progress
         setOpen(CalendarFold.settlesOpen(progress: travelled, flick: g.predictedEndTranslation.height - dy, from: open))
+    }
+
+    // MARK: - Sliding between weeks
+
+    /// Where the weeks rest when this one is in the middle.
+    private var restingX: CGFloat { CGFloat((slideOrigin ?? week) - week) * width }
+
+    private func grab(_ finger: CGFloat) {
+        if slideOrigin == nil {
+            slideOrigin = week
+            slide.x = 0
+            slide.shown = 0
+        }
+        slides += 1
+        pull = (finger, slide.shown)
+    }
+
+    private func follow(_ finger: CGFloat) {
+        guard let pull else { return }
+        slide.x = min(restingX + width, max(restingX - width, pull.x + finger - pull.finger))
+    }
+
+    private func release(flick: CGFloat, speed: CGFloat) {
+        pull = nil
+        let by = CalendarFold.page(pulled: slide.x - restingX, flick: flick, width: width)
+        let end = restingX - CGFloat(by) * width, left = end - slide.x
+        aim = week + by
+        if by != 0 {
+            withAnimation(.smooth(duration: 0.35)) { onStepWeek(by) }
+            justSwiped = true
+        }
+        // Carries on at the finger's speed.
+        let push = abs(left) > 1 ? min(12, max(-12, speed / left)) : 0
+        slides += 1
+        withAnimation(.interpolatingSpring(duration: 0.36, bounce: 0, initialVelocity: push)) { slide.x = end } completion: { [slides] in
+            if slides == self.slides { slideOrigin = nil }
+        }
     }
 
     private func step(_ by: Int) {
@@ -168,8 +253,8 @@ struct FoldingCalendar: View {
     /// week's row, icons and distances shrink into the dots.
     private func day(_ date: String, inWeek: Bool) -> some View {
         let isSelected = date == selected
-        let planned = store.monthWorkouts[date] ?? [], loaded = store.workoutsByDate[date]
-        let workouts = inWeek ? loaded ?? (store.phase == .loading ? planned : []) : planned
+        let planned = store.monthWorkouts[date] ?? []
+        let workouts = inWeek ? store.workouts(on: date) : planned
         return Button { onPick(date) } label: {
             VStack(spacing: 4) {
                 number(date)
@@ -220,6 +305,14 @@ struct FoldingCalendar: View {
             Text(text ?? " ").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.85))
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
+    }
+}
+
+/// A touch area that reaches past the bottom of its view.
+private struct ReachBelow: Shape {
+    let points: CGFloat
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + points))
     }
 }
 

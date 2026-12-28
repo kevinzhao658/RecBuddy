@@ -111,6 +111,14 @@ import UIKit
         #expect(CalendarFold.step(sideways: 20, vertical: 0) == nil)
         #expect(CalendarFold.step(sideways: 80, vertical: 90) == nil)
     }
+    @Test func aSidewaysPullLandsOnAWeek() {
+        #expect(CalendarFold.page(pulled: -140, flick: 0, width: 360) == 1)
+        #expect(CalendarFold.page(pulled: 140, flick: 0, width: 360) == -1)
+        #expect(CalendarFold.page(pulled: -80, flick: 0, width: 360) == 0)      // not far enough
+        #expect(CalendarFold.page(pulled: -30, flick: -200, width: 360) == 1)   // a quick flick
+        #expect(CalendarFold.page(pulled: -200, flick: 150, width: 360) == 0)   // flicked back
+        #expect(CalendarFold.page(pulled: -200, flick: 0, width: 0) == 0)
+    }
     @Test func theMonthIsSplitIntoWeeks() {
         let rows = CalendarFold.rows(month: "2026-12-26")
         #expect(rows.count == 5)
