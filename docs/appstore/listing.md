@@ -108,10 +108,9 @@ RecBuddy has a whole new look, and coaches can now use the iPhone app.
 | Contact email (App Review) | `kevinzhao658@gmail.com` *(private to Apple; support@recbuddy.app is the public one)* |
 
 ## Screenshots (iPhone only)
-The 1.1 set lives in `screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max
-simulator, demo athlete data). Upload in file order. App Store Connect scales
-the 6.9" set down for smaller iPhones, so the older `iphone-6.5/` set (1.0, Sep
-2026) is not needed for 1.1.
+The 1.3 set lives in `screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max
+simulator, sample data): today, athletes, workout detail, coach chat, log a run,
+month view, backgrounds. Upload them in that order.
 
 > No iPad screenshots needed — the app is iPhone-only.
 
