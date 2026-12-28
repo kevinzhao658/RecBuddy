@@ -34,6 +34,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     @State private var monthOpen = false
     @State private var monthAnchor: String = Week.todayISO()
     @State private var finishError: String?
+    @State private var pageHeight: CGFloat = 0
     @State private var router = AppRouter.shared
     @State private var clock = DayClock.shared
     @LessMotion private var reduceMotion
@@ -61,10 +62,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             && router.tab == .calendar && store.phase != .loading
     }
 
-    /// While a new week loads, the month already knows what's on the day.
-    private var dayWorkouts: [Workout] {
-        store.workoutsByDate[selectedDate] ?? (store.phase == .loading ? store.monthWorkouts[selectedDate] : nil) ?? []
-    }
+    private var dayWorkouts: [Workout] { store.workouts(on: selectedDate) }
 
     var body: some View {
         ScrollViewReader { page in
@@ -80,7 +78,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                 VStack(spacing: 16) {
                     DayFocusView(workouts: dayWorkouts, extras: store.standaloneByDate[selectedDate] ?? [],
                                  actuals: store.actualsByWorkout, holding: justFinished, isToday: selectedDate == clock.today,
-                                 isLoading: store.phase == .loading && dayWorkouts.isEmpty, emptyText: emptyDayText,
+                                 isLoading: store.phase == .loading && dayWorkouts.isEmpty && !store.knows(selectedDate), emptyText: emptyDayText,
                                  unit: unit, canFinish: { store.canFinish($0, today: clock.today) }, onOpen: { selected = $0 },
                                  onOpenExtra: { selectedExtra = $0 }, onFinish: finish)
                         .id(selectedDate)   // another day starts fresh
@@ -89,7 +87,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                 .padding(.vertical, 16)
                 FoldingCalendar(store: store, selected: selectedDate, unit: unit, open: $monthOpen, month: $monthAnchor,
                                 onPick: pickDay, onToday: goToToday,
-                                onStepWeek: { by in Task { await store.goToWeek(offset: by) } },
+                                onStepWeek: stepWeek,
                                 onReveal: { reveal(page) })
                 if case .error(let msg) = store.phase {
                     Label(msg, systemImage: "wifi.exclamationmark").foregroundStyle(.red).font(.footnote)
@@ -97,10 +95,12 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 56) // clears the tab bar
+            .frame(minHeight: pageHeight, alignment: .top)
             .overlayPreferenceValue(MilesSpots.self) { spots in milesInFlight(spots) }
             .id(Self.pageId)
         }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: { pageHeight = $0 }
         .boltRefreshable { await refresh() }
         .background(SceneBackground(tab: .calendar, vignette: true))
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
@@ -143,7 +143,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
 
     private var emptyDayText: String {
         let weekIsEmpty = store.weekDates.allSatisfy {
-            (store.workoutsByDate[$0] ?? []).isEmpty && (store.standaloneByDate[$0] ?? []).isEmpty
+            store.workouts(on: $0).isEmpty && (store.standaloneByDate[$0] ?? []).isEmpty
         }
         return weekIsEmpty ? emptyWeekText : "Enjoy the day off."
     }
@@ -155,6 +155,12 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             selectedDate = date
         }
         if !store.weekDates.contains(date) { Task { await show(day: date) } }
+    }
+
+    private func stepWeek(_ by: Int) {
+        store.showWeek(offset: by)
+        selectedDate = WeekStripLogic.defaultSelection(weekDates: store.weekDates, today: clock.today)
+        Task { await store.refresh() }
     }
 
     private static var pageId: String { "page" }
