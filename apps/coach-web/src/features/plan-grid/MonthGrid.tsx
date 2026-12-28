@@ -166,8 +166,8 @@ export function MonthGrid({ anchor, byDate, selectedDate, canEdit = true, actual
   return (
     <div className="overflow-x-auto"><div className="rb-card min-w-[560px] overflow-hidden p-0">
       <div className="grid grid-cols-8 border-b border-line">
-        {DOW.map((d) => <div key={d} className="border-r border-line px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-text-mute">{d}</div>)}
-        <div className="px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-accent">{mode === 'cross' ? 'Weekly cross volume' : 'Weekly volume'}</div>
+        {DOW.map((d) => <div key={d} className="border-r border-line px-2 py-2 text-center text-[11px] font-semibold text-text-mute">{d}</div>)}
+        <div className="px-2 py-2 text-center text-[11px] font-semibold text-accent">{mode === 'cross' ? 'Weekly cross volume' : 'Weekly volume'}</div>
       </div>
       <div className="grid grid-cols-8">
         {weeks.map((week) => (

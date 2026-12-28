@@ -9,9 +9,10 @@ enum RB {
     static let bg        = Color(red: 0x0A/255, green: 0x0C/255, blue: 0x08/255) // #0A0C08 (matches web --color-bg)
     static let surface   = Color(red: 0x15/255, green: 0x18/255, blue: 0x10/255) // cards
     static let surface2  = Color(red: 0x1D/255, green: 0x21/255, blue: 0x16/255) // fields / raised
+    static let fill      = Color.white.opacity(0.12)                              // small tiles inside a glass card
     static let line      = Color.white.opacity(0.08)                              // hairlines
-    static let textMute  = Color.white.opacity(0.55)
-    static let textFaint = Color.white.opacity(0.35)
+    static let textMute  = Color.white.opacity(0.75)
+    static let textFaint = Color.white.opacity(0.55)
 
     // ── Brushed-metal treatment (mirrors theme.css --rb-surface/--rb-bevel) ──
     /// Diagonal dark-metal card gradient: #23271B → #181B12 → #0E100A at 157°.
@@ -56,39 +57,38 @@ extension View {
     func metalSilver() -> some View { modifier(MetalText(edge: RB.metalSilverEdge)) }
 }
 
-/// Uppercase letter-spaced section label ("EMAIL", "WEEKLY MILEAGE", "COACH'S NOTE").
+/// Small section label in sentence case ("Email", "Coach's note").
 /// Pass `color` to override the default textMute tint (e.g. RB.accent for plan-week header).
 struct RBLabel: View {
     let text: String
     var color: Color? = nil
-    /// Positional init so callers can write `RBLabel("TITLE")` or `RBLabel("TITLE", color: RB.accent)`.
+    /// Positional init so callers can write `RBLabel("Title")` or `RBLabel("Title", color: RB.accent)`.
     init(_ text: String, color: Color? = nil) {
         self.text = text
         self.color = color
     }
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.semibold))
-            .kerning(1.2)
+        Text(text)
+            .font(.caption.weight(.semibold))
             .foregroundStyle(color ?? RB.textMute)
     }
 }
 
-/// The volt pill CTA — glowing lime, italic heavy condensed uppercase (reference: LOG IN / MARK AS COMPLETE).
+/// The volt pill CTA: glowing lime, heavy italic capitals. The one place the app
+/// uses all caps. Not condensed: that width has no italic, so the slant is lost.
 struct VoltButtonStyle: ButtonStyle {
     var prominent = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.heavy))
             .italic()
-            .fontWidth(.condensed)
             .textCase(.uppercase)
-            .kerning(0.5)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(prominent ? RB.accent : RB.surface2)
             .foregroundStyle(prominent ? RB.onAccent : .white)
-            .clipShape(Capsule())
+            .glass(or: prominent ? RB.accent : nil, in: Capsule())
             .contentShape(Capsule()) // whole pill tappable
             .shadow(color: prominent ? RB.accent.opacity(configuration.isPressed ? 0.15 : 0.45) : .clear,
                     radius: 14, y: 2)
@@ -96,27 +96,14 @@ struct VoltButtonStyle: ButtonStyle {
     }
 }
 
-/// Card container matching the mockups: brushed-metal gradient, beveled top
-/// edge, hairline ring, deep drop shadow (theme.css .rb-card / --rb-bevel).
+/// The app's card: clear glass over the scene. Highlighted ones ask for attention.
 struct RBCard: ViewModifier {
     var highlighted = false
     func body(content: Content) -> some View {
         content
-            .background(RB.metalSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay( // bevel: light machined edge fading from the top
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(LinearGradient(colors: [.white.opacity(0.14), .clear],
-                                           startPoint: .top, endPoint: .center),
-                            lineWidth: 1)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(highlighted ? Color.white.opacity(0.7) : RB.line,
-                            lineWidth: highlighted ? 1.5 : 1)
-            )
-            .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
-            .shadow(color: .black.opacity(0.45), radius: 14, y: 8)
+            .glassCard(radius: 16)
+            .overlay(RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(.white.opacity(highlighted ? 0.7 : 0), lineWidth: 1.5))
     }
 }
 extension View {
@@ -128,15 +115,28 @@ struct RBField: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 14).padding(.vertical, 13)
-            .background(RB.metalSurface2)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(RB.line, lineWidth: 1))
+            .glass(in: RoundedRectangle(cornerRadius: 12))
     }
 }
 extension View {
     func rbField() -> some View { modifier(RBField()) }
 }
 
+
+/// The line under the wordmark, in the same slanted letters.
+struct Tagline: View {
+    var body: some View {
+        Text("UNLEASH YOURSELF")
+            .font(.custom("SairaCondensed-ExtraBold", fixedSize: 16))
+            .foregroundStyle(.white.opacity(0.88))
+            .shadow(color: .black.opacity(0.5), radius: 1.5, y: 1)
+            .fixedSize()
+            .transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.21, d: 1, tx: 0, ty: 0))
+            // The slant leaves the wordmark's letters left of its center; this lines up with them.
+            .offset(x: -5.5)
+            .accessibilityLabel("Unleash yourself")
+    }
+}
 
 /// The RecBuddy wordmark — Saira Condensed ExtraBold (bundled), synthetic
 /// italic, -0.03em tracking, two-tone embossed metal. Mirrors the coach web

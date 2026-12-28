@@ -7,6 +7,7 @@ import { fmtDist, fmtPace } from '../../lib/units'
 import { estMinutes } from '../../lib/estMinutes'
 import { fmtDur } from '../../lib/fmtDur'
 import { fmtShortDate } from '../../lib/week'
+import { creatorLabel } from '../../lib/workoutCreator'
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const weekday = (iso: string) => {
@@ -34,9 +35,9 @@ export function MonthDayModal({ open, date, workouts, onPick, onClose, extras, o
     <Modal open={open} onClose={onClose}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{weekday(date)}</p>
+          <p className="text-[11px] font-semibold text-accent">{weekday(date)}</p>
           <p className="font-display text-lg font-bold tracking-tight text-text">{fmtShortDate(date)}</p>
-          <p className="mt-0.5 text-xs text-text-mute">{workouts.length} workouts · tap one to edit</p>
+          <p className="mt-0.5 text-xs text-text-mute">{workouts.length} workouts · tap one to open</p>
         </div>
         <button aria-label="Close" onClick={onClose}
           className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-text-faint hover:bg-chip hover:text-text">✕</button>
@@ -62,6 +63,7 @@ export function MonthDayModal({ open, date, workouts, onPick, onClose, extras, o
                   && <span>{fmtDist(w.dist, unit)} {unit} · {fmtPace(w.pace, unit)}</span>}
                 {mins > 0 && <span>{fmtDur(mins)}</span>}
               </div>
+              {creatorLabel(w) && <p className="mt-1.5 text-xs text-text-mute">{creatorLabel(w)}</p>}
               {w.note && <p className="mt-1.5 line-clamp-2 text-xs text-text-faint">{w.note}</p>}
             </button>
           )

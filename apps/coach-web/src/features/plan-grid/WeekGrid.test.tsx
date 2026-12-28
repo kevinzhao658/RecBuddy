@@ -3,7 +3,7 @@ import { DndContext } from '@dnd-kit/core'
 import { WeekGrid } from './WeekGrid'
 
 const wk = (id: string, title: string) =>
-  ({ id, title, date: '2026-09-07', type: 'easy', dist: 4, pace: '9:00/mi', status: 'planned', sets: [] }) as any
+  ({ id, title, date: '2026-09-07', type: 'easy', dist: 4, pace: '9:00/mi', status: 'planned', sets: [], can_edit_workout: true }) as any
 
 // Two workouts on Monday, everything else empty.
 const week = [[wk('w1', 'AM Shakeout'), wk('w2', 'PM Track')], [], [], [], [], [], []]
@@ -65,4 +65,13 @@ test('an extra activity on an empty day renders as a full card, not the big add 
   expect(screen.getByText(/5\.2 mi · 46:48/)).toBeInTheDocument()
   // The day still offers Add (the slim sliver), like any occupied day.
   expect(screen.getAllByRole('button', { name: /add workout/i }).length).toBe(7)
+})
+
+test("a workout I can't change can't be dragged, but can still be copied", () => {
+  const { onCopy } = renderGrid({ canEdit: true, week: [[{ ...wk('w1', 'Hers'), can_edit_workout: false }], [wk('w2', 'Mine')], [], [], [], [], []] })
+  // dnd-kit marks a draggable card with this role description.
+  expect(screen.getByText('Hers').closest('[aria-roledescription="draggable"]')).toBeNull()
+  expect(screen.getByText('Mine').closest('[aria-roledescription="draggable"]')).not.toBeNull()
+  fireEvent.click(screen.getAllByRole('button', { name: /copy workout/i })[0])
+  expect(onCopy).toHaveBeenCalledWith(expect.objectContaining({ id: 'w1' }))
 })

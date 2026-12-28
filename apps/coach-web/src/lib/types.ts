@@ -21,6 +21,11 @@ export interface Workout {
   id: string; plan_id: string; athlete_id: string; date: string; type: WorkoutType
   title: string; dist: number | null; pace: string | null; est_minutes: number | null
   dur: number | null; note: string | null; sets: [string, string][]; status: WorkoutStatus
+  /** Decided by the server for whoever is signed in. False once completed. */
+  can_edit_workout: boolean
+  /** True: a coach planned it. False: the athlete added it. Null: made before this was recorded. */
+  created_by_coach: boolean | null
+  created_by_name: string | null
 }
 /** An athlete-logged result for a workout (workout_actuals row). */
 export interface Actual {

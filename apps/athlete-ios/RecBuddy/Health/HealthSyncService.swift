@@ -24,6 +24,7 @@ final class HealthSyncService {
     private func coordinator(for athleteId: String) -> HealthSyncCoordinator {
         if let coordinator, coordinatorAthleteId == athleteId { return coordinator }
         let c = HealthSyncCoordinator(provider: gateway, sink: SupabaseLogSink(athleteId: athleteId), state: state)
+        c.onFinished = { FinishedWorkouts.shared.add($0) }
         coordinator = c
         coordinatorAthleteId = athleteId
         return c

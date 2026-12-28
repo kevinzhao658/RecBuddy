@@ -1,39 +1,41 @@
 import SwiftUI
 
-/// The "Sprint" opening: shown while the session restores. It starts from the
-/// exact frame of the launch screen (the wordmark centered on the full screen,
-/// see LaunchWordmark), rocks back and lunges forward with speed lines, then a
-/// sheen runs across the metal until the app is ready.
+/// The "First light" opening, shown while the session restores. It starts from
+/// the exact frame of the launch screen (the wordmark centered on black, see
+/// LaunchWordmark). The chosen background then brightens from the horizon up,
+/// and glows gently until the app is ready.
 struct SplashView: View {
     /// Wordmark size; LaunchWordmark is rendered from this same size.
     static let wordmarkSize: CGFloat = 46
-    /// Length of the opening move (every keyframe track ends by 0.85 s); the
-    /// app is built only after this, since building it stalls animation frames.
-    static let introSeconds = 0.9
+    /// Length of the opening. The app is built only after this, since building
+    /// it stalls animation frames.
+    static let introSeconds = 1.5
 
     /// The splash stays while the session is loading, and also until the
-    /// opening move has played once, so a fast sign-in never cuts it off.
+    /// opening has played once, so a fast sign-in never cuts it off.
     static func isShowing(loading: Bool, introDone: Bool) -> Bool { loading || !introDone }
 
     var onIntroDone: () -> Void = {}
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var started = false
-    @State private var sheenX: CGFloat = -1
-
-    private struct Pose {
-        var x: CGFloat = 0
-        var shear: CGFloat = 0           // added to the wordmark's own slant
-        var streakScale: CGFloat = 0
-        var streakOpacity: Double = 0
-        var streakShift: CGFloat = 0
-        var tagline: Double = 0
-    }
+    @LessMotion private var reduceMotion
+    /// The light has come up.
+    @State private var lit = false
+    @State private var tagline = false
+    /// Waiting for a slow sign-in: the light eases down and up again.
+    @State private var resting = false
 
     var body: some View {
         ZStack {
             RB.bg
-            wordmark
+            SceneBackground(tab: .calendar).opacity(lit ? 1 : 0)
+            sky
+            Wordmark(size: Self.wordmarkSize)
+                .shadow(color: RB.accent.opacity(lit ? 0.35 : 0), radius: 14)
+                .overlay(alignment: .bottom) {
+                    Tagline()
+                        .opacity(tagline || reduceMotion ? 1 : 0)
+                        .alignmentGuide(.bottom) { d in d[.top] - 10 }
+                }
         }
         .ignoresSafeArea() // centered on the whole screen, like the launch image
         .task {
@@ -41,121 +43,29 @@ struct SplashView: View {
                 onIntroDone()
                 return
             }
-            started = true
+            withAnimation(.timingCurve(0.3, 0.1, 0.25, 1, duration: Self.introSeconds - 0.1)) { lit = true }
+            withAnimation(.easeOut(duration: 0.5).delay(0.7)) { tagline = true }
             try? await Task.sleep(for: .seconds(Self.introSeconds))
             onIntroDone()
-            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: false)) { sheenX = 1 }
+            withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { resting = true }
         }
     }
 
-    private var wordmark: some View {
-        Wordmark(size: Self.wordmarkSize)
-            .overlay { sheen }
-            .overlay(alignment: .leading) { streaks }
-            .overlay(alignment: .bottom) { tagline }
-            .keyframeAnimator(initialValue: Pose(), trigger: started) { content, p in
-                content
-                    .transformEffect(CGAffineTransform(a: 1, b: 0, c: p.shear, d: 1,
-                                                       tx: -p.shear * Self.wordmarkSize / 2, ty: 0))
-                    .offset(x: p.x)
-                    .environment(\.splashPose, SplashPoseValue(p.streakScale, p.streakOpacity, p.streakShift, reduceMotion ? 1 : p.tagline))
-            } keyframes: { _ in
-                KeyframeTrack(\.x) {
-                    CubicKeyframe(-15, duration: 0.21)
-                    CubicKeyframe(12, duration: 0.21)
-                    CubicKeyframe(0, duration: 0.28)
-                }
-                KeyframeTrack(\.shear) {
-                    CubicKeyframe(0.07, duration: 0.21)   // leans back
-                    CubicKeyframe(-0.14, duration: 0.21)  // drives forward
-                    CubicKeyframe(0, duration: 0.28)
-                }
-                KeyframeTrack(\.streakScale) {
-                    LinearKeyframe(0, duration: 0.22)
-                    CubicKeyframe(1, duration: 0.22)
-                }
-                KeyframeTrack(\.streakOpacity) {
-                    LinearKeyframe(0, duration: 0.22)
-                    CubicKeyframe(0.9, duration: 0.22)
-                    CubicKeyframe(0, duration: 0.33)
-                }
-                KeyframeTrack(\.streakShift) {
-                    LinearKeyframe(0, duration: 0.44)
-                    CubicKeyframe(-24, duration: 0.33)
-                }
-                KeyframeTrack(\.tagline) {
-                    LinearKeyframe(0, duration: 0.45)
-                    CubicKeyframe(1, duration: 0.4)
+    /// The bright half of the scene, rising from behind the horizon.
+    private var sky: some View {
+        SceneBackground(tab: .calendar, opening: true)
+            .scaleEffect(lit ? 1 : 1.12, anchor: UnitPoint(x: 0.5, y: 0.65))
+            .mask {
+                GeometryReader { space in
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25),
+                                           .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: space.size.height * 1.6)
+                        // From just behind the horizon to the whole sky.
+                        .offset(y: space.size.height * (lit ? -0.55 : 0.45))
                 }
             }
-    }
-
-    /// A light band that sweeps across the letters only.
-    private var sheen: some View {
-        GeometryReader { g in
-            LinearGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .white.opacity(0.9), location: 0.5),
-                                   .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-                .frame(width: g.size.width * 0.45)
-                .offset(x: sheenX * g.size.width * 1.1 + g.size.width * 0.28)
-        }
-        .mask(Wordmark(size: Self.wordmarkSize, metal: false))
-        .opacity(sheenX > -1 ? 1 : 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private var streaks: some View { SpeedLines().accessibilityHidden(true) }
-
-    private var tagline: some View {
-        Tagline().alignmentGuide(.bottom) { d in d[.top] - 10 }
-    }
-}
-
-// The keyframe pose reaches the overlays through the environment, so they
-// animate without re-laying out the wordmark.
-struct SplashPoseValue {
-    var streakScale: CGFloat, streakOpacity: Double, streakShift: CGFloat, tagline: Double
-    init(_ s: CGFloat = 0, _ o: Double = 0, _ x: CGFloat = 0, _ t: Double = 0) {
-        streakScale = s; streakOpacity = o; streakShift = x; tagline = t
-    }
-}
-private struct SplashPoseKey: EnvironmentKey { static let defaultValue = SplashPoseValue() }
-extension EnvironmentValues {
-    var splashPose: SplashPoseValue {
-        get { self[SplashPoseKey.self] }
-        set { self[SplashPoseKey.self] = newValue }
-    }
-}
-
-private struct SpeedLines: View {
-    @Environment(\.splashPose) private var pose
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            line(49); line(70); line(38)
-        }
-        .scaleEffect(x: pose.streakScale, y: 1, anchor: .trailing)
-        .opacity(pose.streakOpacity)
-        .offset(x: pose.streakShift)
-        .alignmentGuide(.leading) { d in d[.trailing] + 6 } // trail off the wordmark's left edge
-    }
-    private func line(_ w: CGFloat) -> some View {
-        Capsule()
-            .fill(LinearGradient(colors: [.clear, RB.accent], startPoint: .leading, endPoint: .trailing))
-            .frame(width: w, height: 3)
-    }
-}
-
-private struct Tagline: View {
-    @Environment(\.splashPose) private var pose
-    var body: some View {
-        Text("UNLEASH YOURSELF")
-            .font(.caption)
-            .kerning(3)
-            .foregroundStyle(RB.textMute)
-            .fixedSize()
-            .opacity(pose.tagline)
+            .opacity(lit ? (resting ? 0.6 : 0.95) : 0)
     }
 }
 

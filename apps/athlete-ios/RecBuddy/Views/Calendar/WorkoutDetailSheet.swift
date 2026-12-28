@@ -7,9 +7,18 @@ struct WorkoutDetailSheet: View {
     /// Pre-fetched actual for workouts outside the store's loaded week —
     /// the chat trace passes it so the logged-run section still renders.
     var fetchedActual: WorkoutActual? = nil
+    /// Runs after an edit, with the days it touched. Nil hides Edit (from chat).
+    var onEdited: ((Set<String>) -> Void)? = nil
+    /// The athlete, when a coach opened this from their calendar.
+    var athleteName: String? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var session
+    @Environment(CoachSettingsStore.self) private var coachSettings
+    @Environment(CelebrationRain.self) private var rain
+    @State private var celebrations: CelebrationsStore?
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var logOpen = false
+    @State private var editOpen = false
     @State private var busy = false
     @State private var error: String?
 
@@ -17,6 +26,12 @@ struct WorkoutDetailSheet: View {
         store.workoutsByDate[workout.date]?.first { $0.id == workout.id } ?? workout
     }
     private var actual: WorkoutActual? { store.actualsByWorkout[workout.id] ?? fetchedActual }
+
+    /// False when a coach opened an athlete's workout from chat: view only.
+    private var isMine: Bool { store.canLog(workout) }
+    private var athleteFirstName: String? { athleteName?.split(separator: " ").first.map(String.init) }
+    /// Hidden while the workout isn't done; they come back when it is.
+    private var shownCelebrations: CelebrationsStore? { live.status == "done" ? celebrations : nil }
 
     var body: some View {
         // NOTE: previously a ZStack with an ignoresSafeArea gradient overlay +
@@ -29,18 +44,27 @@ struct WorkoutDetailSheet: View {
                     HStack {
                         typeChip
                         Spacer()
-                        if session.hasCoach == true { messageCoachButton }
+                        if isMine, session.hasCoach == true { messageCoachButton }
+                        if live.isEditable, onEdited != nil { editButton }
                         closeButton
                     }
 
                     // Date + title
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(Week.fmtDayDate(live.date))
+                        Text([athleteName, Week.fmtDayDate(live.date)].compactMap { $0 }.joined(separator: ", "))
                             .font(.caption)
                             .foregroundStyle(RB.textMute)
                         Text(live.title)
                             .font(.largeTitle.bold())
                             .foregroundStyle(.white)
+                            .lineLimit(textSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.5)
+                        if let line = live.attribution(isOwn: store.isOwn) {
+                            Text(line).font(.subheadline).foregroundStyle(RB.textMute)
+                        }
+                    }
+
+                    if let items = shownCelebrations?.items, !items.isEmpty {
+                        CelebrationBadges(items: items)
                     }
 
                     // Stat tiles
@@ -49,7 +73,7 @@ struct WorkoutDetailSheet: View {
                     // Workout structure
                     if !live.sets.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("WORKOUT STRUCTURE")
+                            RBLabel("Workout structure")
                             structureCard
                         }
                     }
@@ -57,7 +81,7 @@ struct WorkoutDetailSheet: View {
                     // Coach's note (lighter option: text only with "Coach" caption)
                     if let note = live.note, !note.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("COACH'S NOTE")
+                            RBLabel(live.createdByCoach == false ? "Note" : "Coach's note")
                             noteCard(note)
                         }
                     }
@@ -65,7 +89,7 @@ struct WorkoutDetailSheet: View {
                     // Logged run card
                     if let a = actual {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("YOUR LOGGED RUN")
+                            RBLabel(isMine ? "Your logged run" : "Logged run")
                             loggedRunCard(a)
                         }
                     }
@@ -78,9 +102,9 @@ struct WorkoutDetailSheet: View {
                 .padding(.top, 20)
                 .padding(.bottom, 20)
         }
-        .background(RB.bg.ignoresSafeArea())
+        .background(SceneBackground())
         .safeAreaInset(edge: .bottom) {
-            if live.type != "rest" {
+            if isMine, live.type != "rest" {
                 VStack(spacing: 10) {
                     if live.status == "done" {
                         // Edit in place — no unmark-and-relog needed to fix a note.
@@ -108,10 +132,25 @@ struct WorkoutDetailSheet: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
-                .background(RB.bg.opacity(0.96))
+                .fadeBar()
+            } else if !isMine {
+                coachBar
             }
         }
+        .task(id: live.status) {
+            guard live.status == "done", let me = session.profile?.id else { return }
+            let store = celebrations ?? CelebrationsStore(workoutId: live.id, me: me)
+            celebrations = store
+            await store.load()
+        }
+        .onChange(of: rain.arrivals) { Task { await celebrations?.load() } }
         .presentationDetents([.large])
+        .sheet(isPresented: $editOpen) {
+            WorkoutFormView(form: WorkoutForm(isOwn: store.isOwn, editing: live)) { days in
+                onEdited?(days)
+                dismiss() // it may have moved or be gone
+            }
+        }
         .sheet(isPresented: $logOpen) {
             // Done + actual present -> edit that log; otherwise a fresh completion.
             LogRunSheet(workout: live, store: store, unit: unit,
@@ -119,25 +158,56 @@ struct WorkoutDetailSheet: View {
         }
     }
 
-    // MARK: - Message coach about this
+    // MARK: - Coach's actions
 
-    /// Opens chat with this workout attached to the composer.
+    @ViewBuilder private var coachBar: some View {
+        let celebrate = shownCelebrations.flatMap { $0.loaded ? $0 : nil }
+        if athleteFirstName != nil || celebrate != nil {
+            VStack(spacing: 14) {
+                if let athleteFirstName {
+                    Button("Message \(athleteFirstName)") { messageAboutThis() }
+                        .buttonStyle(VoltButtonStyle(prominent: false))
+                }
+                if let celebrate {
+                    CelebrateBar(store: celebrate, saved: coachSettings.settings.celebrationEmojis, athlete: athleteFirstName)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .fadeBar()
+        }
+    }
+
+    // MARK: - Message about this
+
+    /// Opens the athlete's team chat with this workout attached to the composer.
+    private func messageAboutThis() {
+        AppRouter.shared.pendingWorkoutQuote = WorkoutQuote(
+            workoutId: live.id, date: live.date, type: live.type, title: live.title, athleteId: workout.athleteId)
+        AppRouter.shared.openChat = true
+        dismiss()
+    }
+
     private var messageCoachButton: some View {
-        Button {
-            AppRouter.shared.pendingWorkoutQuote = WorkoutQuote(
-                workoutId: live.id, date: live.date, type: live.type, title: live.title)
-            AppRouter.shared.openChat = true
-            dismiss()
-        } label: {
+        Button(action: messageAboutThis) {
             Image(systemName: "bubble.left.and.text.bubble.right")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(RB.surface2)
-                .clipShape(Circle())
+                .glass(in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Message coach about this workout")
+    }
+
+    private var editButton: some View {
+        Button { editOpen = true } label: {
+            Label("Edit", systemImage: "pencil")
+                .font(.footnote.weight(.semibold)).foregroundStyle(RB.accent)
+                .padding(.horizontal, 14).frame(height: 36)
+                .glass(in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Type Chip
@@ -147,14 +217,13 @@ struct WorkoutDetailSheet: View {
             Image(systemName: TypeBadge.symbol(for: live.type))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(TypeBadge.tint(for: live.type))
-            Text(live.type.capitalized)
+            Text(TypeBadge.name(for: live.type))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RB.surface2)
-        .clipShape(Capsule())
+        .glass(in: Capsule())
     }
 
     // MARK: - Close Button
@@ -162,9 +231,9 @@ struct WorkoutDetailSheet: View {
     private var closeButton: some View {
         Button { dismiss() } label: {
             ZStack {
-                Circle()
-                    .fill(RB.surface2)
+                Color.clear
                     .frame(width: 32, height: 32)
+                    .glass(in: Circle())
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(RB.textMute)
@@ -177,10 +246,10 @@ struct WorkoutDetailSheet: View {
     // MARK: - Stat Tiles
 
     private var statTilesRow: some View {
-        HStack(spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
             if let dist = live.dist {
                 statTile(
-                    label: "DISTANCE",
+                    label: "Distance",
                     main: Units.fmtDist(dist, unit),
                     sub: unit.rawValue
                 )
@@ -188,32 +257,33 @@ struct WorkoutDetailSheet: View {
             if let pace = live.pace, !pace.isEmpty {
                 let formatted = Units.fmtPace(pace, unit)
                 let (paceMain, paceSub) = splitPace(formatted)
-                statTile(label: "TARGET PACE", main: paceMain, sub: paceSub)
+                statTile(label: "Target pace", main: paceMain, sub: paceSub)
             }
             let est = EstMinutes.compute(
                 type: live.type, estMinutes: live.estMinutes,
                 dist: live.dist, pace: live.pace, dur: live.dur)
             if est > 0 {
-                statTile(label: "EST. TIME", main: "\(est)m", sub: "")
+                statTile(label: "Est. time", main: DialMath.timeText(est), sub: "")
             }
         }
     }
 
     private func statTile(label: String, main: String, sub: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 6) {
             RBLabel(label)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(main)
-                    .font(.title.bold())
+                    .font(.title3.bold())
                     .foregroundStyle(.white)
                 if !sub.isEmpty {
                     Text(sub)
                         .font(.footnote)
-                        .foregroundStyle(RB.textMute)
+                        .foregroundStyle(.white.opacity(0.8))
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1).minimumScaleFactor(0.6)   // one line at any length, so the tiles match
+        .frame(maxWidth: .infinity)
         .padding(12)
         .rbCard()
     }
@@ -240,7 +310,7 @@ struct WorkoutDetailSheet: View {
                     // Number chip
                     ZStack {
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(RB.surface2)
+                            .fill(RB.fill)
                             .frame(width: 28, height: 28)
                         Text("\(idx + 1)")
                             .font(.caption.weight(.semibold))
@@ -267,9 +337,11 @@ struct WorkoutDetailSheet: View {
 
     private func noteCard(_ note: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Coach")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(RB.textMute)
+            if live.createdByCoach != false {
+                Text("Coach")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(RB.textMute)
+            }
             Text(note)
                 .font(.body)
                 .foregroundStyle(.white)
@@ -283,12 +355,13 @@ struct WorkoutDetailSheet: View {
 
     private func loggedRunCard(_ a: WorkoutActual) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 24) {
-                loggedStat(label: "DISTANCE", value: "\(Units.fmtDist(a.dist, unit)) \(unit.rawValue)")
-                loggedStat(label: "PACE", value: Units.fmtPace(a.pace, unit))
-                loggedStat(label: "TIME", value: a.time)
+            HStack(spacing: 8) {
+                loggedStat(label: "Distance", value: "\(Units.fmtDist(a.dist, unit)) \(unit.rawValue)")
+                // Rides and swims have none.
+                if let pace = a.pace, !pace.isEmpty { loggedStat(label: "Pace", value: Units.fmtPace(pace, unit)) }
+                loggedStat(label: "Time", value: a.time)
                 if let hr = a.hr {
-                    loggedStat(label: "AVG HR", value: "\(hr)")
+                    loggedStat(label: "Avg HR", value: "\(hr)")
                 }
             }
             if let note = a.note, !note.isEmpty {
@@ -303,19 +376,24 @@ struct WorkoutDetailSheet: View {
     }
 
     private func loggedStat(label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 4) {
             RBLabel(label)
             Text(value)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(.white)
         }
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Actions
 
     private func setStatus(_ status: String) async {
         busy = true; error = nil
-        do { try await store.setStatus(live, to: status) }
+        do {
+            try await store.setStatus(live, to: status)
+            await store.refresh() // unlocking it can make it editable again
+        }
         catch { self.error = "Couldn't update — try again." }
         busy = false
     }

@@ -4,12 +4,15 @@ import SwiftUI
 /// first, then 1:1s and groups by recency. Tapping a row pushes ChatView.
 struct ChatsView: View {
     let profile: Profile
+    /// For the race goal in Settings.
+    let ownPlan: PlanStore
     @Environment(SessionStore.self) private var session
     @Environment(\.scenePhase) private var scenePhase
     @State private var store = ConversationsStore()
     @State private var path: [String] = []          // thread ids
     @State private var query = ""
     @State private var composing = false
+    @State private var settingsOpen = false
     @State private var openError: String?
     private let router = AppRouter.shared
 
@@ -24,30 +27,20 @@ struct ChatsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground(tab: .chat)
                 switch InboxDisplay.state(loaded: store.loaded, error: store.error, count: store.conversations.count) {
-                case .error: errorState
-                case .empty: emptyState
+                case .error: withHeader(errorState)
+                case .empty: withHeader(emptyState)
                 case .loading, .list: list
                 }
             }
-            .navigationTitle("Chats")
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { composing = true } label: {
-                        Image(systemName: "square.and.pencil")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(RB.accent)
-                    }
-                    .accessibilityLabel("New message")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { threadId in
                 ChatView(profile: profile, threadId: threadId,
                          conversation: store.conversations.first { $0.id == threadId })
                     .id(threadId)   // swapping the open thread must not reuse the old chat's state
                     .toolbar(.hidden, for: .navigationBar)
+                    .swipeToGoBack()
             }
         }
         .task { await store.load(); await store.subscribe(me: profile.id) }
@@ -57,22 +50,26 @@ struct ChatsView: View {
             if phase == .active { Task { await store.load() } }
         }
         .onChange(of: path) {
-            router.inConversation = !path.isEmpty
+            router.setPushed(!path.isEmpty, on: .chat)
             if path.isEmpty { Task { await store.load() } }  // unread refresh on return
         }
         // Push tap → open that thread.
         .onChange(of: router.openThreadId, initial: true) { _, id in
             guard let id else { return }
+            settingsOpen = false; composing = false   // the chat opens under a sheet otherwise
             path = [id]
             router.openThreadId = nil
         }
         // "Message coach about this" → open the team chat; ChatView attaches the workout.
         .onChange(of: router.pendingWorkoutQuote, initial: true) { _, q in
-            guard q != nil else { return }
-            Task { await openTeamChat() }
+            guard let q else { return }
+            Task { await openTeamChat(athleteId: q.athleteId) }
         }
         .alert(openError ?? "", isPresented: Binding(get: { openError != nil }, set: { if !$0 { openError = nil } })) {
             Button("OK", role: .cancel) {}
+        }
+        .sheet(isPresented: $settingsOpen, onDismiss: { Task { await ownPlan.refresh() } }) {
+            SettingsView(profile: profile, plan: ownPlan.plan)
         }
         .sheet(isPresented: $composing) {
             NewMessageView(store: store, me: profile.id) { threadId in
@@ -82,27 +79,47 @@ struct ChatsView: View {
         }
     }
 
-    private func openTeamChat() async {
-        if let team = store.conversations.first(where: { $0.isTeam && $0.teamAthleteId == profile.id }) {
+    private func openTeamChat(athleteId: String) async {
+        if let team = store.conversations.first(where: { $0.isTeam && $0.teamAthleteId == athleteId }) {
             path = [team.id]
-        } else if let id = try? await ChatShare.teamThreadId(athleteId: profile.id) {
+        } else if let id = try? await ChatShare.teamThreadId(athleteId: athleteId) {
             path = [id]
         } else {
             // Don't leave the workout queued for whichever chat opens next.
             router.pendingWorkoutQuote = nil
-            openError = "Couldn't open your team chat. Try again."
+            openError = "Couldn't open the team chat. Try again."
         }
     }
 
     // ── List ──────────────────────────────────────────────────────────────
 
+    private var header: some View {
+        let count = store.conversations.count
+        return ScreenHeader(initials: profile.initials, avatarUrl: profile.avatarUrl, photoLabel: "Settings",
+                            onPhoto: { settingsOpen = true }, title: "Chats",
+                            subtitle: store.loaded ? "\(count) \(count == 1 ? "chat" : "chats")" : nil) {
+            HeaderButton(icon: "square.and.pencil", label: "New message") { composing = true }
+        }
+    }
+
+    private func withHeader(_ message: some View) -> some View {
+        VStack(spacing: 0) {
+            header.padding(.horizontal, 16)
+            message.frame(maxHeight: .infinity)
+        }
+    }
+
     private var list: some View {
         List {
+            header
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             TextField("", text: $query, prompt: Text("Search").foregroundStyle(RB.textFaint))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(RB.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .glass(in: RoundedRectangle(cornerRadius: 10))
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 10, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
                 .accessibilityLabel("Search chats")
@@ -113,8 +130,9 @@ struct ChatsView: View {
             ForEach(filtered) { c in
                 Button { path.append(c.id) } label: { row(c) }
                     .buttonStyle(.plain)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparatorTint(RB.line)
+                    .listRowBackground(Color.clear.glassCard().padding(.horizontal, 16).padding(.vertical, 4))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 28, bottom: 8, trailing: 28))
+                    .listRowSeparator(.hidden)
                     .swipeActions(edge: .trailing) {
                         if !c.isTeam {
                             Button("Hide") { Task { try? await store.hide(threadId: c.id) } }
@@ -124,8 +142,10 @@ struct ChatsView: View {
             }
         }
         .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
-        .refreshable { await store.load() }
+        .boltRefreshable { await store.load() }
     }
 
     private func row(_ c: Conversation) -> some View {
@@ -139,12 +159,12 @@ struct ChatsView: View {
                         .lineLimit(1)
                     Spacer(minLength: 6)
                     if let at = c.lastAt {
-                        Text(Self.timeLabel(at)).font(.caption2).foregroundStyle(RB.textFaint)
+                        Text(Self.timeLabel(at)).font(.caption2).foregroundStyle(.white.opacity(0.8))
                     }
                 }
                 Text(c.previewLine(me: profile.id))
                     .font(.caption)
-                    .foregroundStyle(c.unread > 0 ? .white : RB.textMute)
+                    .foregroundStyle(.white.opacity(c.unread > 0 ? 1 : 0.85))
                     .lineLimit(1)
             }
             if c.unread > 0 {
@@ -162,12 +182,12 @@ struct ChatsView: View {
         let people = Array(c.members.prefix(2))
         ZStack {
             if people.count >= 2 {
-                avatar(people[0], size: 28).offset(x: -7, y: -7)
-                avatar(people[1], size: 28).offset(x: 7, y: 7)
+                avatar(people[0], size: 26).overlapped(by: 26, x: 18, y: 18).offset(x: -9, y: -9)
+                avatar(people[1], size: 26).offset(x: 9, y: 9)
             } else if let p = people.first {
                 avatar(p, size: 42)
             } else {
-                Circle().fill(RB.surface2).frame(width: 42, height: 42)
+                PersonAvatar(initials: "", url: nil, size: 42)
             }
         }
         .frame(width: 44, height: 44)
@@ -175,20 +195,7 @@ struct ChatsView: View {
     }
 
     private func avatar(_ m: ConversationMember, size: CGFloat) -> some View {
-        ZStack {
-            Circle().fill(RB.surface2)
-            if let url = m.avatarUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: {
-                    Text(m.initials).font(.system(size: size * 0.32, weight: .bold)).foregroundStyle(.white)
-                }
-                .frame(width: size, height: size)
-                .clipShape(Circle())
-            } else {
-                Text(m.initials).font(.system(size: size * 0.32, weight: .bold)).foregroundStyle(.white)
-            }
-        }
-        .frame(width: size, height: size)
-        .overlay(Circle().stroke(RB.bg, lineWidth: 2))
+        PersonAvatar(initials: m.initials, url: m.avatarUrl, size: size)
     }
 
     private var errorState: some View {

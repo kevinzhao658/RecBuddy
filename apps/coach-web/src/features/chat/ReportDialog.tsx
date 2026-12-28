@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Modal } from '../../components/ui/Modal'
@@ -65,7 +66,7 @@ export function ReportDialog({ open, target, onClose, onDone }: {
               </label>
             ))}
           </fieldset>
-          <textarea aria-label="Details (optional)" placeholder="Details (optional)" rows={2} value={details} onChange={(e) => setDetails(e.target.value)}
+          <textarea aria-label="Details (optional)" maxLength={LIMITS.note} placeholder="Details (optional)" rows={2} value={details} onChange={(e) => setDetails(e.target.value)}
             className="w-full resize-none rounded-[10px] border border-line bg-surface2 px-3 py-2 text-sm text-text outline-none" />
           <label className="flex items-center gap-2 text-sm text-text">
             <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} aria-label={`Also block ${target.userName}`} />

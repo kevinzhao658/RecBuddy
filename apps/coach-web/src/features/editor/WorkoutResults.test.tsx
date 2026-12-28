@@ -9,6 +9,7 @@ const workout: Workout = {
   id: 'w1', plan_id: 'p1', athlete_id: 'a1', date: '2026-07-03', type: 'easy',
   title: 'Easy Run', dist: 4, pace: '7:30/mi', est_minutes: null, dur: null,
   note: 'Keep it relaxed.', sets: [['Warm-up', '1 mi easy']], status: 'done',
+  can_edit_workout: false, created_by_coach: null, created_by_name: null,
 }
 
 function wrap(ui: React.ReactNode) {
@@ -43,4 +44,10 @@ test('shows a quiet empty state when the athlete logged no details', () => {
   vi.spyOn(actualsMod, 'useActual').mockReturnValue({ data: null, isLoading: false } as any)
   wrap(<WorkoutResults workout={workout} onClose={() => {}} />)
   expect(screen.getByText(/without logged details/i)).toBeInTheDocument()
+})
+
+test('says who planned the workout', () => {
+  vi.spyOn(actualsMod, 'useActual').mockReturnValue({ data: null, isLoading: false } as any)
+  wrap(<WorkoutResults workout={{ ...workout, created_by_coach: true, created_by_name: 'Dani Brooks' }} onClose={() => {}} />)
+  expect(screen.getByText('Planned by Dani Brooks')).toBeInTheDocument()
 })

@@ -17,7 +17,7 @@ describe('plan week query', () => {
     const { data: u } = await admin().auth.admin.createUser({ email, password: 'pw1234', email_confirm: true, user_metadata: { name: 'Plan Athlete' } })
     athleteId = u.user!.id
     await a.auth.signInWithPassword({ email, password: 'pw1234' }); await a.rpc('redeem_invite', { p_code: code })
-    const { data: plan } = await admin().from('plans').insert({ athlete_id: athleteId, plan_week: 1, plan_weeks: 12 }).select().single()
+    const { data: plan } = await admin().from('plans').upsert({ athlete_id: athleteId, plan_week: 1, plan_weeks: 12 }, { onConflict: 'athlete_id' }).select().single()
     planId = plan!.id
     await admin().from('workouts').insert({ plan_id: planId, athlete_id: athleteId, date: '2026-09-07', type: 'easy', title: 'Mon Easy', dist: 4, pace: '9:00/mi', status: 'planned', sets: [] })
   })

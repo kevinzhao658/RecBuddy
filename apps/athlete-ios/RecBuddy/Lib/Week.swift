@@ -31,6 +31,13 @@ enum Week {
         return format(out)
     }
 
+    /// Whole calendar days from `a` to `b`; negative when `b` is earlier.
+    /// Nil if either can't be read. UTC, so clock changes never add or drop a day.
+    static func daysBetween(_ a: String, _ b: String) -> Int? {
+        guard let from = parse(a), let to = parse(b) else { return nil }
+        return utcCal.dateComponents([.day], from: from, to: to).day
+    }
+
     static func mondayOf(_ iso: String) -> String {
         guard let d = parse(iso) else { return iso }
         let dow = (utcCal.component(.weekday, from: d) + 5) % 7 // Mon=0 ... Sun=6
@@ -91,6 +98,10 @@ enum Week {
     /// Explicit Gregorian: Calendar.current honors the device calendar setting
     /// (e.g. Japanese era years), which would corrupt the ISO year.
     static func todayISO() -> String {
+        #if DEBUG
+        // Launch with `-today 2026-12-23` to see another day.
+        if let forced = UserDefaults.standard.string(forKey: "today") { return forced }
+        #endif
         var localCal = Calendar(identifier: .gregorian)
         localCal.timeZone = .current
         let c = localCal.dateComponents([.year, .month, .day], from: Date())

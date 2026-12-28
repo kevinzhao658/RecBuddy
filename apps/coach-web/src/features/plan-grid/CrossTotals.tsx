@@ -16,7 +16,7 @@ export function CrossTotals({ crossDone }: { crossDone: CrossDoneBySport }) {
   ]).filter((s) => s.dist > 0)
   return (
     <div className="min-w-[148px]">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-text-mute">Cross mileage</span>
+      <span className="text-[10px] font-semibold text-text-mute">Cross mileage</span>
       {/* One line even with all three sports: compact type, tight gaps, no wrap. */}
       <div className="mt-1 flex items-center gap-x-2 font-num text-xs tabular-nums">
         {sports.length === 0 && <span className="text-text-faint">No cross logged yet</span>}

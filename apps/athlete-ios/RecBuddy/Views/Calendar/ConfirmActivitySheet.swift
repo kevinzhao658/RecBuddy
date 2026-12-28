@@ -15,7 +15,7 @@ struct ConfirmActivitySheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if let error {
@@ -67,7 +67,7 @@ struct ConfirmActivitySheet: View {
                     }
                     .foregroundStyle(.white)
                     .padding(10)
-                    .background(RB.surface2)
+                    .background(RB.fill)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)

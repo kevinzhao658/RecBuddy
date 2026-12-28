@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 
 /**
- * primary = the Volt Lime CTA: Saira Condensed 800 italic, uppercase, lime fill
+ * primary = the Volt Lime CTA: Saira Condensed 800 italic capitals, lime fill
  * with an accent glow (one per view). ghost = calm bordered secondary action.
  */
 export function Button({ variant = 'primary', className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' }) {

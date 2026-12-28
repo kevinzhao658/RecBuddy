@@ -12,6 +12,7 @@ struct RecBuddyApp: App {
             RootView()
                 .environment(session)
                 .environment(health)
+                .chosenTextSize()
                 .task { await session.start() }
                 .preferredColorScheme(.dark)
                 .tint(RB.accent)
@@ -37,10 +38,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let threadId = notification.request.content.userInfo["thread_id"] as? String
-        return await MainActor.run { AppRouter.shared.showsBanner(forThread: threadId) } ? [.banner, .sound] : []
+        return await MainActor.run { AppRouter.shared.presentationOptions(forThread: threadId) }
     }
 
-    // Tap -> chat tab; inline reply -> background send.
+    // Tap -> the conversation or workout it is about; inline reply -> background send.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
@@ -48,10 +49,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         if let textResponse = response as? UNTextInputNotificationResponse, let threadId {
             _ = await PushRegistrar.sendReply(textResponse.userText, threadId: threadId)
         } else {
-            await MainActor.run {
-                AppRouter.shared.openThreadId = threadId
-                AppRouter.shared.openChat = true
-            }
+            await MainActor.run { AppRouter.shared.open(notification: info) }
         }
     }
 }

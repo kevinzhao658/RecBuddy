@@ -3,25 +3,27 @@ import Observation
 import Supabase
 
 /// Auth session + own profile. Drives the root switch and is the app-wide
-/// source of "who am I". The inverse of coach-web's RequireCoach: only
-/// accounts with the athlete role (is_athlete flag) reach the tabs.
+/// source of "who am I". Athletes and coaches use the same tabs; a coach's
+/// profile adds the athlete list.
 @Observable @MainActor
 final class SessionStore {
     enum State: Equatable {
         case loading                 // app launch, restoring session
         case signedOut
         case networkError            // valid session, profile fetch failed (offline?)
-        case wrongRole               // signed in but no athlete role (e.g. coach-only account)
-        case athlete(Profile)
+        case signedIn(Profile)       // athletes and coaches alike
+
+        /// Every account signs in. What it can do comes from the profile.
+        init(profile: Profile) { self = .signedIn(profile) }
     }
     private(set) var state: State = .loading
+    var profile: Profile? { if case .signedIn(let p) = state { p } else { nil } }
     /// Whether the athlete is linked to any coach. False after a coach removes
     /// them — their plan stays; the UI offers "add a coach" (invite code).
     /// nil until the first load completes.
     private(set) var hasCoach: Bool?
     /// Why the queued invite code (from the signup wizard) could not be
-    /// redeemed after sign-in — surfaced by the join screens instead of the
-    /// old silent swallow. Cleared once shown.
+    /// redeemed after sign-in. The tabs show it once, then clear it.
     private(set) var redeemNotice: String?
 
     func clearRedeemNotice() { redeemNotice = nil }
@@ -47,6 +49,13 @@ final class SessionStore {
         var name: String?
         var experienceLevel: String?
         var primaryGoal: String?
+
+        /// Trimmed, and short enough to save. One name that's too long would
+        /// lose the other answers too. Nil when blank.
+        var savedName: String? {
+            let trimmed = TextLimit.clip((name ?? "").trimmingCharacters(in: .whitespaces), to: TextLimit.personName)
+            return trimmed.isEmpty ? nil : trimmed
+        }
     }
     var pendingProfile: PendingProfile? {
         get { UserDefaults.standard.data(forKey: "pendingProfile").flatMap { try? JSONDecoder().decode(PendingProfile.self, from: $0) } }
@@ -56,6 +65,7 @@ final class SessionStore {
     func start() async {
         for await (event, session) in Supa.shared.auth.authStateChanges {
             guard [.initialSession, .signedIn, .signedOut, .userUpdated].contains(event) else { continue }
+            OwnBackground.shared.open(owner: session?.user.id.uuidString.lowercased())
             if session == nil { TodaySnapshot.clear(); state = .signedOut; continue }
             await onSignedIn()
         }
@@ -94,10 +104,10 @@ final class SessionStore {
                     .select("coach_id").eq("athlete_id", value: uid)
                     .limit(1).execute().value) ?? []
                 hasCoach = !links.isEmpty
-                state = .athlete(profile)
             } else {
-                state = .wrongRole
+                hasCoach = nil   // coaches only: no "add a coach" banner
             }
+            state = State(profile: profile)
         } catch is URLError {
             // Transient network failure — the session is still valid; offer retry
             // instead of dumping the user to the sign-in screen.
@@ -155,9 +165,8 @@ final class SessionStore {
             let experience_level: String?
             let primary_goal: String?
         }
-        let name = pending.name?.trimmingCharacters(in: .whitespaces)
         _ = try? await Supa.shared.from("profiles")
-            .update(Patch(name: name?.isEmpty == false ? name : nil,
+            .update(Patch(name: pending.savedName,
                           experience_level: pending.experienceLevel,
                           primary_goal: pending.primaryGoal))
             .eq("id", value: user.id.uuidString.lowercased())
@@ -194,6 +203,7 @@ final class SessionStore {
         await PushRegistrar.deleteToken()   // no pushes for a signed-out device
         try? await Supa.shared.auth.signOut()
         TodaySnapshot.clear()   // never show the previous athlete's plan on a widget
+        OwnBackground.shared.open(owner: nil)
         state = .signedOut
     }
 }

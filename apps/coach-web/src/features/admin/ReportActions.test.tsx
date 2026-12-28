@@ -46,7 +46,7 @@ test('confirming runs the picked actions in order, then marks actioned', async (
   expect(act.mock.calls.map((c) => c[0].action)).toEqual(['delete_message', 'suspend'])
 })
 
-test('suspend and remove are mutually exclusive; remove needs typed REMOVE', async () => {
+test('suspend and remove are mutually exclusive; remove needs typed Remove', async () => {
   render(<ReportActions report={report()} />)
   fireEvent.click(bubble(/Suspend user/))
   fireEvent.click(bubble(/Remove user/))
@@ -55,7 +55,7 @@ test('suspend and remove are mutually exclusive; remove needs typed REMOVE', asy
   note('threats')
   const go = screen.getByRole('button', { name: 'Confirm and mark actioned' })
   expect(go).toBeDisabled()
-  fireEvent.change(screen.getByLabelText('Type REMOVE to confirm'), { target: { value: 'remove' } })
+  fireEvent.change(screen.getByLabelText('Type Remove to confirm'), { target: { value: 'remove' } })
   fireEvent.click(go)
   await waitFor(() => expect(act).toHaveBeenCalledWith({ action: 'delete_user', user_id: 'u2', report_id: 'r1', note: 'threats' }))
 })

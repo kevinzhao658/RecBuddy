@@ -27,6 +27,8 @@ struct Profile: Codable, Identifiable, Equatable {
     }
     /// The athlete gate: flag when present, else legacy role fallback.
     var athleteAccess: Bool { isAthlete ?? (role == "athlete") }
+    /// Coaches get the athlete list in the calendar tab.
+    var coachAccess: Bool { isCoach ?? (role == "coach") }
 }
 
 struct Plan: Codable, Identifiable, Equatable {
@@ -70,8 +72,18 @@ struct Workout: Codable, Identifiable, Equatable {
     let note: String?
     let sets: [[String]]        // [label, detail] pairs
     var status: String          // done|today|planned|missed|rest
+    /// The server's answers for the signed-in person. Nil unless the request
+    /// asked for `columns`; treat nil as "no".
+    var canEdit: Bool? = nil
+    var createdByCoach: Bool? = nil
+    var createdByName: String? = nil
+    /// Every column, plus the two the server works out per person.
+    static let columns = "*,can_edit_workout,created_by_name"
     enum CodingKeys: String, CodingKey {
         case id, date, type, title, dist, pace, dur, note, sets, status
+        case canEdit = "can_edit_workout"
+        case createdByCoach = "created_by_coach"
+        case createdByName = "created_by_name"
         case planId = "plan_id"
         case athleteId = "athlete_id"
         case estMinutes = "est_minutes"

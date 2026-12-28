@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Labeled input matching the handoff: uppercase tracked label, dark inset field
+/** Labeled input matching the handoff: small label, dark inset field
  *  with a leading icon and optional trailing adornment. */
 export function IconField({
   label, icon, trailing, ariaLabel, ...input
@@ -12,7 +12,7 @@ export function IconField({
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-mute">{label}</span>
+      <span className="text-[11px] font-semibold text-text-mute">{label}</span>
       <span className="relative flex items-center">
         <span className="pointer-events-none absolute left-3 text-text-faint">{icon}</span>
         <input

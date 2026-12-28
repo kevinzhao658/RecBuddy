@@ -1,4 +1,5 @@
-// APNs sender shared by notify-message and notify-reaction.
+// APNs sender shared by the notify-* functions.
+import { pushPayload } from './recipients.ts'
 
 // ── APNs ES256 JWT, cached under Apple's 20–60 min window ──
 let cached: { jwt: string; at: number } | null = null
@@ -20,7 +21,7 @@ async function apnsJwt(): Promise<string> {
 
 /** Send one alert; 'gone' means the token is dead and should be deleted. */
 export async function push(token: string, env: string, alert: { title: string; body: string },
-                    threadId: string, messageId: string): Promise<'ok' | 'gone' | 'error'> {
+                    threadId: string | null, messageId: string | null, extra?: Record<string, string>): Promise<'ok' | 'gone' | 'error'> {
   const host = env === 'sandbox' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com'
   const res = await fetch(`https://${host}/3/device/${token}`, {
     method: 'POST',
@@ -30,11 +31,7 @@ export async function push(token: string, env: string, alert: { title: string; b
       'apns-push-type': 'alert',
       'apns-priority': '10',
     },
-    body: JSON.stringify({
-      aps: { alert, sound: 'default', 'thread-id': threadId, category: 'COACH_MESSAGE' },
-      thread_id: threadId,
-      message_id: messageId,
-    }),
+    body: JSON.stringify(pushPayload(alert, threadId, messageId, extra)),
   })
   if (res.ok) return 'ok'
   const detail = await res.text().catch(() => '')

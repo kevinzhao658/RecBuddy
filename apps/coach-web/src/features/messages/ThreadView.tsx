@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { useMessages, useSendMessage, useSendImages, useSendVideo, useMarkThreadRead, useRealtimeThread, useEditMessage, useDeleteMessage, signedChatImageUrl, type StagedVideo } from '../../lib/queries/chat'
@@ -333,7 +334,7 @@ export function ThreadView({ threadId, conversation, onOpenDay, onInfo, initialW
           )}
           <div className="min-w-0 flex-1">
             {naming !== null ? (
-              <input aria-label="Chat name" autoFocus value={naming} placeholder={title}
+              <input aria-label="Chat name" maxLength={LIMITS.chatName} autoFocus value={naming} placeholder={title}
                 onChange={(e) => setNaming(e.target.value)} onBlur={saveName}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') { e.preventDefault(); saveName() }
@@ -345,7 +346,7 @@ export function ThreadView({ threadId, conversation, onOpenDay, onInfo, initialW
                 title={renamable ? 'Double-click to rename' : undefined}
                 className={`truncate font-display text-lg font-bold leading-tight ${renamable ? 'cursor-text' : ''}`}>{title}</h2>
             )}
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">{subtitle}</p>
+            <p className="text-[11px] font-semibold text-accent">{subtitle}</p>
           </div>
           {onInfo && (
             <button aria-label="Conversation info" onClick={onInfo}
@@ -465,7 +466,7 @@ export function ThreadView({ threadId, conversation, onOpenDay, onInfo, initialW
               <path d="M21 19V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
             </svg>
           </button>
-          <textarea ref={taRef} aria-label="Message" value={text} rows={1} autoFocus={!!initialWorkout}
+          <textarea ref={taRef} aria-label="Message" maxLength={LIMITS.message} value={text} rows={1} autoFocus={!!initialWorkout}
             placeholder={staged.length ? 'Add a caption…' : 'Message…'}
             onChange={(e) => setText(e.target.value)}
             onPaste={(e) => {

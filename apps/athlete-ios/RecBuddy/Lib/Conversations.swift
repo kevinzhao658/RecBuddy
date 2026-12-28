@@ -273,7 +273,7 @@ enum MessageMenu {
     /// is just muted and kept out of your chats.
     static func blockMessage(name: String, isCoach: Bool) -> String {
         isCoach
-            ? "\(name) will be removed from your team, can't message you or see your chat, and can't reconnect unless you unblock them in Settings → Coaches. Their messages are hidden."
-            : "\(name) can't message you and you won't see their messages. Unblock anytime in Settings → Coaches."
+            ? "\(name) will be removed from your team, can't message you or see your chat, and can't reconnect unless you unblock them in Settings → Privacy. Their messages are hidden."
+            : "\(name) can't message you and you won't see their messages. Unblock anytime in Settings → Privacy."
     }
 }

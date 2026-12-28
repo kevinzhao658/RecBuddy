@@ -7,6 +7,10 @@ struct TypeBadge: View {
         Image(systemName: Self.symbol(for: type))
             .foregroundStyle(Self.tint(for: type))
     }
+    /// The names the website uses.
+    static func name(for type: String) -> String {
+        type == "speed" ? "Intervals" : type.capitalized
+    }
     static func symbol(for type: String) -> String {
         switch type {
         case "easy": return "arrow.right"          // easy forward motion (runner stays a SPORT glyph)

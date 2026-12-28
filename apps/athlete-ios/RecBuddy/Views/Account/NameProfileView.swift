@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Lets the athlete edit their display name, experience level, and primary goal.
+/// Photo and name for everyone, plus experience level and primary goal for people who train.
 struct NameProfileView: View {
     let profile: Profile
     @Environment(SessionStore.self) private var session
@@ -29,23 +29,27 @@ struct NameProfileView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
 
+                    ProfilePhotoPicker(profile: profile)
+
                     // ── Name ──────────────────────────────────────────────
                     VStack(alignment: .leading, spacing: 8) {
-                        RBLabel("FULL NAME")
+                        RBLabel("Full name")
                         TextField("", text: $name)
+                            .limit($name, to: TextLimit.personName)
                             .foregroundStyle(.white)
                             .rbField()
                             .accessibilityLabel("Full name")
                             .onChange(of: name) { _, _ in saved = false }
                     }
 
+                    if profile.athleteAccess {
                     // ── Experience level ──────────────────────────────────
                     VStack(alignment: .leading, spacing: 10) {
-                        RBLabel("EXPERIENCE LEVEL")
+                        RBLabel("Experience level")
                         expCard(title: "New to running",  subtitle: "Just getting started",  value: "new")
                         expCard(title: "Returning",       subtitle: "Getting back into it",   value: "returning")
                         expCard(title: "Experienced",     subtitle: "Run regularly",           value: "experienced")
@@ -54,7 +58,7 @@ struct NameProfileView: View {
 
                     // ── Primary goal ──────────────────────────────────────
                     VStack(alignment: .leading, spacing: 10) {
-                        RBLabel("PRIMARY GOAL")
+                        RBLabel("Primary goal")
                         LazyVGrid(
                             columns: [GridItem(.flexible()), GridItem(.flexible())],
                             spacing: 10
@@ -64,6 +68,8 @@ struct NameProfileView: View {
                             goalChip(label: "Beat a PR",  icon: "bolt",     value: "pr")
                             goalChip(label: "Go longer",  icon: "triangle", value: "distance")
                         }
+                    }
+
                     }
 
                     // ── Error ─────────────────────────────────────────────
@@ -85,7 +91,7 @@ struct NameProfileView: View {
                 .padding(.bottom, 40)
             }
         }
-        .navigationTitle("Name & running profile")
+        .navigationTitle("Profile")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
     }
@@ -120,8 +126,7 @@ struct NameProfileView: View {
             .padding(14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
@@ -143,8 +148,7 @@ struct NameProfileView: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)

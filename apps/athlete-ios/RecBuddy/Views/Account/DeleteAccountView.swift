@@ -22,7 +22,7 @@ struct DeleteAccountView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
 
@@ -53,7 +53,7 @@ struct DeleteAccountView: View {
                     switch verification {
                     case .password:
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("CURRENT PASSWORD")
+                            RBLabel("Current password")
                             SecureField("Enter your password to confirm", text: $password)
                                 .textContentType(.password)
                                 .foregroundStyle(.white)
@@ -166,6 +166,7 @@ struct DeleteAccountView: View {
                 "delete-account",
                 options: FunctionInvokeOptions(body: body)
             )
+            OwnBackground.shared.remove()
             await session.signOut()
         } catch let FunctionsError.httpError(_, data) {
             let serverMsg = (try? JSONDecoder().decode([String: AnyJSON].self, from: data))?["error"]?.stringValue

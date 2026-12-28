@@ -114,7 +114,7 @@ export default function CoachPage() {
               <HamburgerIcon />
             </button>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Roster</p>
+              <p className="text-[11px] font-semibold text-accent">Roster</p>
               <p className="mt-3 text-lg text-text-mute">Select an athlete</p>
               <p className="mt-1 text-sm text-text-faint">Pick someone from the roster to build their week.</p>
             </div>
@@ -184,6 +184,7 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
   const perm = entry?.permission ?? 'read'
   const canEdit = perm !== 'read'
   const isAdmin = perm === 'admin'
+  const isHead = entry?.relationship === 'head'
   const selectedWorkout = week.flat().find((w) => w.id === selectedWorkoutId) ?? null
   // Off-plan extra open in the right rail (read-only details panel).
   const [openExtra, setOpenExtra] = useState<Actual | null>(null)
@@ -240,6 +241,12 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
   // mounts against stale/blank data (its state seeds once, from the workout).
   // Key includes the workout id ('new' while composing) so switching workouts remounts.
   const editorReady = selectedWorkoutId == null || selectedWorkout != null
+  // A coach with edit access still can't change a workout the athlete added,
+  // unless the athlete allows it. The server decides (can_edit_workout).
+  const locked = canEdit && !!selectedWorkout && !selectedWorkout.can_edit_workout
+  const lockedNote = selectedWorkout?.created_by_coach === false
+    ? `${selectedWorkout.created_by_name ?? 'The athlete'} added this workout, and hasn't let you change it.`
+    : "You can't change this workout."
   const editorPanel = openExtra
     ? <ExtraActivityPanel actual={openExtra} onClose={() => setOpenExtra(null)} />
     : !selectedDate
@@ -249,10 +256,10 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
         ? <aside className="rb-surface flex h-full w-80 shrink-0 items-center justify-center border-l border-line text-sm text-text-mute">Loading…</aside>
         : null)
     : selectedWorkout?.status === 'done'
-      ? <WorkoutResults key={selectedWorkoutId ?? selectedDate} workout={selectedWorkout} onClose={clearSelection}
+      ? <WorkoutResults key={selectedWorkoutId ?? selectedDate} workout={selectedWorkout} athleteName={entry?.athlete.name} onClose={clearSelection}
           onMessage={() => openTeamChat(selectedWorkout)} />
       : <WorkoutEditor key={`${selectedDate}:${selectedWorkoutId ?? 'new'}`} date={selectedDate} workout={selectedWorkout}
-          canDelete={!!selectedWorkoutId} readOnly={!canEdit}
+          canDelete={!!selectedWorkoutId} saving={upsert.isPending || del.isPending} readOnly={!canEdit || locked} readOnlyNote={locked ? lockedNote : undefined}
           onSave={(draft) => { upsert.mutate({ date: selectedDate, draft, id: selectedWorkoutId }, { onSuccess: clearSelection, onError }) }}
           onClear={() => {
             if (selectedWorkoutId) del.mutate(selectedWorkoutId, { onSuccess: clearSelection, onError })
@@ -278,15 +285,15 @@ function AthleteDashboard({ athleteId, monday, setMonday, monthAnchor, setMonthA
             onSettings={() => setSettingsOpen(true)}
             actions={
               <>
-                <TeamPopover athleteId={athleteId} isAdmin={isAdmin} />
+                <TeamPopover athleteId={athleteId} isAdmin={isAdmin} isHead={isHead} />
                 <button onClick={() => openTeamChat()}
                   className="flex items-center gap-1.5 rounded-[12px] bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:brightness-110">
                   <ChatIcon className="h-4 w-4" /> Message
                   <UnreadBadge count={unread.data?.[athleteId] ?? 0} className="ml-0.5" />
                 </button>
                 {canEdit && (
-                  <button onClick={() => duplicate.mutate(undefined, { onSuccess: () => flash('Week duplicated to next week'), onError })}
-                    className="hidden items-center gap-1.5 rounded-[12px] border border-line bg-surface2 px-4 py-2 text-sm font-semibold text-text hover:border-text-mute sm:flex">
+                  <button disabled={duplicate.isPending} onClick={() => duplicate.mutate(undefined, { onSuccess: () => flash('Week duplicated to next week'), onError })}
+                    className="hidden items-center gap-1.5 rounded-[12px] border border-line bg-surface2 px-4 py-2 text-sm font-semibold text-text hover:border-text-mute disabled:opacity-50 sm:flex">
                     <span className="text-accent">＋</span> Duplicate week
                   </button>
                 )}

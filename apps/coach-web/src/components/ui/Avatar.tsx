@@ -10,7 +10,7 @@ export function Avatar({ initials, url, className = '', size = 'md' }: {
     return <img src={url} alt={initials} className={`shrink-0 object-cover ring-1 ring-hairline ${dims} ${className}`} />
   }
   return (
-    <span className={`rb-surface2 grid place-items-center font-semibold tracking-tight text-text ring-1 ring-hairline ${dims} ${className}`}>
+    <span className={`rb-avatar grid place-items-center font-semibold tracking-tight text-text ${dims} ${className}`}>
       {initials}
     </span>
   )

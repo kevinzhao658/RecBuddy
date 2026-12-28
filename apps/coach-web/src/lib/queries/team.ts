@@ -33,6 +33,17 @@ export function useSetCoachPermission(athleteId: string) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['team', athleteId] }); qc.invalidateQueries({ queryKey: ['roster'] }) },
   })
 }
+/** Name a new head coach. The old one stays on as an assistant with Admin access. */
+export function useSetCoachRole(athleteId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ coachId, role }: { coachId: string; role: 'head' | 'assistant' }) => {
+      const { error } = await supabase.rpc('set_coach_role', { p_coach_id: coachId, p_athlete_id: athleteId, p_role: role })
+      if (error) throw error
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['team', athleteId] }); qc.invalidateQueries({ queryKey: ['roster'] }) },
+  })
+}
 /** Ask a coach to join this athlete's team. They join only once they accept. */
 export async function requestCoCoach(client: SupabaseClient, { coachId, athleteId }: { coachId: string; athleteId: string }) {
   const { error } = await client.rpc('request_co_coach', { p_athlete_id: athleteId, p_coach_id: coachId }); if (error) throw error
@@ -42,7 +53,9 @@ export async function fetchPendingCoCoaches(client: SupabaseClient, athleteId: s
   const { data, error } = await client.rpc('pending_co_coaches', { p_athlete_id: athleteId }); if (error) throw error; return data as PendingCoCoach[]
 }
 export async function removeAssistant(client: SupabaseClient, { coachId, athleteId }: { coachId: string; athleteId: string }) {
-  const { error } = await client.from('coach_athlete').delete().eq('coach_id', coachId).eq('athlete_id', athleteId).eq('relationship', 'assistant'); if (error) throw error
+  const { data, error } = await client.from('coach_athlete').delete().eq('coach_id', coachId).eq('athlete_id', athleteId).eq('relationship', 'assistant').select('coach_id')
+  if (error) throw error
+  if (!data?.length) throw new Error('Only the head coach can remove a coach.')
 }
 export function useTeam(athleteId: string) { return useQuery({ queryKey: ['team', athleteId], queryFn: () => fetchTeam(supabase, athleteId) }) }
 export function useSearchCoaches() { return useMutation({ mutationFn: (q: string) => searchCoaches(supabase, q) }) }

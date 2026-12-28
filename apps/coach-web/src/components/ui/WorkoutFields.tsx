@@ -1,3 +1,4 @@
+import { LIMITS, MAX_STEPS } from '../../lib/limits'
 import { useState } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -10,13 +11,14 @@ import { PaceField } from './PaceField'
 import { NumberField } from './NumberField'
 import { useUnit } from '../../lib/useUnit'
 import { fromMiles, toMiles } from '../../lib/units'
+import { titleAfterTypeChange } from '../../lib/workoutTitle'
 
 export const WORKOUT_TYPES: WorkoutType[] = ['easy', 'long', 'speed', 'tempo', 'recovery', 'cross', 'rest', 'other']
 export const WORKOUT_TYPE_LABEL: Record<WorkoutType, string> = {
   easy: 'Easy', long: 'Long', speed: 'Intervals', tempo: 'Tempo', recovery: 'Recovery', cross: 'Cross', rest: 'Rest', race: 'Race', other: 'Other',
 }
 const field = 'w-full rounded-[10px] border border-line bg-surface2 px-3 py-2 text-[15px] text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const labelEyebrow = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const labelEyebrow = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 /** The shared workout form body — type, title, unit-aware distance/pace, optional
  *  est-time, structure phases, and note. Used by both the day editor
@@ -77,7 +79,10 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
         <div className="flex flex-wrap gap-1.5">
           {WORKOUT_TYPES.map((t) => (
             <button key={t}
-              onClick={() => set(t === 'cross' || t === 'other' ? { type: t, dist: null, pace: null } : { type: t })}
+              onClick={() => set({
+                type: t, title: titleAfterTypeChange(d.title, d.type, t),
+                ...(t === 'cross' || t === 'other' ? { dist: null, pace: null } : {}),
+              })}
               className={`flex items-center gap-1 rounded-[9px] border px-2 py-1 text-xs font-medium transition ${
                 d.type === t ? 'border-accent bg-surface2 text-accent' : 'border-line text-text-mute hover:border-text-mute'}`}>
               <TypeIcon type={t} className="h-3.5 w-3.5" />{WORKOUT_TYPE_LABEL[t]}
@@ -87,7 +92,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
 
         <div>
           <span className={labelEyebrow}>Title</span>
-          <input aria-label="Title" value={d.title} onChange={(e) => set({ title: e.target.value })} className={field} />
+          <input aria-label="Title" maxLength={LIMITS.workoutTitle} value={d.title} onChange={(e) => set({ title: e.target.value })} className={field} />
         </div>
 
         {hasDistPace && (
@@ -96,7 +101,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
               <span className={labelEyebrow}>Distance ({unit})</span>
               <NumberField ariaLabel="Distance" step={0.5}
                 value={d.dist != null ? Math.round(fromMiles(d.dist, unit) * 10) / 10 : null}
-                onChange={(v) => editMetric('dist', { dist: v != null ? Math.round(toMiles(v, unit) * 100) / 100 : null })} />
+                onChange={(v) => editMetric('dist', { dist: v != null ? Math.max(0, Math.round(toMiles(v, unit) * 100) / 100) : null })} />
             </div>
             <div className="flex-1">
               <span className={labelEyebrow}>Pace</span>
@@ -110,21 +115,21 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
           <span className={labelEyebrow}>Total time (min)</span>
           {/* The auto estimate renders as a real value (not a faded
               placeholder) — the field always shows the live number. */}
-          <input aria-label="Total time" type="number"
+          <input aria-label="Total time" type="number" min={0}
             value={timeDraft ?? d.est_minutes ?? (autoEst || '')}
             onFocus={(e) => setTimeDraft(e.target.value)}
             onBlur={() => setTimeDraft(null)}
             onChange={(e) => {
               setTimeDraft(e.target.value)
-              editMetric('time', { est_minutes: e.target.value ? Number(e.target.value) : null })
+              editMetric('time', { est_minutes: e.target.value ? Math.max(0, Number(e.target.value)) : null })
             }} className={`${field} font-num`} />
         </div>
 
         {/* Workout structure / phases */}
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-text-mute">Workout structure</span>
-            <button aria-label="Add phase" onClick={() => set({ sets: [...d.sets, ['', '']] })} className="text-sm text-accent hover:brightness-110">+ Add phase</button>
+            <span className="font-display text-[11px] font-bold text-text-mute">Workout structure</span>
+            {d.sets.length < MAX_STEPS && <button aria-label="Add phase" onClick={() => set({ sets: [...d.sets, ['', '']] })} className="text-sm text-accent hover:brightness-110">+ Add phase</button>}
           </div>
           {d.sets.length === 0 && <p className="text-xs text-text-faint">No phases — add intervals, warm-up or cool-down.</p>}
           <PhaseList sets={d.sets} editPhase={editPhase}
@@ -134,7 +139,7 @@ export function WorkoutFields({ draft: d, onChange, disabled = false }: {
 
         <div>
           <span className={labelEyebrow}>Coach's note</span>
-          <textarea aria-label="Note" value={d.note} onChange={(e) => set({ note: e.target.value })} rows={3} className={`${field} resize-none`} />
+          <textarea aria-label="Note" maxLength={LIMITS.note} value={d.note} onChange={(e) => set({ note: e.target.value })} rows={3} className={`${field} resize-none`} />
         </div>
       </fieldset>
     </div>
@@ -221,10 +226,10 @@ function PhaseRowBody({ i, p, editPhase, onRemove, handleProps, ghost = false }:
         className={`shrink-0 rounded p-1 text-text-faint ${ghost ? '' : 'cursor-grab touch-none hover:text-text-mute active:cursor-grabbing'}`}>
         <GripIcon className="h-4 w-4" />
       </button>
-      <input aria-label={ghost ? undefined : `Phase ${i + 1} label`} value={p[0]} placeholder="Label"
+      <input aria-label={ghost ? undefined : `Phase ${i + 1} label`} value={p[0]} placeholder="Label" maxLength={LIMITS.stepName}
         readOnly={ghost} onChange={(e) => editPhase?.(i, 0, e.target.value)}
         className={`w-24 shrink-0 ${phaseField}`} />
-      <input aria-label={ghost ? undefined : `Phase ${i + 1} detail`} value={p[1]} placeholder="Detail"
+      <input aria-label={ghost ? undefined : `Phase ${i + 1} detail`} value={p[1]} placeholder="Detail" maxLength={LIMITS.stepDetail}
         readOnly={ghost} onChange={(e) => editPhase?.(i, 1, e.target.value)}
         className={`min-w-0 flex-1 ${phaseField}`} />
       <button type="button" aria-label={ghost ? undefined : `Remove phase ${i + 1}`} onClick={() => onRemove?.(i)}

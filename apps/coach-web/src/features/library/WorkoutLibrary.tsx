@@ -81,7 +81,7 @@ export function WorkoutLibrary() {
       ) : (
         <>
           <div className="flex items-center justify-between px-4 pb-2 pt-4">
-            <span className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-text-mute">Workout library</span>
+            <span className="font-display text-[11px] font-bold text-text-mute">Workout library</span>
             <button onClick={() => setMode({ kind: 'new' })}
               className="rounded-[10px] border border-line bg-surface2 px-2.5 py-1 text-xs font-semibold text-accent hover:border-accent/50">
               ＋ New workout

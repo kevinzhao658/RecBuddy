@@ -23,3 +23,10 @@ test('closes from the ✕ button', () => {
   fireEvent.click(screen.getByRole('button', { name: /close/i }))
   expect(onClose).toHaveBeenCalled()
 })
+
+test('says who planned or added each workout', () => {
+  render(<MonthDayModal open date="2026-09-23" onPick={() => {}} onClose={() => {}} workouts={[
+    { ...ws[0], created_by_coach: true, created_by_name: 'Dani Brooks' }, { ...ws[1], created_by_coach: false, created_by_name: 'Maya' }]} />)
+  expect(screen.getByText('Planned by Dani Brooks')).toBeInTheDocument()
+  expect(screen.getByText('Added by Maya')).toBeInTheDocument()
+})
