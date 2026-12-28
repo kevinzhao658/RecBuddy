@@ -33,14 +33,12 @@ goal, log every run, and message your coach when the plan needs to flex.`  *(157
 
 ## Description (max 4000)
 ```
-RecBuddy connects you with a running coach for a plan that's actually yours —
-not a one-size-fits-all template.
+RecBuddy connects you with a running coach to help build and track a training plan that's tailored to you.
 
 Your coach builds a training plan around your running goal, whether that's your first
 5K, a marathon PR, or just running more consistently. Every workout shows up on
 your calendar with the distance, pace, and detail you need. Log how the run
-actually went, and your coach sees it — so the plan adapts to real life instead
-of ignoring it.
+actually went so that your coach can review and adjust your training accordingly.
 
 WHY RECBUDDY
 
@@ -111,6 +109,10 @@ RecBuddy has a whole new look, and coaches can now use the iPhone app.
 The 1.3 set lives in `screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max
 simulator, sample data): today, athletes, workout detail, coach chat, log a run,
 month view, backgrounds. Upload them in that order.
+
+Apple requires the 6.1/6.3" size, so `screenshots/iphone-6.3/` (1206×2622) holds
+the same set scaled down. In Media Manager, use 6.3" for the medium Dynamic
+Island size and 6.9" for the large one; smaller sizes reuse them.
 
 > No iPad screenshots needed — the app is iPhone-only.
 
