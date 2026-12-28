@@ -6,7 +6,7 @@ import {
   PROVIDERS, PROVIDER_LABEL, connectProvider, hasProvider, useDisconnectProvider, useEnabledProviders, useIdentities, type Provider,
 } from '../../lib/signInMethods'
 
-const eyebrow = 'mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent'
+const eyebrow = 'mb-2 text-[11px] font-bold text-accent'
 const ICON: Record<Provider, React.ReactNode> = { google: <GoogleIcon />, apple: <AppleIcon /> }
 const action = 'text-xs font-semibold text-accent hover:brightness-110 disabled:text-text-faint'
 

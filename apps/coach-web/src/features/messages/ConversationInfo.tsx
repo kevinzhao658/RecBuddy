@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useState } from 'react'
 import { Avatar } from '../../components/ui/Avatar'
 import { useAddMembers, useHideConversation, useLeaveConversation, useRemoveMember, useRenameConversation } from '../../lib/queries/conversations'
@@ -44,9 +45,9 @@ export function ConversationInfo({ conversation, onClose, onOpenThread, onGone }
         {readOnly && <p className="rounded-[10px] bg-surface2 px-3 py-2 text-xs text-text-mute">This conversation is read-only.</p>}
         {(isGroup || isTeam) && !readOnly && (
           <div>
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">Group name</p>
+            <p className="mb-1 text-[10px] font-semibold text-text-faint">Group name</p>
             <div className="flex gap-2">
-              <input aria-label="Group name" value={name} onChange={(e) => setName(e.target.value)}
+              <input aria-label="Group name" maxLength={LIMITS.chatName} value={name} onChange={(e) => setName(e.target.value)}
                 className="flex-1 rounded-[10px] border border-line bg-surface2 px-3 py-1.5 text-sm text-text outline-none" />
               <button disabled={name.trim() === (conversation.title ?? '')}
                 onClick={() => rename.mutate({ threadId: id, title: name }, { onError: () => setError("Couldn't rename.") })}
@@ -55,7 +56,7 @@ export function ConversationInfo({ conversation, onClose, onOpenThread, onGone }
           </div>
         )}
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">{conversation.members.length + 1} people</p>
+          <p className="mb-1 text-[10px] font-semibold text-text-faint">{conversation.members.length + 1} people</p>
           <div data-testid="person-row" className="flex items-center gap-2 py-1">
             <Avatar initials={me?.initials ?? ''} url={me?.avatar_url} size="sm" />
             <span className="text-sm text-text">You</span>

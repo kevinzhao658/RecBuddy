@@ -16,7 +16,7 @@ describe('duplicateWeek', () => {
     const { data: u } = await admin().auth.admin.createUser({ email, password: 'pw1234', email_confirm: true, user_metadata: { name: 'Dup' } })
     athleteId = u.user!.id
     const a = createClient(URL, ANON, { auth: { persistSession: false } }); await a.auth.signInWithPassword({ email, password: 'pw1234' }); await a.rpc('redeem_invite', { p_code: code })
-    const { data: plan } = await admin().from('plans').insert({ athlete_id: athleteId }).select().single()
+    const { data: plan } = await admin().from('plans').upsert({ athlete_id: athleteId }, { onConflict: 'athlete_id' }).select().single()
     await admin().from('workouts').insert({ plan_id: plan!.id, athlete_id: athleteId, date: '2026-09-07', type: 'easy', title: 'W1 Mon', dist: 4, pace: '9:00/mi', status: 'done', sets: [] })
   })
   it('copies the week into the next week (date + 7), status reset to planned', async () => {

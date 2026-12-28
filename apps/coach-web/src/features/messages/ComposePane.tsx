@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useState } from 'react'
 import { useStartConversation } from '../../lib/queries/conversations'
 import { sendMessage } from '../../lib/queries/chat'
@@ -42,12 +43,12 @@ export function ComposePane({ onOpen, onCancel }: { onOpen: (threadId: string) =
         <p className="border-t border-line px-4 py-2 text-xs text-text-mute">Athletes in this group will see each other's names and messages.</p>
       )}
       {isGroup && (
-        <input aria-label="Group name" placeholder="Group name (optional)" value={name} onChange={(e) => setName(e.target.value)}
+        <input aria-label="Group name" maxLength={LIMITS.chatName} placeholder="Group name (optional)" value={name} onChange={(e) => setName(e.target.value)}
           className="border-t border-line bg-transparent px-4 py-2 text-sm text-text outline-none placeholder:text-text-faint" />
       )}
       {error && <p className="px-4 py-1 text-xs text-missed">{error}</p>}
       <div className="flex items-end gap-2 border-t border-line p-3">
-        <textarea aria-label="Message" rows={1} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message…"
+        <textarea aria-label="Message" maxLength={LIMITS.message} rows={1} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message…"
           className="max-h-28 flex-1 resize-none rounded-[12px] border border-line bg-surface2 px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none" />
         <button onClick={submit} disabled={!picked.length || start.isPending}
           className="rb-glow rounded-[12px] bg-accent px-4 py-2 text-sm font-semibold text-on-accent disabled:opacity-50">Send</button>

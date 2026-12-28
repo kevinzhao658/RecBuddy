@@ -80,6 +80,16 @@ struct ChatView: View {
 
     /// Chat title = the other members' names (never the athlete's own):
     /// "Sarah" / "Sarah & Mike" / "Sarah, Mike & Dana".
+    private var teamAthleteId: String? { store.thread?.athleteId ?? conversation?.teamAthleteId }
+
+    /// Only that athlete's team chat takes a workout from their calendar.
+    private func attachPendingQuote() {
+        guard let q = router.pendingWorkoutQuote, !isChat, q.belongs(inTeamChatOf: teamAthleteId) else { return }
+        workoutQuote = q
+        router.pendingWorkoutQuote = nil
+        composerFocused = true
+    }
+
     private var isChat: Bool { store.thread.map { !$0.isTeam } ?? (conversation.map { !$0.isTeam } ?? false) }
     private var readOnly: Bool { store.thread?.readOnly ?? conversation?.readOnly ?? false }
 
@@ -243,12 +253,11 @@ struct ChatView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             VStack(spacing: 0) {
                 chatHeader
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .background(RB.bg)
                     .overlay(
                         Rectangle().fill(RB.line).frame(height: 1),
                         alignment: .bottom
@@ -282,7 +291,7 @@ struct ChatView: View {
                                     HStack {
                                         if i % 2 == 1 { Spacer(minLength: 52) }
                                         RoundedRectangle(cornerRadius: 18)
-                                            .fill(RB.surface)
+                                            .fill(RB.fill)
                                             .frame(width: 180 + CGFloat(i % 3) * 30, height: 40)
                                         if i % 2 == 0 { Spacer(minLength: 52) }
                                     }
@@ -334,7 +343,7 @@ struct ChatView: View {
                     // Short threads sit at the bottom, so older messages slide
                     // down when a newer one is deleted.
                     .defaultScrollAnchor(.bottom)
-                    .refreshable { await reopen() }
+                    .boltRefreshable { await reopen() }
                     // Drag follows the finger to tuck the keyboard away; a plain
                     // tap on the thread dismisses it too. Buttons inside message
                     // rows still win over the tap gesture.
@@ -381,7 +390,6 @@ struct ChatView: View {
                             .padding(.vertical, 10)
                     }
                 }
-                .background(RB.bg)
                 .overlay(
                     Rectangle().fill(RB.line).frame(height: 1),
                     alignment: .top
@@ -439,13 +447,8 @@ struct ChatView: View {
                                fetchedActual: traceActual)
         }
         // "Message coach about this" from a workout sheet.
-        .onChange(of: router.pendingWorkoutQuote, initial: true) { _, q in
-            // Only the team chat takes a workout from the calendar.
-            guard let q, !isChat else { return }
-            workoutQuote = q
-            router.pendingWorkoutQuote = nil
-            composerFocused = true
-        }
+        .onChange(of: router.pendingWorkoutQuote, initial: true) { attachPendingQuote() }
+        .onChange(of: teamAthleteId) { attachPendingQuote() } // known once the chat loads
         .onChange(of: imageItems) { _, newItems in
             guard !newItems.isEmpty else { return }
             Task { await stageImagesFromPicker(newItems) }
@@ -453,28 +456,6 @@ struct ChatView: View {
     }
 
     // ── Custom header ──────────────────────────────────────────────────────
-
-    /// One member avatar — photo when set (public avatars bucket), else
-    /// initials. A bg-colored ring separates avatars in the overlap stack.
-    private func memberAvatar(_ m: ThreadPerson) -> some View {
-        ZStack {
-            Circle()
-                .fill(RB.surface2)
-                .frame(width: 36, height: 36)
-            if let url = m.avatarUrl.flatMap(URL.init(string:)) {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Text(m.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                }
-                .frame(width: 36, height: 36)
-                .clipShape(Circle())
-            } else {
-                Text(m.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-            }
-        }
-        .overlay(Circle().stroke(RB.bg, lineWidth: 2))
-    }
 
     private var chatHeader: some View {
         HStack(spacing: 12) {
@@ -508,6 +489,8 @@ struct ChatView: View {
             }
         }
         .onChange(of: stagedVideo?.file) { _, _ in stagedPreview?.pause(); stagedPreview = nil }
+        .limit($newName, to: TextLimit.chatName)
+        .limit($draft, to: TextLimit.message)
         .alert("Rename Chat", isPresented: $renaming) {
             TextField("Chat name", text: $newName)
             Button("Save") { Task { await saveName() } }
@@ -556,15 +539,14 @@ struct ChatView: View {
     private var headerIdentity: some View {
         HStack(spacing: 12) {
             // Overlapping avatar stack — every team member (up to three shown)
-            HStack(spacing: -10) {
+            HStack(spacing: -3) {
                 if team.isEmpty {
-                    ZStack {
-                        Circle().fill(RB.surface2).frame(width: 36, height: 36)
-                        Text("?").font(.caption.weight(.bold)).foregroundStyle(.white)
-                    }
+                    PersonAvatar(initials: "?", url: nil, size: 32)
                 } else {
-                    ForEach(team.prefix(3), id: \.userId) { m in
-                        memberAvatar(m)
+                    let shown = team.prefix(3)
+                    ForEach(shown, id: \.userId) { m in
+                        PersonAvatar(initials: m.initials, url: m.avatarUrl, size: 32)
+                            .overlapped(by: m.userId == shown.last?.userId ? nil : 32, x: 29)
                     }
                 }
             }
@@ -702,7 +684,7 @@ struct ChatView: View {
                                  onPasteVideo: { url in Task { await stageVideo(url) } })
                     .overlay(alignment: .topLeading) {
                         if draft.isEmpty {
-                            Text(staged.isEmpty && stagedVideo == nil ? (isChat ? "Message" : "Message your coach…") : "Add a caption…")
+                            Text(staged.isEmpty && stagedVideo == nil ? (teamAthleteId == profile.id ? "Message your coach…" : "Message") : "Add a caption…")
                                 .foregroundStyle(RB.textFaint)
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)
@@ -710,20 +692,16 @@ struct ChatView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(RB.surface2)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20).stroke(RB.line, lineWidth: 1)
-                    )
+                    .glass(in: RoundedRectangle(cornerRadius: 20))
 
                 // Volt lime send button
                 Button {
                     Task { await send() }
                 } label: {
                     ZStack {
-                        Circle()
-                            .fill(sendDisabled ? RB.surface2 : RB.accent)
+                        Color.clear
                             .frame(width: 36, height: 36)
+                            .glass(or: sendDisabled ? nil : RB.accent, in: Circle())
                         Image(systemName: editing == nil ? "arrow.up" : "checkmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(sendDisabled ? RB.textMute : RB.onAccent)
@@ -959,7 +937,7 @@ struct ChatView: View {
     private func openTrace(_ workoutId: String) async {
         sendError = nil
         let rows: [Workout] = (try? await Supa.shared.from("workouts")
-            .select().eq("id", value: workoutId).limit(1).execute().value) ?? []
+            .select(Workout.columns).eq("id", value: workoutId).limit(1).execute().value) ?? []
         guard let w = rows.first else {
             sendError = "Couldn't open that workout — it may have been removed."
             return

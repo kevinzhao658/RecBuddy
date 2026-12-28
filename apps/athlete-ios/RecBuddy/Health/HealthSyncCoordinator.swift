@@ -21,6 +21,8 @@ final class HealthSyncCoordinator {
     private let provider: ActivityProvider
     private let sink: ActivityLogSink
     let state: SyncState
+    /// Told about each planned workout a sync or a confirmation finishes.
+    var onFinished: (String) -> Void = { _ in }
     private let calendar: Calendar
     private let now: () -> Date
 
@@ -60,6 +62,7 @@ final class HealthSyncCoordinator {
                 case .autoLog(let workoutId):
                     if (try? await sink.logAttached(activity, workoutId: workoutId)) != nil {
                         logged.insert(workoutId)       // a second sample reclassifies correctly
+                        onFinished(workoutId)
                         excluded.insert(activity.sourceId)
                     } else {
                         allDaysSucceeded = false
@@ -105,7 +108,9 @@ final class HealthSyncCoordinator {
     func resolve(_ pendingId: String, _ resolution: Resolution) async throws {
         guard let p = state.pending.first(where: { $0.id == pendingId }) else { return }
         switch resolution {
-        case .attach(let workoutId): try await sink.logAttached(p.sample, workoutId: workoutId)
+        case .attach(let workoutId):
+            try await sink.logAttached(p.sample, workoutId: workoutId)
+            onFinished(workoutId)
         case .standalone:            try await sink.logStandalone(p.sample)
         case .dismiss:               state.exclude(p.sample.sourceId)
         }

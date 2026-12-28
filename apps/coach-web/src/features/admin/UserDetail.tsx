@@ -9,7 +9,7 @@ type Pending =
   | { kind: 'suspend' | 'unsuspend' | 'delete' }
   | { kind: 'remove' | 'head'; coachId: string; athleteId: string; label: string }
 
-const sectionTitle = 'mt-6 text-xs font-semibold uppercase tracking-wider text-text-faint'
+const sectionTitle = 'mt-6 text-xs font-semibold text-text-faint'
 
 /** Everything about one user: status, teams (with dispute tools), blocks,
  *  reports by/against, and past admin actions. */
@@ -59,7 +59,7 @@ export function UserDetail({ userId }: { userId: string }) {
     <section className="rb-card p-6" aria-label="User detail">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-extrabold italic uppercase text-text">{p.name}</h2>
+          <h2 className="font-display text-2xl font-extrabold italic text-text">{p.name}</h2>
           <p className="text-sm text-text-mute">{p.email ?? 'no email'} · {[p.is_coach && 'coach', p.is_athlete && 'athlete', p.is_admin && 'admin'].filter(Boolean).join(', ')}</p>
           {p.suspended_at && (
             <p className="mt-1 text-sm font-semibold text-missed">Suspended {fmtWhen(p.suspended_at)}{p.suspended_reason ? ` — ${p.suspended_reason}` : ''}</p>

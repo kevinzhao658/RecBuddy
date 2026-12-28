@@ -75,9 +75,8 @@ private struct HomeCard: View {
     let maxRows: Int
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("TODAY")
+            Text("Today")
                 .font(.system(size: 10, weight: .bold))
-                .kerning(1.4)
                 .foregroundStyle(accent)
             if snap.entries.isEmpty {
                 Spacer()
@@ -110,7 +109,7 @@ private struct HomeSmall: View {
     let snap: TodaySnapshot
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("TODAY").font(.system(size: 10, weight: .bold)).kerning(1.4).foregroundStyle(accent)
+            Text("Today").font(.system(size: 10, weight: .bold)).foregroundStyle(accent)
             Spacer(minLength: 0)
             if let next = snap.nextUp {
                 Image(systemName: symbol(for: next.type)).font(.title3).foregroundStyle(accent)

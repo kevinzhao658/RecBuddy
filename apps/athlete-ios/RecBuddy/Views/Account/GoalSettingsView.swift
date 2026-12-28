@@ -96,13 +96,14 @@ struct GoalSettingsView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
 
                     // Race name
-                    fieldGroup(label: "RACE NAME") {
+                    fieldGroup(label: "Race name") {
                         TextField("e.g. Boston Marathon", text: $raceName)
+                            .limit($raceName, to: TextLimit.raceName)
                             .foregroundStyle(.white)
                             .rbField()
                             .onChange(of: raceName) { _, _ in saved = false }
@@ -112,7 +113,7 @@ struct GoalSettingsView: View {
                     // pair the coach edits (drives WEEK x OF y).
                     HStack(alignment: .top, spacing: 16) {
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("TRAINING STARTS")
+                            RBLabel("Training starts")
                             DatePicker("", selection: $startDate, displayedComponents: .date)
                                 .datePickerStyle(.compact)
                                 .labelsHidden()
@@ -122,7 +123,7 @@ struct GoalSettingsView: View {
                                 .accessibilityLabel("Training start date")
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            RBLabel("RACE DATE")
+                            RBLabel("Race date")
                             DatePicker("", selection: $goalDate, displayedComponents: .date)
                                 .datePickerStyle(.compact)
                                 .labelsHidden()
@@ -136,7 +137,7 @@ struct GoalSettingsView: View {
 
                     // Distance — quick picks + two vertical drums
                     VStack(alignment: .leading, spacing: 8) {
-                        RBLabel("GOAL DISTANCE (\(unit.rawValue.uppercased()))")
+                        RBLabel("Goal distance (\(unit.rawValue))")
                         HStack(spacing: 8) {
                             ForEach(quickPicks, id: \.0) { pick in
                                 let active = distWhole == pick.1 && distTenth == pick.2
@@ -146,8 +147,7 @@ struct GoalSettingsView: View {
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
                                 .foregroundStyle(active ? RB.onAccent : RB.textMute)
-                                .background(active ? AnyShapeStyle(RB.accent) : AnyShapeStyle(RB.metalSurface2))
-                                .clipShape(Capsule())
+                                .glass(or: active ? RB.accent : nil, in: Capsule())
                                 .overlay(Capsule().stroke(active ? .clear : RB.line, lineWidth: 1))
                             }
                         }
@@ -173,7 +173,7 @@ struct GoalSettingsView: View {
 
                     // Goal time — collapsed value field; H : MM : SS drums on tap
                     VStack(alignment: .leading, spacing: 8) {
-                        RBLabel("GOAL TIME")
+                        RBLabel("Goal time")
                         valueField(timeString, expanded: showTimeDrums, label: "Goal time") {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { showTimeDrums.toggle() }
                         }
@@ -285,12 +285,7 @@ struct GoalSettingsView: View {
             await session.refreshProfile()
             saved = true
         } catch {
-            let msg = error.localizedDescription
-            if msg.lowercased().contains("no plan yet") {
-                self.error = "Your coach needs to create your plan first."
-            } else {
-                self.error = "We couldn't save that. Please try again."
-            }
+            self.error = "We couldn't save that. Please try again."
         }
     }
 }

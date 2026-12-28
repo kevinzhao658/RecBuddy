@@ -12,7 +12,7 @@ export function PeoplePicker({ selected, onToggle, excluded = [] }: {
   const isPicked = (p: ChatPerson) => selected.some((s) => s.user_id === p.user_id)
   const group = (label: string, list: ChatPerson[]) => list.length > 0 && (
     <div className="mb-2">
-      <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">{label}</p>
+      <p className="px-2 py-1 text-[10px] font-semibold text-text-faint">{label}</p>
       {list.map((p) => (
         <button key={p.user_id} type="button" onClick={() => onToggle(p)} aria-pressed={isPicked(p)}
           className="flex w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-left hover:bg-surface2">

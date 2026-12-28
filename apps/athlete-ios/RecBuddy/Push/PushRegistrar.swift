@@ -41,7 +41,7 @@ enum PushRegistrar {
     static func registerCategories() {
         let reply = UNTextInputNotificationAction(
             identifier: replyActionId, title: "Reply", options: [],
-            textInputButtonTitle: "Send", textInputPlaceholder: "Message your coach…")
+            textInputButtonTitle: "Send", textInputPlaceholder: "Message")
         let cat = UNNotificationCategory(identifier: categoryId, actions: [reply],
                                          intentIdentifiers: [], options: [])
         UNUserNotificationCenter.current().setNotificationCategories([cat])

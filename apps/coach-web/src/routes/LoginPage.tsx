@@ -70,7 +70,7 @@ export default function LoginPage() {
             style={{ background: 'radial-gradient(circle, rgba(173,255,47,0.16), transparent 65%)' }} />
           <div className="relative">
             <Wordmark className="text-6xl" />
-            <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-text-mute">Coach</p>
+            <p className="mt-2 text-[11px] font-semibold text-text-mute">Coach</p>
           </div>
           <div className="relative mt-auto max-w-sm">
             <h1 className="text-[44px] font-bold leading-[1.05] tracking-tight">Build the plan.<br />Coach every mile.</h1>

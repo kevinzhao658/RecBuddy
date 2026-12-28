@@ -1,3 +1,4 @@
+import { LIMITS, MAX_GOAL_TIME } from '../../lib/limits'
 import { useState } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
@@ -14,7 +15,7 @@ const RACES: { label: string; dist: string }[] = [
   { label: 'Marathon', dist: '26.2 mi' },
 ]
 const field = 'rounded-[10px] border border-line bg-surface2 px-3 py-2.5 text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const eyebrow = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const eyebrow = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 /** Per-athlete settings, opened from the gear next to the athlete's name:
  *  edit the race goal (coach-side update_athlete_goal RPC) and remove the
@@ -52,7 +53,7 @@ export function AthleteSettingsModal({ open, onClose, athlete, plan, onRemoved, 
       <div className="flex flex-col gap-3">
         <div>
           <span className={eyebrow}>Goal race</span>
-          <input aria-label="Goal race" value={race} onChange={(e) => setRace(e.target.value)}
+          <input aria-label="Goal race" maxLength={LIMITS.raceName} value={race} onChange={(e) => setRace(e.target.value)}
             placeholder="Riverside Half Marathon" disabled={goalDisabled} className={`${field} w-full disabled:opacity-50`} />
         </div>
 
@@ -80,7 +81,7 @@ export function AthleteSettingsModal({ open, onClose, athlete, plan, onRemoved, 
           </div>
           <div className="flex-1">
             <span className={eyebrow}>Goal time <span className="normal-case text-text-faint">(optional)</span></span>
-            <input aria-label="Goal time" value={time} onChange={(e) => setTime(e.target.value)}
+            <input aria-label="Goal time" maxLength={MAX_GOAL_TIME} value={time} onChange={(e) => setTime(e.target.value)}
               placeholder="1:48:00" disabled={goalDisabled} className={`${field} w-full font-num disabled:opacity-50`} />
           </div>
         </div>

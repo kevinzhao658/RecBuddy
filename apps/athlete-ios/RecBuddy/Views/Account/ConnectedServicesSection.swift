@@ -16,8 +16,7 @@ struct ConnectedServicesSection: View {
                 Image(systemName: "heart.fill")
                     .foregroundStyle(RB.accent)
                     .frame(width: 34, height: 34)
-                    .background(RB.surface2)
-                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                    .glass(in: RoundedRectangle(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Apple Health").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                     Text(health.state.connected ? connectedCaption : "Log runs and rides automatically")
@@ -45,8 +44,6 @@ struct ConnectedServicesSection: View {
                     .font(.caption2).foregroundStyle(RB.textFaint)
             }
         }
-        .padding(14)
-        .rbCard()
     }
 
     /// "Connected · Last synced 5 min. ago" once a pass has run.

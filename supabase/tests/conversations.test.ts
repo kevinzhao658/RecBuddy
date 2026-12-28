@@ -520,8 +520,8 @@ describe('reach trust boundary', () => {
     const other = await createAndSignIn({ role: 'coach', name: `Theirs ${tag}`, title: 'Head Coach' })
     const a = await createAndSignIn({ role: 'athlete', name: `Repoint ${tag}` })
     await link(c.id, a.id)
-    const upd = await a.client.from('coach_athlete').update({ coach_id: other.id }).eq('coach_id', c.id).eq('athlete_id', a.id)
-    expect(upd.error).not.toBeNull()
+    const upd = await a.client.from('coach_athlete').update({ coach_id: other.id }).eq('coach_id', c.id).eq('athlete_id', a.id).select()
+    expect(upd.data ?? []).toHaveLength(0) // direct updates are closed
     const { data } = await admin().from('coach_athlete').select('coach_id').eq('athlete_id', a.id)
     expect(data!.map((r: any) => r.coach_id)).toEqual([c.id])
   })

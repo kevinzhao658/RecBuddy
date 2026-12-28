@@ -66,6 +66,27 @@ final class FakeSink: ActivityLogSink {
         #expect(newPending == 0)
         #expect(state.lastSync == t0)
     }
+    @Test func aSyncedRunIsReportedAsFinished() async throws {
+        let p = FakeProvider(); p.samples = [sample("r1")]
+        let s = FakeSink(); s.workouts = [workout("w1", type: "easy")]
+        let (c, _) = make(p, s)
+        var finished: [String] = []
+        c.onFinished = { finished.append($0) }
+        _ = await c.sync()
+        _ = await c.sync()   // already logged: nothing new to celebrate
+        #expect(finished == ["w1"])
+    }
+    @Test func confirmingARunReportsItToo() async throws {
+        let p = FakeProvider(); p.samples = [sample("r1")]
+        let s = FakeSink(); s.workouts = [workout("w1", type: "easy"), workout("w2", type: "easy")]
+        let (c, state) = make(p, s)
+        var finished: [String] = []
+        c.onFinished = { finished.append($0) }
+        _ = await c.sync()
+        #expect(finished.isEmpty)
+        try await c.resolve(try #require(state.pending.first).id, .attach(workoutId: "w2"))
+        #expect(finished == ["w2"])
+    }
     @Test func ambiguousGoesToPendingWithCandidates() async {
         let p = FakeProvider(); p.samples = [sample("r1")]
         let s = FakeSink(); s.workouts = [workout("w1", type: "easy"), workout("w2", type: "tempo")]

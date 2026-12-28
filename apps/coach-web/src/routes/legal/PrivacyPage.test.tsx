@@ -8,7 +8,7 @@ test('renders the policy with the HealthKit disclosure and contact email', () =>
   expect(screen.getByRole('heading', { level: 2, name: 'Apple Health (HealthKit)' })).toBeInTheDocument()
   expect(screen.getAllByText(/read-only/).length).toBeGreaterThan(0) // HealthKit (and conversations) wording
   expect(screen.getAllByText(/support@recbuddy\.app/).length).toBeGreaterThanOrEqual(2)
-  expect(screen.getByText(/last updated november 27, 2026/i)).toBeInTheDocument()
+  expect(screen.getByText(/last updated december 26, 2026/i)).toBeInTheDocument()
   expect(screen.getByText("Sign in with Apple or Google")).toBeInTheDocument()
   expect(screen.getByText(/reactions, and replies in your conversations/i)).toBeInTheDocument()
   expect(screen.getByText(/A conversation is visible only to its members/)).toBeInTheDocument()
@@ -18,7 +18,7 @@ test('renders the policy with the HealthKit disclosure and contact email', () =>
   // Blocking in a shared group hides their messages from you, not yours from them.
   expect(screen.queryByText(/can no longer see your chat/)).not.toBeInTheDocument()
   expect(screen.getByText(/they can still see what you post there unless you leave the group/)).toBeInTheDocument()
-  expect(screen.getByText(/Settings → Coaches in the iPhone app, Settings → Blocked on the web/)).toBeInTheDocument()
+  expect(screen.getByText(/Settings → Privacy in the iPhone app, Settings → Blocked on the web/)).toBeInTheDocument()
   // Guards that ALL markdown sections were ported, not just the ones shown in the plan:
   // Who we are, Information we collect, Apple Health, How we use, How shared, Retention,
   // Choices/rights, Security, Children's, International, Changes, Contact = 12 h2s.
@@ -37,4 +37,14 @@ test('says chat videos leave our servers after 7 days', () => {
   expect(screen.getByText(/while a report about them is under review/)).toBeInTheDocument()
   expect(screen.getByText(/still preview image of each video is kept/)).toBeInTheDocument()
   expect(screen.getByText(/Photos, videos and images you choose to share in chat/)).toBeInTheDocument()
+})
+
+test('covers workouts athletes add, who can change them, and celebrations', () => {
+  render(<MemoryRouter><PrivacyPage /></MemoryRouter>)
+  expect(screen.getByText(/including workouts you add yourself, and who added each one/)).toBeInTheDocument()
+  expect(screen.getByText(/a coach can.t change them unless you allow it in Settings/)).toBeInTheDocument()
+  expect(screen.getByText(/You and your head coach can change each coach.s access/)).toBeInTheDocument()
+  expect(screen.getByText(/Emojis that coaches send to celebrate completed workouts/)).toBeInTheDocument()
+  expect(screen.getByText(/If you coach, your coach settings/)).toBeInTheDocument()
+  expect(screen.getByText(/no longer show who planned them. Emojis they sent are deleted/)).toBeInTheDocument()
 })

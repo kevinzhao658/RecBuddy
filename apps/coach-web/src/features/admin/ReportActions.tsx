@@ -122,7 +122,7 @@ export function ReportActions({ report }: { report: AdminReport }) {
             )}
           </ol>
         }
-        confirmPhrase={chosen.includes('delete_user') ? 'REMOVE' : undefined}
+        confirmPhrase={chosen.includes('delete_user') ? 'Remove' : undefined}
         onConfirm={runActions} onClose={() => setConfirm(null)} />
 
       <NoteActionModal open={confirm === 'dismiss'} title="Dismiss report" confirmLabel="Dismiss"

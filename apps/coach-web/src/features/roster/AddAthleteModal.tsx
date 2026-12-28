@@ -1,3 +1,4 @@
+import { LIMITS, MAX_GOAL_TIME } from '../../lib/limits'
 import { useState, useEffect } from 'react'
 import { Modal } from '../../components/ui/Modal'
 import { Button } from '../../components/ui/Button'
@@ -11,7 +12,7 @@ const RACES: { label: string; dist: string }[] = [
   { label: 'Marathon', dist: '26.2 mi' },
 ]
 const field = 'rounded-[10px] border border-line bg-surface2 px-3 py-2.5 text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const eyebrow = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
+const eyebrow = 'mb-1 block text-[11px] font-semibold text-text-faint'
 
 export function AddAthleteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [mode, setMode] = useState<'new' | 'existing'>('new')
@@ -67,12 +68,12 @@ export function AddAthleteModal({ open, onClose }: { open: boolean; onClose: () 
 
           <div>
             <span className={eyebrow}>Athlete name</span>
-            <input aria-label="Athlete name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jordan Lee" className={`${field} w-full`} />
+            <input aria-label="Athlete name" maxLength={LIMITS.personName} value={name} onChange={(e) => setName(e.target.value)} placeholder="Jordan Lee" className={`${field} w-full`} />
           </div>
 
           <div>
             <span className={eyebrow}>Goal race <span className="normal-case text-text-faint">(optional)</span></span>
-            <input aria-label="Goal race" value={race} onChange={(e) => setRace(e.target.value)} placeholder="Riverside Half Marathon" className={`${field} w-full`} />
+            <input aria-label="Goal race" maxLength={LIMITS.raceName} value={race} onChange={(e) => setRace(e.target.value)} placeholder="Riverside Half Marathon" className={`${field} w-full`} />
           </div>
 
           <div className="flex gap-2">
@@ -96,7 +97,7 @@ export function AddAthleteModal({ open, onClose }: { open: boolean; onClose: () 
             </div>
             <div className="flex-1">
               <span className={eyebrow}>Goal time <span className="normal-case text-text-faint">(optional)</span></span>
-              <input aria-label="Goal time" value={time} onChange={(e) => setTime(e.target.value)} placeholder="1:48:00" className={`${field} w-full font-num`} />
+              <input aria-label="Goal time" maxLength={MAX_GOAL_TIME} value={time} onChange={(e) => setTime(e.target.value)} placeholder="1:48:00" className={`${field} w-full font-num`} />
             </div>
           </div>
 

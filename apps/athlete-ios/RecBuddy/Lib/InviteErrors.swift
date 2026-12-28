@@ -11,7 +11,7 @@ enum InviteErrors {
             return "You're already connected to this coach."
         }
         if msg.contains("connection is blocked") {
-            return "You've blocked this coach. Unblock them in Settings → Coaches, then try the code again."
+            return "You've blocked this coach. Unblock them in Settings → Privacy, then try the code again."
         }
         if msg.contains("already used") {
             return "That code has already been used — ask your coach for a new one."

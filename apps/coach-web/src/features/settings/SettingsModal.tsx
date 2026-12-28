@@ -1,3 +1,4 @@
+import { LIMITS } from '../../lib/limits'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Modal } from '../../components/ui/Modal'
@@ -15,8 +16,8 @@ import { PROVIDERS, PROVIDER_LABEL, RETURN_TO, hasProvider, signInWithProvider, 
 
 const TITLES: CoachTitle[] = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const field = 'w-full rounded-[10px] border border-line bg-surface2 px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
-const label = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-text-faint'
-const eyebrow = 'mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-accent'
+const label = 'mb-1 block text-[11px] font-semibold text-text-faint'
+const eyebrow = 'mb-2 text-[11px] font-bold text-accent'
 
 /** `focus`: where a Google or Apple round trip left off. 'delete' means the
  *  person just re-verified, so the delete step opens ready to confirm. */
@@ -155,7 +156,7 @@ export function SettingsModal({ open, onClose, focus, notice }: {
         <section>
           <p className={eyebrow}>Profile</p>
           <span className={label}>Name</span>
-          <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <input aria-label="Name" maxLength={LIMITS.personName} value={name} onChange={(e) => setName(e.target.value)} className={field} />
           <span className={`${label} mt-3`}>Coaching title</span>
           <div className="flex flex-wrap gap-1.5">
             {TITLES.map((t) => (

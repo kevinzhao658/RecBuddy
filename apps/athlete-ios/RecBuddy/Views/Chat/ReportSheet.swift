@@ -26,7 +26,7 @@ struct ReportSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
+                SceneBackground()
                 if done { confirmation } else { form }
             }
             .navigationTitle(target.messageId == nil ? "Report \(target.userName)" : "Report message")
@@ -50,7 +50,7 @@ struct ReportSheet: View {
                     .foregroundStyle(RB.textMute)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    RBLabel("WHAT'S WRONG?")
+                    RBLabel("What's wrong?")
                     ForEach(ReportReason.allCases) { r in
                         Button { reason = r } label: {
                             HStack {
@@ -68,8 +68,9 @@ struct ReportSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    RBLabel("DETAILS (OPTIONAL)")
+                    RBLabel("Details (optional)")
                     TextField("", text: $details, axis: .vertical)
+                        .limit($details, to: TextLimit.note)
                         .lineLimit(3...6)
                         .foregroundStyle(.white)
                         .rbField()

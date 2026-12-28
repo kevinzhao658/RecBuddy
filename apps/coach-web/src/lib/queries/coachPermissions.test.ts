@@ -47,13 +47,12 @@ describe('coach permissions', () => {
     expect(sent.error).toBeNull()
   })
 
-  it('only the athlete or an admin coach can change permissions', async () => {
-    // coach2 is now 'read' -> not admin -> refused.
-    const refused = await c2.rpc('set_coach_permission', { p_coach_id: coach1.id, p_athlete_id: athlete.id, p_permission: 'read' })
-    expect(refused.error?.message).toMatch(/admin/i)
-    // Athlete promotes coach2 to admin -> coach2 can now manage.
+  it('only the athlete or the head coach can change permissions', async () => {
+    // Admin access is not enough: coach2 is an assistant.
     await athlete.client.rpc('set_coach_permission', { p_coach_id: coach2.id, p_athlete_id: athlete.id, p_permission: 'admin' })
-    const ok = await c2.rpc('set_coach_permission', { p_coach_id: coach2.id, p_athlete_id: athlete.id, p_permission: 'edit' })
+    const refused = await c2.rpc('set_coach_permission', { p_coach_id: coach1.id, p_athlete_id: athlete.id, p_permission: 'read' })
+    expect(refused.error?.message).toMatch(/head coach/i)
+    const ok = await c1.rpc('set_coach_permission', { p_coach_id: coach2.id, p_athlete_id: athlete.id, p_permission: 'edit' })
     expect(ok.error).toBeNull()
   })
 

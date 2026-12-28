@@ -20,6 +20,7 @@ struct NewMessageView: View {
                 PeoplePicker(store: store, selection: $selection)
                 if selection.isGroup {
                     TextField("", text: $groupName, prompt: Text("Group name (optional)").foregroundStyle(RB.textFaint))
+                        .limit($groupName, to: TextLimit.chatName)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .overlay(Rectangle().fill(RB.line).frame(height: 1), alignment: .top)
@@ -30,7 +31,7 @@ struct NewMessageView: View {
                 }
                 composer
             }
-            .background(RB.bg.ignoresSafeArea())
+            .background(SceneBackground())
             .navigationTitle("New message")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -46,19 +47,18 @@ struct NewMessageView: View {
     private var composer: some View {
         HStack(spacing: 8) {
             TextField("", text: $message, prompt: Text("Message").foregroundStyle(RB.textFaint), axis: .vertical)
+                .limit($message, to: TextLimit.message)
                 .lineLimit(1...4)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(RB.surface2)
-                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .glass(in: RoundedRectangle(cornerRadius: 20))
                 .accessibilityLabel("Message")
             Button { Task { await send() } } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(selection.canSend ? RB.onAccent : RB.textMute)
                     .frame(width: 36, height: 36)
-                    .background(selection.canSend ? RB.accent : RB.surface2)
-                    .clipShape(Circle())
+                    .glass(or: selection.canSend ? RB.accent : nil, in: Circle())
             }
             .disabled(!selection.canSend || busy)
             .accessibilityLabel(message.isEmpty ? "Open conversation" : "Send message")
@@ -102,8 +102,8 @@ struct PeoplePicker: View {
         VStack(alignment: .leading, spacing: 0) {
             toField
             List {
-                section("COACHES", results.filter { !$0.isAthlete })
-                section("ATHLETES", results.filter(\.isAthlete))
+                section("Coaches", results.filter { !$0.isAthlete })
+                section("Athletes", results.filter(\.isAthlete))
                 if selection.showsAthleteNote {
                     Text("Athletes in this group will see each other's names and messages.")
                         .font(.caption).foregroundStyle(RB.textMute)
@@ -150,8 +150,7 @@ struct PeoplePicker: View {
                 ForEach(people) { p in
                     Button { selection.toggle(p) } label: {
                         HStack(spacing: 10) {
-                            Text(p.initials).font(.caption.weight(.bold)).foregroundStyle(.white)
-                                .frame(width: 32, height: 32).background(RB.surface2).clipShape(Circle())
+                            PersonAvatar(initials: p.initials, url: p.avatarUrl, size: 32)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                                 Text(p.context).font(.caption).foregroundStyle(RB.textMute)
@@ -167,7 +166,7 @@ struct PeoplePicker: View {
                     .accessibilityAddTraits(selection.contains(p) ? .isSelected : [])
                 }
             } header: {
-                Text(label).font(.system(size: 10, weight: .bold)).tracking(1).foregroundStyle(RB.textFaint)
+                Text(label).font(.caption.weight(.semibold)).foregroundStyle(RB.textFaint)
             }
         }
     }

@@ -6,7 +6,7 @@
 > top-level section (12 sections vs this file's 11) — content is identical.
 
 **Effective date:** July 31, 2026
-**Last updated:** November 27, 2026
+**Last updated:** December 26, 2026
 
 RecBuddy ("RecBuddy," "we," "us," or "our") provides a running-training app that
 connects athletes with their coaches. This Privacy Policy explains what we
@@ -44,10 +44,13 @@ your data.
 
 **Training profile**
 - Experience level and primary running goal
+- If you coach, your coach settings, such as your celebration emojis and
+  whether athletes can change workouts you planned
 
 **Training and fitness data**
 - Training plans and goals (goal race, distance, target time and pace, dates)
-- Scheduled workouts and workout details
+- Scheduled workouts and workout details, including workouts you add yourself,
+  and who added each one
 - Workouts you log, including distance, pace, time, and optionally **heart rate**
   and a perceived-effort ("feel") rating, plus any notes you add. You can enter
   this manually, or let RecBuddy import it from Apple Health (see below).
@@ -74,6 +77,7 @@ your data.
 **Communications**
 - Messages, photos, videos, workout cards, reactions, and replies in your conversations:
   your team chat, 1:1 chats, and group chats
+- Emojis that coaches send to celebrate completed workouts
 - Coach–athlete connections you create using invite codes or by accepting a
   coach's request
 - Photos, videos and images you choose to share in chat
@@ -109,7 +113,13 @@ We do not use your information for advertising, and we do not sell or rent it.
 - **With your coach or athlete.** RecBuddy is a two-sided coaching tool. When you
   connect with a coach (or an athlete connects with you), training data and
   messages relevant to that relationship are visible to the connected person.
-  This is the core purpose of the app. A coach can ask to coach you, or to join a
+  This is the core purpose of the app.
+  Your coaches can see the workouts you add, but a coach can't change them
+  unless you allow it in Settings. Coaches with Edit or Admin access can
+  change workouts that any of your coaches planned. You and your head coach
+  can change each coach's access, and you can remove any coach at any time.
+  You and your coaches can all see the emojis sent on your completed workouts.
+  A coach can ask to coach you, or to join a
   team as a co-coach, but nothing is shared until you accept. Reports are private: we never tell the
   reported user who reported them. A user you block can no longer message you
   directly or see your private conversations with them; in a group chat you both
@@ -141,7 +151,10 @@ We do not otherwise share your personal information with third parties.
 We keep your information for as long as your account is active or as needed to
 provide the service. When you delete your account (see below), we delete your
 personal data, except where we are required to retain limited information for
-legal or security reasons. Reports about abusive content are kept after either
+legal or security reasons.
+If a coach deletes their account, the workouts they planned stay in your plan,
+but no longer show who planned them. Emojis they sent are deleted.
+Reports about abusive content are kept after either
 account is deleted, so we can act on them and protect other users. Videos you send in chat are deleted from our servers about 7 days after they're sent, or later only while a report about them is under review. A still preview image of each video is kept with the conversation. Copies already saved on a participant's device stay on that device under their control. You can edit or delete messages you've sent. A deleted message is removed for everyone in the conversation, and its photo or video is deleted from our servers within about a day, or later only while a report about it is under review.
 
 ## Your choices and rights
@@ -158,7 +171,7 @@ account is deleted, so we can act on them and protect other users. Videos you se
   Settings to keep other athletes from starting chats with you. You can also
   leave any group chat.
 - **Report and block.** You can report any message or user and block any user
-  from the app; unblock anytime in Settings (Settings → Coaches in the iPhone app,
+  from the app; unblock anytime in Settings (Settings → Privacy in the iPhone app,
   Settings → Blocked on the web).
 - **Regional rights.** Depending on where you live, you may have additional
   rights (such as access, correction, deletion, or portability). Contact us at

@@ -30,7 +30,7 @@ struct EmailSettingsView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     switch phase {
@@ -66,7 +66,7 @@ struct EmailSettingsView: View {
             .rbCard()
 
             VStack(alignment: .leading, spacing: 8) {
-                RBLabel("NEW EMAIL ADDRESS")
+                RBLabel("New email address")
                 TextField("", text: $newEmail)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -119,7 +119,7 @@ struct EmailSettingsView: View {
                 .rbCard()
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    RBLabel("VERIFICATION CODE")
+                    RBLabel("Verification code")
                     TextField("", text: $code)
                         .keyboardType(.numberPad)
                         .foregroundStyle(.white)

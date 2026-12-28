@@ -69,6 +69,7 @@ async function main() {
   console.log('   App Store Connect → App Review Information → Sign-in required:')
   console.log(`   User name: ${ATHLETE_EMAIL}`)
   console.log('   Password:  the REVIEW_PASSWORD this run used (not printed)')
+  console.log('   Coach demo (goes in the notes): review-coach@recbuddy.app, same password')
   console.log(`   Coach invite code for sign-up testing: ${INVITE_CODE}`)
   console.log(`   Block: ${r.start} → race ${r.raceDay} (week ${r.curWeek} of ${r.blockWeeks})`)
   console.log(`   Workouts: ${r.workouts}, logged results: ${r.actuals}, messages: ${r.messages}`)

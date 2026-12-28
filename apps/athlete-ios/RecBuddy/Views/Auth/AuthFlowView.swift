@@ -28,29 +28,20 @@ struct AuthFlowView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                RB.bg.ignoresSafeArea()
-                RB.bgGlow.ignoresSafeArea() // ambient lime radial (metal treatment)
-                // Brand-panel glow from the web login (radial lime, top-leading)
-                RadialGradient(colors: [RB.accent.opacity(0.16), .clear],
-                               center: .init(x: 0.05, y: 0.05), startRadius: 0, endRadius: 320)
-                    .ignoresSafeArea()
+                SceneBackground()
                 VStack(spacing: 0) {
                     // ── Brand wordmark: two-tone embossed metal ────────────
                     Spacer()
                     VStack(spacing: 10) {
                         Wordmark(size: 46)
-
-                        Text("UNLEASH YOURSELF")
-                            .font(.caption)
-                            .kerning(3)
-                            .foregroundStyle(RB.textMute)
+                        Tagline()
                     }
                     Spacer()
 
                     // ── Inline sign-in form (bottom half) ─────────────────
                     VStack(spacing: 16) {
                         VStack(alignment: .leading, spacing: 6) {
-                            RBLabel("EMAIL")
+                            RBLabel("Email")
                             TextField("", text: $email)
                                 .textContentType(.emailAddress)
                                 .keyboardType(.emailAddress)
@@ -62,7 +53,7 @@ struct AuthFlowView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 6) {
-                            RBLabel("PASSWORD")
+                            RBLabel("Password")
                             SecureField("", text: $password)
                                 .textContentType(.password)
                                 .foregroundStyle(.white)
@@ -77,7 +68,7 @@ struct AuthFlowView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
 
-                        Button(busy ? "Signing in…" : "LOG IN") {
+                        Button(busy ? "Signing in…" : "Log in") {
                             Task { await submit() }
                         }
                         .buttonStyle(VoltButtonStyle())

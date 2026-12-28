@@ -13,6 +13,7 @@ beforeEach(() => {
   vi.spyOn(team, 'usePendingCoCoaches').mockReturnValue({ data: [] } as any)
   vi.spyOn(team, 'useCancelCoCoach').mockReturnValue({ mutate: vi.fn() } as any)
   vi.spyOn(team, 'useRemoveAssistant').mockReturnValue({ mutate: vi.fn() } as any)
+  vi.spyOn(team, 'useSetCoachRole').mockReturnValue({ mutate: vi.fn() } as any)
   vi.spyOn(team, 'useSetCoachPermission').mockReturnValue({ mutate: vi.fn() } as any)
 })
 
@@ -22,14 +23,14 @@ test('renders the team avatar cluster', () => {
   expect(screen.getByText('MW')).toBeInTheDocument()
 })
 
-test('admin can change a co-coach permission via the segmented control', () => {
+test('the head coach can change a co-coach permission via the segmented control', () => {
   const setPermission = vi.fn()
   vi.spyOn(team, 'useSetCoachPermission').mockReturnValue({ mutate: setPermission } as any)
   vi.spyOn(team, 'useTeam').mockReturnValue({ data: [
     { coach_id: 'c1', relationship: 'head', permission: 'admin', coach: { name: 'Mara Whitlock', title: 'Head Coach', initials: 'MW' } },
     { coach_id: 'c2', relationship: 'assistant', permission: 'read', coach: { name: 'Sam Reed', title: 'Assistant Coach', initials: 'SR' } },
   ], isLoading: false } as any)
-  wrap(<TeamPopover athleteId="a1" isAdmin={true} />)
+  wrap(<TeamPopover athleteId="a1" isAdmin={true} isHead={true} />)
   fireEvent.click(screen.getByRole('button', { name: /manage coaching team/i }))
   fireEvent.click(screen.getByRole('button', { name: /edit access for sam reed/i }))
   expect(setPermission).toHaveBeenCalledWith({ coachId: 'c2', permission: 'edit' })
@@ -66,4 +67,41 @@ test('adding a coach sends a request; pending coaches show as invited and can be
   expect(screen.queryByRole('button', { name: /invite pat lee/i })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /invite ava stone/i }))
   expect(request).toHaveBeenCalledWith('c3')
+})
+
+const three = [
+  { coach_id: 'c1', relationship: 'head', permission: 'admin', coach: { name: 'Mara Whitlock', initials: 'MW' } },
+  { coach_id: 'c2', relationship: 'assistant', permission: 'edit', coach: { name: 'Sam Reed', initials: 'SR' } },
+]
+
+test('only the head coach sees role, access, and remove controls', () => {
+  vi.spyOn(team, 'useTeam').mockReturnValue({ data: three, isLoading: false } as any)
+  wrap(<TeamPopover athleteId="a1" isAdmin={true} isHead={false} />)
+  fireEvent.click(screen.getByRole('button', { name: /manage coaching team/i }))
+  expect(screen.getByText('Assistant, Edit access')).toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: /permission for/i })).toBeNull()
+  expect(screen.queryByRole('button', { name: /make sam reed head coach/i })).toBeNull()
+  expect(screen.queryByRole('button', { name: /remove sam reed/i })).toBeNull()
+  expect(screen.getByLabelText('Search coaches')).toBeInTheDocument() // Admin still invites
+})
+
+test('making a new head coach asks first', () => {
+  const setRole = vi.fn()
+  vi.spyOn(team, 'useSetCoachRole').mockReturnValue({ mutate: setRole } as any)
+  vi.spyOn(team, 'useTeam').mockReturnValue({ data: three, isLoading: false } as any)
+  wrap(<TeamPopover athleteId="a1" isAdmin={true} isHead={true} />)
+  fireEvent.click(screen.getByRole('button', { name: /manage coaching team/i }))
+  fireEvent.click(screen.getByRole('button', { name: 'Make Sam Reed head coach' }))
+  expect(setRole).not.toHaveBeenCalled()
+  expect(screen.getByText(/you'll become an assistant with admin access/i)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^make head coach$/i }))
+  expect(setRole).toHaveBeenCalledWith({ coachId: 'c2', role: 'head' }, expect.anything())
+})
+
+test('a refused change shows why', () => {
+  vi.spyOn(team, 'useSetCoachPermission').mockReturnValue({ mutate: vi.fn(), error: new Error('only the athlete or their head coach can change access') } as any)
+  vi.spyOn(team, 'useTeam').mockReturnValue({ data: three, isLoading: false } as any)
+  wrap(<TeamPopover athleteId="a1" isAdmin={true} isHead={true} />)
+  fireEvent.click(screen.getByRole('button', { name: /manage coaching team/i }))
+  expect(screen.getByRole('alert')).toHaveTextContent(/only the athlete or their head coach/i)
 })

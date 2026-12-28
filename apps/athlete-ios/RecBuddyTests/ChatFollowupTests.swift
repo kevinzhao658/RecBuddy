@@ -18,6 +18,6 @@ import Testing
         let coach = MessageMenu.blockMessage(name: "Marcus Hale", isCoach: true)
         #expect(coach.contains("removed from your team"))
         let athlete = MessageMenu.blockMessage(name: "Jordan Lee", isCoach: false)
-        #expect(athlete == "Jordan Lee can't message you and you won't see their messages. Unblock anytime in Settings → Coaches.")
+        #expect(athlete == "Jordan Lee can't message you and you won't see their messages. Unblock anytime in Settings → Privacy.")
     }
 }

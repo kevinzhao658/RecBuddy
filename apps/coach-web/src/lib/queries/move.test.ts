@@ -16,7 +16,7 @@ describe('moveWorkout', () => {
     athleteId = u.user!.id
     const a = createClient(URL, ANON, { auth: { persistSession: false } })
     await a.auth.signInWithPassword({ email, password: 'pw1234' }); await a.rpc('redeem_invite', { p_code: code })
-    const { data: plan } = await admin().from('plans').insert({ athlete_id: athleteId }).select().single(); planId = plan!.id
+    const { data: plan } = await admin().from('plans').upsert({ athlete_id: athleteId }, { onConflict: 'athlete_id' }).select().single(); planId = plan!.id
     const { data: w } = await admin().from('workouts').insert({ plan_id: planId, athlete_id: athleteId, date: '2026-09-07', type: 'easy', title: 'Move Me', dist: 4, pace: '9:00/mi', status: 'planned', sets: [] }).select('id').single()
     workoutId = w!.id
   })

@@ -30,6 +30,22 @@ test('shows a "Delete workout" button only when editing an existing workout', ()
   expect(onClear).toHaveBeenCalled()
 })
 
+test('while a save is running, Done and Delete cannot be pressed again', () => {
+  const onSave = vi.fn()
+  render(<WorkoutEditor date="2026-09-08" workout={base} onSave={onSave} onClear={() => {}} canDelete saving />)
+  const done = screen.getByRole('button', { name: /saving/i })
+  expect(done).toBeDisabled()
+  expect(screen.getByRole('button', { name: /delete workout/i })).toBeDisabled()
+  fireEvent.click(done)
+  expect(onSave).not.toHaveBeenCalled()
+})
+
+test('a full workout structure takes no more phases', () => {
+  const sets = Array.from({ length: 30 }, () => ['Hill', '1 min'])
+  render(<WorkoutEditor date="2026-09-08" workout={{ ...base, type: 'speed', sets }} onSave={() => {}} onClear={() => {}} />)
+  expect(screen.queryByRole('button', { name: /add phase/i })).not.toBeInTheDocument()
+})
+
 test('readOnly hides Done/Delete and the share button, and disables the fields', () => {
   render(<WorkoutEditor date="2026-09-08" workout={base} onSave={() => {}} onClear={() => {}} onShare={() => {}} canDelete readOnly />)
   expect(screen.queryByRole('button', { name: /^done$/i })).not.toBeInTheDocument()
@@ -59,4 +75,31 @@ test('total time can be deleted to blank while editing (no snap-back to auto)', 
   expect(time.value).toBe('') // stays blank while focused — not refilled with 38
   fireEvent.blur(time)
   expect(time.value).toBe('38') // blur returns the live auto estimate
+})
+
+test("the title follows the type until it's typed over", () => {
+  render(<WorkoutEditor date="2026-09-08" workout={null} onSave={() => {}} onClear={() => {}} />)
+  const title = screen.getByLabelText(/title/i)
+  expect(title).toHaveValue('Easy Run')
+  fireEvent.click(screen.getByRole('button', { name: /^tempo$/i }))
+  expect(title).toHaveValue('Tempo Run')
+  fireEvent.change(title, { target: { value: 'Hill Repeats' } })
+  fireEvent.click(screen.getByRole('button', { name: /^long$/i }))
+  expect(title).toHaveValue('Hill Repeats')
+})
+
+test('a cleared title saves as the default', () => {
+  const onSave = vi.fn()
+  render(<WorkoutEditor date="2026-09-08" workout={{ ...base, type: 'long', title: 'Big One' }} onSave={onSave} onClear={() => {}} />)
+  fireEvent.change(screen.getByLabelText(/title/i), { target: { value: '  ' } })
+  fireEvent.click(screen.getByRole('button', { name: /^done$/i }))
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Long Run' }))
+})
+
+test('shows who made the workout, and why it is read-only', () => {
+  render(<WorkoutEditor date="2026-09-08" workout={{ ...base, created_by_coach: false, created_by_name: 'Maya' }} onSave={() => {}} onClear={() => {}}
+    readOnly readOnlyNote="Only Maya can change this workout." />)
+  expect(screen.getByText('Added by Maya')).toBeInTheDocument()
+  expect(screen.getByText('Only Maya can change this workout.')).toBeInTheDocument()
+  expect(screen.queryByText(/view-only access/i)).toBeNull()
 })

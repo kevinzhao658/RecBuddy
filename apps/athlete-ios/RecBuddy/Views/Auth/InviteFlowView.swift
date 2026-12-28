@@ -59,8 +59,7 @@ private struct ExperienceLevelCard: View {
             .padding(14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
@@ -90,8 +89,7 @@ private struct GoalChip: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(RB.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .glass(in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
@@ -175,7 +173,7 @@ struct InviteFlowView: View {
 
     var body: some View {
         ZStack {
-            RB.bg.ignoresSafeArea()
+            SceneBackground()
 
             if existingAccount {
                 existingAccountScreen
@@ -212,7 +210,7 @@ struct InviteFlowView: View {
         HStack(alignment: .center, spacing: 12) {
             Button { goBack() } label: {
                 ZStack {
-                    Circle().fill(RB.surface2).frame(width: 36, height: 36)
+                    Color.clear.frame(width: 36, height: 36).glass(in: Circle())
                     Image(systemName: "chevron.left")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
@@ -224,7 +222,7 @@ struct InviteFlowView: View {
             HStack(spacing: 4) {
                 ForEach(1...totalSteps, id: \.self) { i in
                     Capsule()
-                        .fill(i <= step ? RB.accent : RB.surface2)
+                        .fill(i <= step ? RB.accent : RB.fill)
                         .frame(height: 4)
                 }
             }
@@ -257,8 +255,9 @@ struct InviteFlowView: View {
                     : "Start your training journey with RecBuddy.")
 
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("FULL NAME")
+                RBLabel("Full name")
                 TextField("", text: $name)
+                    .limit($name, to: TextLimit.personName)
                     .textContentType(.name)
                     .foregroundStyle(.white)
                     .rbField()
@@ -293,7 +292,7 @@ struct InviteFlowView: View {
     private var emailFields: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("EMAIL")
+                RBLabel("Email")
                 TextField("", text: $email)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
@@ -305,7 +304,7 @@ struct InviteFlowView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("PASSWORD")
+                RBLabel("Password")
                 SecureField("At least 6 characters", text: $password)
                     .textContentType(.newPassword)
                     .foregroundStyle(.white)
@@ -377,8 +376,9 @@ struct InviteFlowView: View {
             // edit wins (synced to the plan right after the invite is redeemed).
             if requireCode, inviteGoalRace != nil {
                 VStack(alignment: .leading, spacing: 6) {
-                    RBLabel("GOAL RACE")
+                    RBLabel("Goal race")
                     TextField("", text: $goalRace)
+                        .limit($goalRace, to: TextLimit.raceName)
                         .foregroundStyle(.white)
                         .rbField()
                         .accessibilityLabel("Goal race")
@@ -390,7 +390,7 @@ struct InviteFlowView: View {
 
             // Experience level (4 radio cards)
             VStack(alignment: .leading, spacing: 10) {
-                RBLabel("EXPERIENCE LEVEL")
+                RBLabel("Experience level")
                 ExperienceLevelCard(
                     title: "New to running",
                     subtitle: "Just getting started",
@@ -415,7 +415,7 @@ struct InviteFlowView: View {
 
             // Primary goal (2×2 chip grid)
             VStack(alignment: .leading, spacing: 10) {
-                RBLabel("PRIMARY GOAL")
+                RBLabel("Primary goal")
                 LazyVGrid(
                     columns: [GridItem(.flexible()), GridItem(.flexible())],
                     spacing: 10
@@ -437,7 +437,7 @@ struct InviteFlowView: View {
                 subtitle: "Enter the invite code your coach shared — it fills in your details.")
 
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("COACH INVITE CODE")
+                RBLabel("Coach invite code")
                 TextField("", text: $code)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -481,8 +481,7 @@ struct InviteFlowView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RB.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .glass(in: RoundedRectangle(cornerRadius: 12))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(RB.accent.opacity(0.4), lineWidth: 1)
@@ -500,13 +499,13 @@ struct InviteFlowView: View {
     @ViewBuilder
     private var pinnedButton: some View {
         if step < totalSteps {
-            Button("CONTINUE ›") { advance() }
+            Button("Continue ›") { advance() }
                 .buttonStyle(VoltButtonStyle())
                 .disabled(!currentStepValid)
                 .accessibilityLabel("Continue to step \(step + 1)")
         } else {
             VStack(spacing: 12) {
-                Button(busy ? "Creating account…" : "START TRAINING ›") {
+                Button(busy ? "Creating account…" : "Start training ›") {
                     Task { await signUp() }
                 }
                 .buttonStyle(VoltButtonStyle())

@@ -9,15 +9,16 @@ import { DOW, weekDates, fmtShortDate, todayISO } from '../../lib/week'
 // has always had, so adding a second workout never shrinks the headline card.
 const CARD_H = 'h-24'
 
-/** One workout card, individually draggable (id `w:<workoutId>`). Drag is
- *  disabled for read-only coaches. Fixed height + a raised z-index so the
+/** One workout card, individually draggable (id `w:<workoutId>`). Drag needs
+ *  permission to change this workout; copying needs only edit access. Fixed height + a raised z-index so the
  *  workouts behind it read as tabs poking out from underneath. */
 function DraggableWorkout({ workout, selected, canEdit, onClick, onCopy }: {
   workout: Workout; selected: boolean; canEdit: boolean; onClick: () => void; onCopy: () => void
 }) {
-  const drag = useDraggable({ id: `w:${workout.id}`, disabled: !canEdit })
+  const canMove = canEdit && workout.can_edit_workout
+  const drag = useDraggable({ id: `w:${workout.id}`, disabled: !canMove })
   return (
-    <div ref={drag.setNodeRef} {...(canEdit ? { ...drag.attributes, ...drag.listeners } : {})} className={`relative z-10 shrink-0 ${CARD_H}`}>
+    <div ref={drag.setNodeRef} {...(canMove ? { ...drag.attributes, ...drag.listeners } : {})} className={`relative z-10 shrink-0 ${CARD_H}`}>
       <DayCard workout={workout} selected={selected} canEdit={canEdit} onClick={onClick} onCopy={onCopy} />
     </div>
   )
@@ -37,8 +38,8 @@ function DayCell({ date, dow, workouts, selectedId, canEdit, onSelectWorkout, on
       {/* Fixed-height, single-line header so every card starts at the same Y */}
       <div className="mb-2 flex h-5 items-center gap-1.5 overflow-hidden whitespace-nowrap px-1">
         {isToday
-          ? <span className="rounded-[5px] bg-text px-1 py-px text-[9px] font-bold uppercase leading-none tracking-wide text-bg">Today</span>
-          : <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-mute">{dow}</span>}
+          ? <span className="rounded-[5px] bg-text px-1 py-px text-[9px] font-bold leading-none text-bg">Today</span>
+          : <span className="text-[11px] font-semibold text-text-mute">{dow}</span>}
         <span className="font-num text-[10px] tabular-nums text-text-faint">{fmtShortDate(date)}</span>
       </div>
       <div ref={drop.setNodeRef}

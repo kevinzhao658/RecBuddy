@@ -34,7 +34,7 @@ export function LibraryEditor({ initial, busy, onSave, onCancel, onDelete }: {
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">{initial ? 'Edit workout' : 'New workout'}</p>
+            <p className="text-[11px] font-semibold text-accent">{initial ? 'Edit workout' : 'New workout'}</p>
             <p className="font-display text-lg font-bold tracking-tight text-text">Library</p>
           </div>
           {onDelete && (
