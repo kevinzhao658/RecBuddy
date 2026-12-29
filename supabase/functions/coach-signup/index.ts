@@ -7,6 +7,8 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const GENERIC = 'Sign-up failed. Please try again.'
+const SPECIALTIES = ['running', 'biking', 'swimming', 'strength', 'physio', 'other']
+// What sign-up asked before specialties. An older website tab may still send it.
 const TITLES = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const TURNSTILE_SECRET = turnstileSecret(Deno.env.get('TURNSTILE_SECRET_KEY'), Deno.env.get('SUPABASE_URL'))
 
@@ -23,13 +25,26 @@ async function captchaOk(token: string): Promise<boolean> {
   return !!out.success
 }
 
+/** The coaching answers as profile columns, or null when they aren't valid. */
+function coaching(body: Record<string, unknown>) {
+  const { specialties, listed, title } = body
+  if (Array.isArray(specialties)) {
+    const picked = [...new Set(specialties)]
+    return picked.length && picked.every((s) => SPECIALTIES.includes(s as string))
+      ? { specialties: picked, listed_to_athletes: listed === true } : null
+  }
+  return TITLES.includes(title as string) ? { title } : null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const { name, email, password, title, captchaToken, sso } = await req.json()
-    if (sso) return await ssoSignup(req, title, captchaToken)
-    if (!name || !email || !password || !TITLES.includes(title)) {
-      return json({ error: 'name, email, password, and a valid title are required' }, 400)
+    const body = await req.json()
+    const { name, email, password, captchaToken, sso } = body
+    const answers = coaching(body)
+    if (sso) return await ssoSignup(req, answers, captchaToken)
+    if (!name || !email || !password || !answers) {
+      return json({ error: 'Enter your name, email, and password, and pick what you coach.' }, 400)
     }
     // Verify the human-check before doing any privileged work.
     if (!(await captchaOk(captchaToken))) {
@@ -62,7 +77,7 @@ Deno.serve(async (req) => {
           return json({ error: 'An account with this email already exists — enter that account’s password to add coaching to it.' }, 400)
         }
         const { error: prErr } = await admin.from('profiles')
-          .update({ is_coach: true, title }).eq('id', owned.user.id)
+          .update({ is_coach: true, ...answers }).eq('id', owned.user.id)
         if (prErr) { console.error('coach-signup promote', prErr); return json({ error: GENERIC }, 500) }
         return json({ id: owned.user.id, promoted: true }, 200)
       }
@@ -72,7 +87,7 @@ Deno.serve(async (req) => {
     // defaults new users to athlete; flip the flags to match the entry point —
     // they gain is_athlete later by redeeming an invite).
     const { error: pErr } = await admin.from('profiles')
-      .update({ role: 'coach', title, is_coach: true, is_athlete: false }).eq('id', data.user!.id)
+      .update({ role: 'coach', ...answers, is_coach: true, is_athlete: false }).eq('id', data.user!.id)
     if (pErr) {
       console.error('coach-signup profile', pErr)
       await admin.auth.admin.deleteUser(data.user!.id)
@@ -85,6 +100,7 @@ Deno.serve(async (req) => {
   }
 })
 
+// Also how a signed-in athlete starts coaching from the iPhone app.
 // Google or Apple signup: the person already signed in through the provider on
 // the signup page (which created their account, as an athlete, through the
 // profile trigger). Make it a coach account. A brand-new account with no
@@ -92,8 +108,8 @@ Deno.serve(async (req) => {
 // keeps its athlete role and gains coaching (dual-role), like the password path.
 const FRESH_MS = 30 * 60 * 1000
 
-async function ssoSignup(req: Request, title: string, captchaToken: string) {
-  if (!TITLES.includes(title)) return json({ error: 'a valid title is required' }, 400)
+async function ssoSignup(req: Request, answers: ReturnType<typeof coaching>, captchaToken: string) {
+  if (!answers) return json({ error: 'Pick what you coach.' }, 400)
   if (!(await captchaOk(captchaToken))) {
     return json({ error: 'Captcha verification failed — please try again.' }, 400)
   }
@@ -120,8 +136,8 @@ async function ssoSignup(req: Request, title: string, captchaToken: string) {
   const fresh = Date.now() - new Date(u.user.created_at).getTime() < FRESH_MS
     && !plans && !links && !profile.experience_level && !profile.primary_goal
   const update = fresh
-    ? { role: 'coach', title, is_coach: true, is_athlete: false }
-    : { title, is_coach: true }
+    ? { role: 'coach', ...answers, is_coach: true, is_athlete: false }
+    : { ...answers, is_coach: true }
   const { error } = await admin.from('profiles').update(update).eq('id', id)
   if (error) { console.error('coach-signup sso', error); return json({ error: GENERIC }, 500) }
   return json({ id, promoted: !fresh }, 200)

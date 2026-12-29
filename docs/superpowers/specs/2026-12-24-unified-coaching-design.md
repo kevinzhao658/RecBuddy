@@ -23,7 +23,6 @@ He doesn't want a second app inside the first. Everyone is a user with the same 
 
 ## Non-goals
 
-- Becoming a coach on iPhone. Coach signup stays on the web.
 - The workout library, drag and drop, week duplication, and goal editing for an athlete on iPhone. Those stay on the web.
 - Read receipts, and separate read marks for each coach in a team chat. Kevin chose to leave these out for now.
 - Workouts linked across days, so that changing one changes the rest.
@@ -313,3 +312,17 @@ Three small dots mark 25%, 50%, and 75% of the week's planned miles, with none a
 ## A full week (Kevin's pick, 2026-12-27: "Quarter lights")
 
 When a run fills the weekly bar, one light travels inside it. It spills softly along the bar's length instead of in circles, swells at each quarter, and fades slowly. It plays only for the run that reaches 100%. The glow is drawn once in the background while the miles fly, and Core Animation slides a soft window across it at up to 120 frames a second, so the page never stalls. When the light reaches the end it blooms once, softly and in lime, and a wave runs back through the bar with a single tap of haptics. The bar then stays lit, with a bright line inside and a soft glow around it, for as long as the week is complete. No sparks or rays: Kevin wants it minimal, modern, and invigorating. "Week complete" then replaces "Weekly mileage" in lime for that week. With Less motion on, only the words change.
+
+## Sign-up and Find coaches (Kevin, 2026-12-28)
+
+Release 1.3 waits for this.
+
+- **Sign-up:** "Create an account" is the only way in. The first step asks athlete or coach, labeled in the wordmark's lettering. Then the account step, then running questions (athlete, with an optional invite code) or coaching questions (coach).
+- **Coaching questions:** specialties, more than one allowed: Running, Biking, Swimming, Strength, Physio, Other. Then "Let athletes find me", on by default for new coaches. Specialties replace the old titles (Head Coach and so on), which clashed with the head coach role.
+- **Human check:** kept for every new coach. The iPhone shows the website's check inside the coaching step.
+- **Find coaches:** search by name, then send a request. The coach accepts or declines; nothing is shared before that. A code still connects right away. The first coach becomes head coach, later ones assistants, the same as with a code.
+- **Listing:** only coaches who turned it on are found. Everyone who already coaches starts hidden.
+- **Athletes** open to their own calendar and never see the Athletes screen. A person button at the top offers Find coaches and Start coaching. Start coaching asks the coaching questions.
+- **An athlete who starts coaching** keeps their calendar as the first screen until they have an athlete or a request **(my call: a request counts, or they'd never see it)**.
+- **The first tab** is named Training Plans for everyone.
+- **Limits (my calls):** an athlete can have up to 10 requests waiting. Two letters are needed to search. Co-coach search (`search_coaches`) is for coaches only.
