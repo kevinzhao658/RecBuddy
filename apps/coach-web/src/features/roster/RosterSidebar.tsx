@@ -1,7 +1,7 @@
 import { specialtyText } from '../../lib/specialties'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRoster } from '../../lib/queries/roster'
-import { usePendingInvites, useRevokeInvite } from '../../lib/queries/invites'
+import { inviteExpiry, usePendingInvites, useRevokeInvite } from '../../lib/queries/invites'
 import { useMe } from '../../lib/queries/me'
 import { useUnreadCounts } from '../../lib/queries/chat'
 import { useConversations } from '../../lib/queries/conversations'
@@ -98,7 +98,7 @@ export function RosterSidebar({ selectedId, onSelect, messagesActive = false }: 
             <span className="min-w-0 flex-1">
               <span className="block truncate text-text">{inv.athlete_name ?? 'Invited athlete'}</span>
               <span className="block truncate text-xs text-text-mute">
-                {inv.goal_race ? `${inv.goal_race} · ` : 'Invited · '}<code className="font-num text-accent">{inv.code}</code>
+                <code className="font-num text-accent">{inv.code}</code> <span>{inviteExpiry(inv.expires_at)}</span>
               </span>
             </span>
             <button aria-label="Revoke invite" onClick={() => revoke.mutate(inv.id)} className="shrink-0 text-text-faint hover:text-text">✕</button>

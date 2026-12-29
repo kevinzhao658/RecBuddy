@@ -50,6 +50,8 @@ export interface Invite {
   id: string; code: string; coach_id: string; athlete_name: string | null; consumed_at: string | null
   goal_race: string | null; goal_distance: string | null; goal_date: string | null; goal_time: string | null
   goal_start_date: string | null
+  /** Codes last 14 days. */
+  expires_at: string
 }
 export type CoachPermission = 'read' | 'edit' | 'admin'
 /** `permission` is the SIGNED-IN coach's access to this athlete (read/edit/admin). */

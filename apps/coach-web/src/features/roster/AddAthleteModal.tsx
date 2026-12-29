@@ -59,7 +59,7 @@ export function AddAthleteModal({ open, onClose }: { open: boolean; onClose: () 
         <div className="flex flex-col gap-3">
           <p className="text-text-mute">Share this invite code with {name || 'your athlete'}:</p>
           <code className="rb-surface2 rounded-[10px] p-3 text-center font-num text-3xl tracking-[0.2em] text-accent">{code}</code>
-          <p className="text-xs text-text-faint">They’ll redeem it in the RecBuddy app — their goal{race ? ` (${race})` : ''} is prefilled into a fresh plan.</p>
+          <p className="text-xs text-text-faint">They’ll redeem it in the RecBuddy app — their goal{race ? ` (${race})` : ''} is prefilled into a fresh plan. The code works for 14 days.</p>
           <Button onClick={onClose}>Done</Button>
         </div>
       ) : (
