@@ -1,4 +1,4 @@
--- Athletes can find a coach by name and ask them. Nothing is shared until the
+-- Athletes can find a coach by name or organization and ask them. Nothing is shared until the
 -- coach accepts. Also: what a coach coaches, and more goals at sign-up.
 
 alter type athlete_goal add value if not exists 'faster';
@@ -16,12 +16,29 @@ $$;
 -- Off for everyone who already coaches: they never agreed to be listed.
 alter table profiles
   add column specialties text[] not null default '{}' check (valid_specialties(specialties)),
+  -- A team, club, or gym, so athletes can search for it.
+  add column organization text check (char_length(organization) between 1 and 50),
+  add column bio text check (char_length(bio) between 1 and 300),
+  add column website text check (char_length(website) <= 200 and website ~* '^https?://[^\s/]+\.[^\s]+$'),
   add column listed_to_athletes boolean not null default false;
 
+-- Strangers can read these, so they follow the same rule as messages.
+create function profiles_language_filter() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if contains_blocked_term(concat_ws(' ', new.organization, new.bio, new.website)) then
+    raise exception 'Your profile contains language that isn''t allowed.' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+create trigger profiles_language_filter before insert or update of organization, bio, website on profiles
+  for each row execute function profiles_language_filter();
+
 create function find_coaches(p_query text)
-returns table (id uuid, name text, initials text, avatar_url text, specialties text[], request_id uuid, connected boolean)
+returns table (id uuid, name text, initials text, avatar_url text, organization text, bio text, website text, specialties text[], request_id uuid, connected boolean)
 language sql stable security definer set search_path = public, pg_temp as $$
-  select p.id, p.name, p.initials, p.avatar_url, p.specialties,
+  select p.id, p.name, p.initials, p.avatar_url, p.organization, p.bio, p.website, p.specialties,
          -- My waiting request, so I can take it back.
          (select r.id from link_requests r
            where r.coach_id = p.id and r.athlete_id = auth.uid() and r.requested_by = auth.uid()),
@@ -31,7 +48,8 @@ language sql stable security definer set search_path = public, pg_temp as $$
     and p.is_coach and p.listed_to_athletes and p.suspended_at is null
     and p.id <> auth.uid()
     and length(trim(p_query)) >= 2
-    and strpos(lower(p.name), lower(trim(p_query))) > 0
+    and (strpos(lower(p.name), lower(trim(p_query))) > 0
+         or strpos(lower(p.organization), lower(trim(p_query))) > 0)
     and not link_blocked(p.id, auth.uid())
   order by p.name
   limit 20;

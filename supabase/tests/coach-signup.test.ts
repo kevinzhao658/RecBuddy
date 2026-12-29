@@ -33,13 +33,14 @@ describe('coach-signup edge function', () => {
 
   it('takes specialties and the listing choice instead of a title', async () => {
     const email = `coach-${randomUUID()}@test.recbuddy.app`
-    const { status, json } = await callSignup({ name: 'Tri Coach', email, password: 'test-password-123', specialties: ['running', 'swimming'], listed: true })
+    const { status, json } = await callSignup({ name: 'Tri Coach', email, password: 'test-password-123', specialties: ['running', 'swimming'], organization: '  Harbor Tri Club ', bio: 'Ironman coach', website: 'https://harbortri.com', listed: true })
     expect(status).toBe(200)
-    const { data } = await admin().from('profiles').select('role,title,specialties,listed_to_athletes').eq('id', json.id).single()
-    expect(data).toEqual({ role: 'coach', title: null, specialties: ['running', 'swimming'], listed_to_athletes: true })
+    const { data } = await admin().from('profiles').select('role,title,specialties,organization,bio,website,listed_to_athletes').eq('id', json.id).single()
+    expect(data).toEqual({ role: 'coach', title: null, specialties: ['running', 'swimming'], organization: 'Harbor Tri Club', bio: 'Ironman coach', website: 'https://harbortri.com', listed_to_athletes: true })
     const bad = { name: 'X', password: 'test-password-123' }
     expect((await callSignup({ ...bad, email: `x-${randomUUID()}@test.recbuddy.app`, specialties: [] })).status).toBe(400)
     expect((await callSignup({ ...bad, email: `x-${randomUUID()}@test.recbuddy.app`, specialties: ['wizardry'] })).status).toBe(400)
+    expect((await callSignup({ ...bad, email: `x-${randomUUID()}@test.recbuddy.app`, specialties: ['running'], website: 'javascript:alert(1)' })).status).toBe(400)
   })
 
   it('refuses signup without a passing captcha', async () => {

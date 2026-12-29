@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { admin, anon, createAndSignIn } from './helpers'
+import { LIMITS } from '../../apps/coach-web/src/lib/limits'
 
 // A tag in every name, so searches only meet this run's people.
 const tag = randomUUID().slice(0, 8)
@@ -32,6 +33,24 @@ describe('find_coaches', () => {
     expect(rows.map((r) => r.id)).toEqual([listed.id])
     expect(rows[0]).toMatchObject({ specialties: ['running', 'biking'], request_id: null, connected: false })
     expect(rows[0]).not.toHaveProperty('email')
+  })
+  it('finds coaches by organization', async () => {
+    const c = await coach('Clubby'); const club = `Harbor ${randomUUID().slice(0, 8)}`
+    expect((await c.client.from('profiles').update({ organization: club }).eq('id', c.id)).error).toBeNull()
+    expect(await find(jo, club.toUpperCase())).toMatchObject([{ id: c.id, organization: club }])
+    expect((await c.client.from('profiles').update({ organization: 'x'.repeat(LIMITS.organization + 1) }).eq('id', c.id)).error).not.toBeNull()
+  })
+  it('limits the bio and website, and refuses blocked language', async () => {
+    const c = await coach('Wordy')
+    const save = (patch: object) => c.client.from('profiles').update(patch).eq('id', c.id)
+    const site = (n: number) => 'https://a.co/' + 'x'.repeat(n - 13)
+    expect((await save({ bio: 'x'.repeat(LIMITS.bio), website: site(LIMITS.website) })).error).toBeNull()
+    expect((await find(jo, `Wordy ${tag}`))[0]).toMatchObject({ bio: 'x'.repeat(LIMITS.bio), website: site(LIMITS.website) })
+    for (const patch of [{ bio: 'x'.repeat(LIMITS.bio + 1) }, { website: site(LIMITS.website + 1) }, { website: 'javascript:alert(1)' }, { website: 'harbor' }])
+      expect((await save(patch)).error).not.toBeNull()
+    const { data } = await admin().from('blocked_terms').select('*').limit(1)
+    const term = Object.values(data?.[0] ?? {}).find((v) => typeof v === 'string') as string
+    expect((await save({ bio: `I am ${term} here` })).error!.message).toMatch(/isn't allowed/)
   })
   it('hides coaches until they turn it on', async () => {
     const fresh = await createAndSignIn({ role: 'coach', name: `Quiet ${tag}` })

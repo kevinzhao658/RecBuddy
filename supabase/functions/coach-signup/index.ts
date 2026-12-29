@@ -30,8 +30,14 @@ function coaching(body: Record<string, unknown>) {
   const { specialties, listed, title } = body
   if (Array.isArray(specialties)) {
     const picked = [...new Set(specialties)]
-    return picked.length && picked.every((s) => SPECIALTIES.includes(s as string))
-      ? { specialties: picked, listed_to_athletes: listed === true } : null
+    const text = (key: string, max: number) => {
+      const v = body[key]
+      return (typeof v === 'string' && v.trim().slice(0, max)) || null
+    }
+    const website = text('website', 200)
+    if (!picked.length || !picked.every((s) => SPECIALTIES.includes(s as string))) return null
+    if (website && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(website)) return null
+    return { specialties: picked, listed_to_athletes: listed === true, organization: text('organization', 50), bio: text('bio', 300), website }
   }
   return TITLES.includes(title as string) ? { title } : null
 }
@@ -78,7 +84,7 @@ Deno.serve(async (req) => {
         }
         const { error: prErr } = await admin.from('profiles')
           .update({ is_coach: true, ...answers }).eq('id', owned.user.id)
-        if (prErr) { console.error('coach-signup promote', prErr); return json({ error: GENERIC }, 500) }
+        if (prErr) { console.error('coach-signup promote', prErr); return refused(prErr) }
         return json({ id: owned.user.id, promoted: true }, 200)
       }
       return json({ error: error.message }, 400)
@@ -91,7 +97,7 @@ Deno.serve(async (req) => {
     if (pErr) {
       console.error('coach-signup profile', pErr)
       await admin.auth.admin.deleteUser(data.user!.id)
-      return json({ error: GENERIC }, 500)
+      return refused(pErr)
     }
     return json({ id: data.user!.id }, 200)
   } catch (e) {
@@ -139,8 +145,13 @@ async function ssoSignup(req: Request, answers: ReturnType<typeof coaching>, cap
     ? { role: 'coach', ...answers, is_coach: true, is_athlete: false }
     : { ...answers, is_coach: true }
   const { error } = await admin.from('profiles').update(update).eq('id', id)
-  if (error) { console.error('coach-signup sso', error); return json({ error: GENERIC }, 500) }
+  if (error) { console.error('coach-signup sso', error); return refused(error) }
   return json({ id, promoted: !fresh }, 200)
+}
+
+/** The language filter says what's wrong in words meant for people. Anything else is ours. */
+function refused(e: { message: string }) {
+  return /isn't allowed/.test(e.message) ? json({ error: e.message }, 400) : json({ error: GENERIC }, 500)
 }
 
 function json(body: unknown, status: number) {
