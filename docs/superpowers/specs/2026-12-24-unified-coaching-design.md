@@ -110,8 +110,8 @@ Shipping any of these counts as a failure.
 - Each row shows the photo, name, race, and countdown. A search field sits on top.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**
 - When an athlete has sent a message the coach hasn't read, in the team chat or a one-to-one chat, their name is bold and white. Other names are regular weight and light gray. There are no dots or badges. VoiceOver adds "unread message".
-- The **+** button invites an athlete with a code, using the existing `create_invite`. **(my call)**
-- A coach with no athletes sees only their own row (2026-12-28). The "Your athletes" section appears with the first athlete; the + in the header invites them.
+- The **+** button opens a menu (Kevin, 2026-12-28): **Add an athlete** makes an invite code, using the existing `create_invite`; **Add a coach** takes a code from your own coach, using `redeem_invite`. An athlete's own calendar has the same Add a coach sheet behind a person-with-plus button, so it isn't confused with Add workout **(my call)**.
+- With no athletes, someone who registered as a coach (`role = coach`) sees a card with an invite button. Someone who added coaching later sees only their own row (Kevin, 2026-12-28). The "Your athletes" section appears with the first athlete; the + in the header adds them.
 
 ### Workout screen
 

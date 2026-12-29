@@ -29,6 +29,8 @@ struct Profile: Codable, Identifiable, Equatable {
     var athleteAccess: Bool { isAthlete ?? (role == "athlete") }
     /// Coaches get the athlete list in the calendar tab.
     var coachAccess: Bool { isCoach ?? (role == "coach") }
+    /// Chose to be a coach when they first registered, rather than adding it later.
+    var registeredAsCoach: Bool { role == "coach" }
 }
 
 struct Plan: Codable, Identifiable, Equatable {

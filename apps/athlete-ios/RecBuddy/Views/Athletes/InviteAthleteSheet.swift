@@ -21,7 +21,7 @@ struct InviteAthleteSheet: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(SceneBackground())
-            .navigationTitle("Invite an athlete")
+            .navigationTitle("Add an athlete")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {

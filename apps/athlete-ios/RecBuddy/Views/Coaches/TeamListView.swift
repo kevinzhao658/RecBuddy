@@ -140,7 +140,35 @@ private struct CoachRequestsSection: View {
     }
 }
 
+/// Your coach's code, from the + on the Athletes screen.
+struct AddCoachSheet: View {
+    let onAdded: () async -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 0) {
+                AddCoachSection(showsTitle: false, onAdded: onAdded)
+                Spacer()
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(SceneBackground())
+            .navigationTitle("Add a coach")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.foregroundStyle(RB.accent)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 private struct AddCoachSection: View {
+    var showsTitle = true
     let onAdded: () async -> Void
     @State private var code = ""
     @State private var busy = false
@@ -151,7 +179,7 @@ private struct AddCoachSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add a coach").font(.headline).foregroundStyle(.white)
+            if showsTitle { Text("Add a coach").font(.headline).foregroundStyle(.white) }
             Text("Enter the invite code your coach gave you.")
                 .font(.footnote).foregroundStyle(RB.textMute)
             TextField("", text: $code, prompt: Text("Invite code").foregroundStyle(RB.textFaint))

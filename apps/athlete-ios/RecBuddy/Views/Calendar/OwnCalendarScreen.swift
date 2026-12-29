@@ -20,6 +20,7 @@ struct OwnCalendarScreen: View {
     // Drives the sync badge's arrow rotation while a pass runs.
     @State private var syncSpin = false
     @State private var refreshing = false
+    @State private var addingCoach = false
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
 
@@ -40,9 +41,13 @@ struct OwnCalendarScreen: View {
                 if !profile.athleteAccess { await session.refreshProfile() }
                 await syncAndRefresh()
             },
-            openWorkout: $openWorkout, covered: accountOpen || confirmOpen
+            openWorkout: $openWorkout, covered: accountOpen || confirmOpen || addingCoach
         ) {
             if health.state.connected { healthSyncBadge }
+            // Coaches have this behind the + on their Athletes screen.
+            if !profile.coachAccess {
+                HeaderButton(icon: "person.badge.plus", label: "Add a coach") { addingCoach = true }
+            }
         } banners: {
             // Coachless (e.g. removed from a roster): the plan stays theirs, so
             // offer the way back. Coaches don't need the nudge.
@@ -60,7 +65,7 @@ struct OwnCalendarScreen: View {
         .onChange(of: router.openWorkoutId, initial: true) { _, id in
             guard let id else { return }
             router.openWorkoutId = nil
-            accountOpen = false; confirmOpen = false   // one sheet at a time
+            accountOpen = false; confirmOpen = false; addingCoach = false   // one sheet at a time
             Task {
                 do {
                     openWorkout = try await store.ownWorkout(id: id)
@@ -76,6 +81,12 @@ struct OwnCalendarScreen: View {
             Task { await store.refresh() }   // the race may have changed in there
         }) {
             SettingsView(profile: profile, plan: store.plan)
+        }
+        .sheet(isPresented: $addingCoach) {
+            AddCoachSheet {
+                await session.refreshProfile()
+                await store.refresh()   // the invite can fill in the race
+            }
         }
         .sheet(isPresented: $confirmOpen) {
             ConfirmActivitySheet(store: store, unit: unit)
@@ -167,7 +178,7 @@ struct OwnCalendarScreen: View {
                 Text("Your plan is yours to keep. Add a coach with an invite code to get adjustments again.")
                     .font(.caption)
                     .foregroundStyle(RB.textMute)
-                Button("Add a coach") { accountOpen = true }
+                Button("Add a coach") { addingCoach = true }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(RB.accent)
                     .padding(.top, 2)
