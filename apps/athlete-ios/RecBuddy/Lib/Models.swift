@@ -16,9 +16,15 @@ struct Profile: Codable, Identifiable, Equatable {
     let title: String?
     let avatarUrl: String?
     let experienceLevel: String? // 'new'|'returning'|'experienced'|'competitive'
-    let primaryGoal: String?     // 'fit'|'first-race'|'pr'|'distance'
+    let primaryGoal: String?     // see AthleteGoal
+    var specialties: [String]? = nil
+    var organization: String? = nil
+    var website: String? = nil
+    var bio: String? = nil
+    var listedToAthletes: Bool? = nil
     enum CodingKeys: String, CodingKey {
-        case id, role, name, email, initials, title
+        case id, role, name, email, initials, title, specialties, organization, website, bio
+        case listedToAthletes = "listed_to_athletes"
         case isCoach = "is_coach"
         case isAthlete = "is_athlete"
         case avatarUrl = "avatar_url"

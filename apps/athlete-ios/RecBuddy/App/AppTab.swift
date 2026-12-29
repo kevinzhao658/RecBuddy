@@ -10,7 +10,7 @@ enum AppTab: CaseIterable, Hashable {
 
     var label: String {
         switch self {
-        case .calendar: "Calendar"
+        case .calendar: "Training Plans"
         case .chat: "Chat"
         }
     }

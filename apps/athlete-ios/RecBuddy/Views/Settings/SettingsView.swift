@@ -123,7 +123,7 @@ struct SettingsView: View {
             }
         case .privacy: PrivacyPage(profile: me)
         case .account: AccountPage(profile: me)
-        case .coachSettings: CoachSettingsPage()
+        case .coachSettings: CoachSettingsPage(profile: me)
         case .helpAndLegal: HelpPage()
         }
     }

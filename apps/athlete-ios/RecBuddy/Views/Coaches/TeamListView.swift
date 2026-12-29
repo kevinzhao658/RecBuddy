@@ -105,14 +105,7 @@ private struct CoachRequestsSection: View {
                     ForEach(requests) { request in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(LinkRequestText.title(request)).foregroundStyle(.white)
-                            HStack(spacing: 10) {
-                                Button("Accept") { Task { await respond(request, accept: true) } }
-                                    .buttonStyle(VoltButtonStyle())
-                                Button("Decline") { Task { await respond(request, accept: false) } }
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(RB.textMute)
-                                    .padding(.horizontal, 12)
-                            }
+                            RequestAnswer { accept in Task { await respond(request, accept: accept) } }
                             .disabled(busy)
                         }
                     }
@@ -140,30 +133,21 @@ private struct CoachRequestsSection: View {
     }
 }
 
-/// Your coach's code, from the + on the Athletes screen.
-struct AddCoachSheet: View {
+/// Your coach's code, from Find coaches.
+struct AddCoachPage: View {
     let onAdded: () async -> Void
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                AddCoachSection(showsTitle: false, onAdded: onAdded)
-                Spacer()
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(SceneBackground())
-            .navigationTitle("Add a coach")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.foregroundStyle(RB.accent)
-                }
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            AddCoachSection(showsTitle: false, onAdded: onAdded)
+            Spacer()
         }
-        .presentationDetents([.medium, .large])
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(SceneBackground())
+        .navigationTitle("Invite code")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
 

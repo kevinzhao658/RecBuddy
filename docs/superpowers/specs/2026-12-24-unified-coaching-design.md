@@ -318,11 +318,15 @@ When a run fills the weekly bar, one light travels inside it. It spills softly a
 Release 1.3 waits for this.
 
 - **Sign-up:** "Create an account" is the only way in. The first step asks athlete or coach, labeled in the wordmark's lettering. Then the account step, then running questions (athlete, with an optional invite code) or coaching questions (coach).
-- **Coaching questions:** specialties, more than one allowed: Running, Biking, Swimming, Strength, Physio, Other. Then "Let athletes find me", on by default for new coaches. Specialties replace the old titles (Head Coach and so on), which clashed with the head coach role.
+- **Coaching questions:** specialties, more than one allowed: Running, Biking, Swimming, Strength, Physio, Other. Then organization, website, and bio, all optional (50, 200, and 300 characters, checked by the server too; the language filter covers them). Then "Let athletes find me", on by default for new coaches. Specialties replace the old titles (Head Coach and so on), which clashed with the head coach role.
 - **Human check:** kept for every new coach. The iPhone shows the website's check inside the coaching step.
-- **Find coaches:** search by name, then send a request. The coach accepts or declines; nothing is shared before that. A code still connects right away. The first coach becomes head coach, later ones assistants, the same as with a code.
+- **Find coaches:** search by name or organization, then send a request. Tapping a coach shows their bio and website, with Report or block. The coach accepts or declines; nothing is shared before that. A code still connects right away. The first coach becomes head coach, later ones assistants, the same as with a code.
 - **Listing:** only coaches who turned it on are found. Everyone who already coaches starts hidden.
-- **Athletes** open to their own calendar and never see the Athletes screen. A person button at the top offers Find coaches and Start coaching. Start coaching asks the coaching questions.
+- **Athletes** open to their own calendar and never see the Athletes screen. A small add-person icon in the top right, above the race countdown, offers Find coaches and Start coaching. Coaches get Add an athlete and Find coaches. Until an athlete has a coach, a Find coaches button sits between the day's workouts and the calendar. Start coaching asks the coaching questions.
 - **An athlete who starts coaching** keeps their calendar as the first screen until they have an athlete or a request **(my call: a request counts, or they'd never see it)**.
+- **Requests** show at the top of the coach's Athletes screen and on the website, with small Accept and Decline buttons.
+- **Coach settings** has a Coach profile page to change the coaching answers later.
+- **Primary goals:** Get fit, Stay consistent, First race, Beat a PR, Get faster, Go longer, Triathlon, Have fun.
+- **Widget icons** use the app's color for each workout type, faded once the workout is done.
 - **The first tab** is named Training Plans for everyone.
 - **Limits (my calls):** an athlete can have up to 10 requests waiting. Two letters are needed to search. Co-coach search (`search_coaches`) is for coaches only.

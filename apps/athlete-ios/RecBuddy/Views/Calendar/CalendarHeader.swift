@@ -11,6 +11,8 @@ struct CalendarHeader<Trailing: View>: View {
     /// Nil when the photo has nowhere to go.
     let onPhoto: (() -> Void)?
     var onBack: (() -> Void)? = nil
+    /// Sits in the top right corner, above the countdown.
+    var corner: AnyView? = nil
     @ViewBuilder let trailing: Trailing
 
     private var countdown: RaceCountdown? {
@@ -26,7 +28,12 @@ struct CalendarHeader<Trailing: View>: View {
                      eyebrowColor: person.isOwn ? RB.accent : .white,
                      title: Week.fmtWeekday(date), subtitle: subtitle, notice: notice) {
             trailing
-            if let countdown { RaceCountdownLabel(countdown: countdown) }
+            if corner != nil || countdown != nil {
+                VStack(alignment: .trailing, spacing: 6) {
+                    corner
+                    if let countdown { RaceCountdownLabel(countdown: countdown) }
+                }
+            }
         }
     }
 

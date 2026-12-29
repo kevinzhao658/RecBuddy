@@ -1,11 +1,8 @@
 import WidgetKit
 import SwiftUI
 
-// Widget-local tokens (RB lives in the app target; keep the palette in sync).
-private let accent = Color(red: 0.678, green: 1.0, blue: 0.184)   // #ADFF2F
-
 /// The day's workouts. Each has its type's icon, then its distance (or time) in bold,
-/// then its title. Finished ones are crossed out and their icon lights up.
+/// then its title. Finished ones are crossed out and step back.
 struct TodayWidgetView: View {
     let entry: TodayEntry
     @Environment(\.widgetFamily) private var family
@@ -78,15 +75,14 @@ private struct WorkoutList: View {
         }
     }
 
+    /// The app's icon in the app's color, faded once it's done. The Lock Screen has no color.
     private func badge(_ type: String, isDone: Bool) -> some View {
         let size = self.type.size * 0.7
-        let glow = isDone && !isLockScreen // the Lock Screen has no color
         return Image(systemName: TypeBadge.symbol(for: type))
             .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(glow ? accent : .white.opacity(isDone ? 1 : 0.5))
-            .shadow(color: accent.opacity(glow ? 0.6 : 0), radius: 2)
-            .shadow(color: accent.opacity(glow ? 0.3 : 0), radius: 5)
+            .foregroundStyle(isLockScreen ? .white : TypeBadge.tint(for: type))
+            .opacity(isDone ? 0.45 : 1)
             .frame(width: size * 1.25)
-            .widgetAccentable(isDone)
+            .widgetAccentable()
     }
 }

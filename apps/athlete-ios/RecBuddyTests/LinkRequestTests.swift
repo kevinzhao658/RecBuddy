@@ -26,8 +26,11 @@ import Testing
         #expect(LinkRequestText.banner([request("A", "head"), request("B", "assistant")]) == "2 coaches want to coach you")
     }
 
-    @Test func onlyAthleteRequestsAreShownInTheApp() {
-        let rows = [request("A", "head"), request("B", "assistant", kind: "co_coach")]
+    @Test func athletesAndCoachesEachSeeTheirOwnRequests() {
+        let rows = [request("A", "head"), request("B", "assistant", kind: "co_coach"),
+                    request("Jo Lee", "head", kind: "athlete_ask"), request("New", "head", kind: "something_newer")]
         #expect(LinkRequestText.forAthlete(rows).map(\.requesterName) == ["A"])
+        let coach = LinkRequestText.forCoach(rows)
+        #expect(coach.map(LinkRequestText.coachLine) == ["Invited you to coach Maya Chen", "Wants you as their coach"])
     }
 }

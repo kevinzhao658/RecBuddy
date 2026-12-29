@@ -25,9 +25,9 @@ private struct InvitePreview: Decodable {
 // MARK: - Sub-components
 
 /// Radio card for experience level selection (step 2)
-private struct ExperienceLevelCard: View {
+struct ExperienceLevelCard: View {
     let title: String
-    let subtitle: String
+    let subtitle: String?
     let value: String
     @Binding var selected: String?
 
@@ -39,9 +39,11 @@ private struct ExperienceLevelCard: View {
                     Text(title)
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.white)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(RB.textMute)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(RB.textMute)
+                    }
                 }
                 Spacer()
                 ZStack {
@@ -67,50 +69,27 @@ private struct ExperienceLevelCard: View {
     }
 }
 
-/// Chip for primary goal selection (step 2, 2×2 grid)
-private struct GoalChip: View {
-    let label: String
-    let icon: String
-    let value: String
-    @Binding var selected: String?
-
-    var body: some View {
-        let isSelected = selected == value
-        Button { selected = value } label: {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .foregroundStyle(isSelected ? RB.accent : RB.textMute)
-                Text(label)
-                    .font(.subheadline.weight(isSelected ? .bold : .regular))
-                    .foregroundStyle(.white)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
-        }
-        .buttonStyle(.plain)
-        .glass(in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
-        )
-    }
-}
-
 // MARK: - Main wizard
 
-struct InviteFlowView: View {
-    /// true (default): code-FIRST registration — the invite auto-populates the
-    /// athlete's details. false: the codeless route — the athlete signs up solo
-    /// and enters a coach code later (Settings → Coaches).
-    var requireCode: Bool = true
+/// Creating an account. The first question, athlete or coach, decides the last step.
+struct SignUpView: View {
+    enum Role: CaseIterable { case athlete, coach }
 
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
 
-    // Wizard navigation — ordered step kinds; the code step leads when present.
-    private enum StepKind { case code, account, running }
-    private var kinds: [StepKind] { requireCode ? [.code, .account, .running] : [.account, .running] }
+    private enum StepKind { case role, account, running, coaching }
+    private var kinds: [StepKind] { [.role, .account, role == .coach ? .coaching : .running] }
+    @State private var role: Role = .athlete
+    // Coaching step
+    @State private var coaching = CoachProfile()
+    @State private var humanToken = ""
+    /// Whether a confirmation email has gone out yet.
+    @State private var emailSent = false
+    /// Each human check works once, so a failed sign-up needs a new one.
+    @State private var checkAttempt = 0
+    /// Their email already had an account, and it now coaches too.
+    @State private var coachingAdded = false
     private var totalSteps: Int { kinds.count }
     private var currentKind: StepKind { kinds[step - 1] }
     @State private var step = 1
@@ -132,7 +111,7 @@ struct InviteFlowView: View {
     // Running step — profile
     // DB enum: athlete_level = 'new'|'returning'|'experienced'|'competitive'
     @State private var experienceLevel: String? = nil
-    // DB enum: athlete_goal  = 'fit'|'first-race'|'pr'|'distance'
+    // DB enum athlete_goal: see AthleteGoal
     @State private var primaryGoal: String? = nil
     // Goal race NAME — prefilled from the invite; the athlete's edit wins
     // (applied after redeem via update_my_goal).
@@ -154,18 +133,20 @@ struct InviteFlowView: View {
 
     // ── Computed validity ──────────────────────────────────────────────────
 
-    private var accountValid: Bool {
+    private var accountValid: Bool { 
         !name.trimmingCharacters(in: .whitespaces).isEmpty &&
         agreedToTerms &&
         (provider != nil || (!email.trimmingCharacters(in: .whitespaces).isEmpty && password.count >= 6))
     }
     private var runningValid: Bool { experienceLevel != nil && primaryGoal != nil }
-    private var codeValid: Bool { codeResolved }
+    /// The code is optional, but one that's been typed has to work.
+    private var codeValid: Bool { codeResolved || code.trimmingCharacters(in: .whitespaces).isEmpty }
     private var currentStepValid: Bool {
         switch currentKind {
-        case .code:    return codeValid
+        case .role: return true
+        case .coaching: return !coaching.specialties.isEmpty && !humanToken.isEmpty
         case .account: return accountValid
-        case .running: return runningValid
+        case .running: return runningValid && codeValid
         }
     }
 
@@ -239,9 +220,10 @@ struct InviteFlowView: View {
     @ViewBuilder
     private var stepContent: some View {
         switch currentKind {
-        case .code:    codeStepView
-        case .account: accountStepView
-        case .running: runningStepView
+        case .role:     roleStepView
+        case .account:  accountStepView
+        case .running:  runningStepView
+        case .coaching: coachingStepView
         }
     }
 
@@ -250,9 +232,7 @@ struct InviteFlowView: View {
         VStack(alignment: .leading, spacing: 20) {
             stepHeader(
                 title: "Create your account",
-                subtitle: requireCode && codeResolved
-                    ? "Coach \(coachName) set you up — confirm your details."
-                    : "Start your training journey with RecBuddy.")
+                subtitle: role == .coach ? "Athletes see this name." : "Your coach sees this name.")
 
             VStack(alignment: .leading, spacing: 6) {
                 RBLabel("Full name")
@@ -370,11 +350,13 @@ struct InviteFlowView: View {
         VStack(alignment: .leading, spacing: 20) {
             stepHeader(
                 title: "Your running",
-                subtitle: "This helps your coach tailor your plan.")
+                subtitle: "This helps a coach tailor your plan.")
+
+            codeField
 
             // Goal race name — coach's value is the default; the athlete's
             // edit wins (synced to the plan right after the invite is redeemed).
-            if requireCode, inviteGoalRace != nil {
+            if codeResolved, inviteGoalRace != nil {
                 VStack(alignment: .leading, spacing: 6) {
                     RBLabel("Goal race")
                     TextField("", text: $goalRace)
@@ -413,31 +395,66 @@ struct InviteFlowView: View {
                     selected: $experienceLevel)
             }
 
-            // Primary goal (2×2 chip grid)
+            // Primary goal
             VStack(alignment: .leading, spacing: 10) {
                 RBLabel("Primary goal")
-                LazyVGrid(
-                    columns: [GridItem(.flexible()), GridItem(.flexible())],
-                    spacing: 10
-                ) {
-                    GoalChip(label: "Get fit",    icon: "heart",    value: "fit",        selected: $primaryGoal)
-                    GoalChip(label: "First race", icon: "trophy",   value: "first-race", selected: $primaryGoal)
-                    GoalChip(label: "Beat a PR",  icon: "bolt",     value: "pr",         selected: $primaryGoal)
-                    GoalChip(label: "Go longer",  icon: "triangle", value: "distance",   selected: $primaryGoal)
+                LazyVGrid(columns: ChoiceChip.columns, spacing: 10) {
+                    ForEach(AthleteGoal.all) { goal in
+                        ChoiceChip(label: goal.label, icon: goal.icon, isSelected: primaryGoal == goal.value) { primaryGoal = goal.value }
+                    }
                 }
             }
         }
     }
 
-    // Code step — leads the wizard: the invite auto-populates the details
-    private var codeStepView: some View {
+    // Role step — athlete or coach
+    private var roleStepView: some View {
         VStack(alignment: .leading, spacing: 20) {
-            stepHeader(
-                title: "Connect with your coach",
-                subtitle: "Enter the invite code your coach shared — it fills in your details.")
+            stepHeader(title: "How will you use RecBuddy?", subtitle: "You can do both later.")
+            VStack(spacing: 12) {
+                roleCard(.athlete, name: "Athlete", detail: "Follow a plan and log your training.")
+                roleCard(.coach, name: "Coach", detail: "Build plans and coach your athletes.")
+            }
+        }
+    }
 
+    private func roleCard(_ value: Role, name: String, detail: String) -> some View {
+        let isSelected = role == value
+        return Button { role = value } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                WordmarkText(name, isLime: isSelected)
+                Text(detail).font(.subheadline).foregroundStyle(RB.textMute)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glass(in: RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name). \(detail)")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    // Coaching step — what they coach, then the human check
+    private var coachingStepView: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            stepHeader(title: "Your coaching", subtitle: "Athletes see this when they look for a coach.")
+            CoachingQuestions(profile: $coaching)
+            HumanCheck { humanToken = $0 }.id(checkAttempt).frame(height: 70)
+            if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+        }
+    }
+
+    /// Optional. A match fills in the goal race the coach entered.
+    private var codeField: some View {
+        VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                RBLabel("Coach invite code")
+                RBLabel("Coach's invite code (optional)")
                 TextField("", text: $code)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -505,12 +522,12 @@ struct InviteFlowView: View {
                 .accessibilityLabel("Continue to step \(step + 1)")
         } else {
             VStack(spacing: 12) {
-                Button(busy ? "Creating account…" : "Start training ›") {
+                Button(busy ? "Creating account…" : role == .coach ? "Start coaching ›" : "Start training ›") {
                     Task { await signUp() }
                 }
                 .buttonStyle(VoltButtonStyle())
                 .disabled(busy || !currentStepValid)
-                .accessibilityLabel("Start training")
+                .accessibilityLabel(role == .coach ? "Start coaching" : "Start training")
             }
         }
     }
@@ -525,10 +542,12 @@ struct InviteFlowView: View {
                     .font(.system(size: 64))
                     .foregroundStyle(RB.accent)
                     .accessibilityHidden(true)
-                Text("Check your email")
+                Text(emailSent ? "Check your email" : "Confirm your email")
                     .font(.title2.bold())
                     .foregroundStyle(.white)
-                Text("We sent a confirmation link to \(email). Confirm, then come back and sign in — your coach will be linked automatically.")
+                Text(emailSent
+                     ? "We sent a confirmation link to \(email). Confirm it, then come back and sign in."
+                     : "Your account is ready, but it needs a confirmation link sent to \(email).")
                     .font(.subheadline)
                     .foregroundStyle(RB.textMute)
                     .multilineTextAlignment(.center)
@@ -545,12 +564,12 @@ struct InviteFlowView: View {
             Spacer()
 
             VStack(spacing: 14) {
-                Button(busy ? "Sending…" : "Resend email") {
+                Button(busy ? "Sending…" : emailSent ? "Resend email" : "Send email") {
                     Task { await resend() }
                 }
                 .buttonStyle(VoltButtonStyle(prominent: false))
                 .disabled(busy)
-                .accessibilityLabel("Resend confirmation email")
+                .accessibilityLabel(emailSent ? "Resend confirmation email" : "Send confirmation email")
 
                 Button("Go to sign in") { dismiss() }
                     .font(.subheadline.weight(.semibold))
@@ -576,14 +595,16 @@ struct InviteFlowView: View {
                     .font(.system(size: 64))
                     .foregroundStyle(RB.accent)
                     .accessibilityHidden(true)
-                Text("You already have an account")
+                Text(coachingAdded ? "Coaching added" : "You already have an account")
                     .font(.title2.bold())
                     .foregroundStyle(.white)
-                Text("\(email) is already registered. Sign in with that account's password — no new account or confirmation email is needed.")
+                Text(coachingAdded
+                     ? "\(email) already had an account, so we added coaching to it. Sign in to get started."
+                     : "\(email) is already registered. Sign in with that account's password — no new account or confirmation email is needed.")
                     .font(.subheadline)
                     .foregroundStyle(RB.textMute)
                     .multilineTextAlignment(.center)
-                if requireCode {
+                if role == .athlete, !code.isEmpty {
                     Text("Your invite code is saved and will be applied the moment you sign in.")
                         .font(.footnote)
                         .foregroundStyle(RB.textFaint)
@@ -599,10 +620,12 @@ struct InviteFlowView: View {
                     .buttonStyle(VoltButtonStyle())
                     .accessibilityLabel("Go to sign in")
 
-                Button("Use a different email") { existingAccount = false }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(RB.textMute)
-                    .accessibilityLabel("Use a different email")
+                if !coachingAdded {
+                    Button("Use a different email") { existingAccount = false }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(RB.textMute)
+                        .accessibilityLabel("Use a different email")
+                }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 48)
@@ -676,6 +699,7 @@ struct InviteFlowView: View {
 
     /// Submit sign-up with all wizard data, including experience + goal metadata.
     private func signUp() async {
+        if role == .coach { await signUpToCoach(); return }
         busy = true; error = nil
         let trimmedCode = code.trimmingCharacters(in: .whitespaces).uppercased()
         do {
@@ -709,7 +733,7 @@ struct InviteFlowView: View {
             if res.user.identities?.isEmpty ?? false {
                 existingAccount = true
             } else {
-                sent = true
+                emailSent = true; sent = true
             }
         } catch {
             session.pendingInviteCode = nil
@@ -728,11 +752,38 @@ struct InviteFlowView: View {
         busy = false
     }
 
+    private func signUpToCoach() async {
+        error = coaching.problem
+        guard error == nil else { return }
+        busy = true
+        defer { busy = false }
+        let fullName = name.trimmingCharacters(in: .whitespaces)
+        do {
+            if let provider {
+                // SessionStore sends the coaching answers once the account exists.
+                try await session.signIn(with: provider, profile: .init(name: fullName), coaching: (coaching, humanToken))
+                return
+            }
+            coachingAdded = try await CoachSignup.create(
+                name: fullName, email: email.trimmingCharacters(in: .whitespaces), password: password, coaching, token: humanToken)
+            if coachingAdded { existingAccount = true; return }
+            sent = true
+            await resend()   // the account exists; this sends its first confirmation email
+        } catch {
+            if let provider {
+                if !ProviderAuth.isCancel(error) { self.error = "Couldn't sign up with \(provider.label). Please try again." }
+                return   // the check wasn't used yet
+            }
+            self.error = error.localizedDescription
+            humanToken = ""; checkAttempt += 1
+        }
+    }
+
     /// The invite code is redeemed on first sign-in (SessionStore). The
     /// athlete's goal-race edit WINS over the invite's default: queue it;
     /// SessionStore applies it right after the redeem seeds the plan.
     private func queueInvite(_ trimmedCode: String) {
-        guard requireCode else { return }
+        guard role == .athlete, !trimmedCode.isEmpty else { return }
         session.pendingInviteCode = trimmedCode
         let editedRace = goalRace.trimmingCharacters(in: .whitespaces)
         if !editedRace.isEmpty, editedRace != inviteGoalRace {
@@ -752,7 +803,8 @@ struct InviteFlowView: View {
                 email: email.trimmingCharacters(in: .whitespaces),
                 type: .signup,
                 emailRedirectTo: Self.confirmRedirect)
-        } catch { self.error = "Could not resend — try again in a minute." }
+            emailSent = true
+        } catch { self.error = "We couldn't send the email. Try again in a minute." }
         busy = false
     }
 }

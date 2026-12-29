@@ -13,6 +13,9 @@ struct AthletesView: View {
     @State private var query = ""
     private enum Adding: String, Identifiable { case athlete, coach; var id: String { rawValue } }
     @State private var adding: Adding?
+    @State private var requests: [LinkRequest] = []
+    @State private var answering = false
+    @State private var requestError: String?
     @Environment(SessionStore.self) private var session
     @State private var settingsOpen = false
     @State private var goneNotice: String?
@@ -38,6 +41,11 @@ struct AthletesView: View {
                     if let error = store.error {
                         Text(error).font(.footnote).foregroundStyle(.red).padding(.vertical, 8)
                     }
+                    if !requests.isEmpty, query.isEmpty {
+                        heading("Requests").padding(.top, 6)
+                        VStack(spacing: 10) { ForEach(requests) { requestCard($0) } }.padding(.bottom, 22)
+                    }
+                    if let requestError { Text(requestError).font(.footnote).foregroundStyle(.red).padding(.bottom, 14) }
                     // You and your athletes are separate cards, so they never read as one list.
                     if query.isEmpty {
                         heading("Your training").padding(.top, 6)
@@ -106,7 +114,7 @@ struct AthletesView: View {
             switch kind {
             case .athlete: InviteAthleteSheet()
             case .coach:
-                AddCoachSheet {
+                FindCoachesSheet {
                     await session.refreshProfile()
                     await reload()
                 }
@@ -119,8 +127,10 @@ struct AthletesView: View {
 
     private func reload() async {
         async let own: Void = mine.refresh()
+        async let asking = try? LinkRequestsAPI.forCoach()
         await store.load()
         if store.athletes.count <= 1 { query = "" }   // the search field is hidden too
+        requests = await asking ?? requests
         await own
     }
 
@@ -130,12 +140,10 @@ struct AthletesView: View {
         ScreenHeader(initials: profile.initials, avatarUrl: profile.avatarUrl, photoLabel: "Settings",
                      onPhoto: { settingsOpen = true }, title: "Athletes",
                      subtitle: store.athletes.isEmpty ? nil : "\(store.athletes.count) \(store.athletes.count == 1 ? "athlete" : "athletes")") {
-            Menu {
+            PeopleMenu(label: "Add an athlete or find coaches") {
                 Button("Add an athlete") { adding = .athlete }
-                Button("Add a coach") { adding = .coach }
-            } label: { HeaderIcon(name: "plus") }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add an athlete or coach")
+                Button("Find coaches") { adding = .coach }
+            }
         }
     }
 
@@ -204,6 +212,35 @@ struct AthletesView: View {
         }
         .padding(.vertical, 9)
         .contentShape(Rectangle())
+    }
+
+    /// An athlete asking for this coach, or a coach inviting them onto a team.
+    private func requestCard(_ request: LinkRequest) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            PersonAvatar(initials: request.requesterInitials ?? "", url: request.requesterAvatarUrl)
+            VStack(alignment: .leading, spacing: 2) {
+                Group {
+                    Text(request.requesterName).font(.body).foregroundStyle(.white)
+                    Text(LinkRequestText.coachLine(request)).font(.footnote).foregroundStyle(RB.textMute)
+                }
+                .accessibilityElement(children: .combine)
+                RequestAnswer { accept in Task { await answer(request, accept: accept) } }
+                    .disabled(answering)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
+        .glassCard()
+    }
+
+    private func answer(_ request: LinkRequest, accept: Bool) async {
+        answering = true; requestError = nil
+        defer { answering = false }
+        do { try await LinkRequestsAPI.respond(request.id, accept: accept) } catch {
+            // The server explains refusals in words meant for people.
+            requestError = (error as? PostgrestError)?.message ?? "We couldn't send your answer. Please try again."
+        }
+        await reload()
     }
 
     private var emptyState: some View {

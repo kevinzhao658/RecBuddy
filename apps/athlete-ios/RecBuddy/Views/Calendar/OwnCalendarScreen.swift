@@ -21,6 +21,11 @@ struct OwnCalendarScreen: View {
     @State private var syncSpin = false
     @State private var refreshing = false
     @State private var addingCoach = false
+    @State private var startingToCoach = false
+    @State private var invitingAthlete = false
+    /// They just started coaching, so adding an athlete comes next.
+    @State private var inviteNext = false
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("unit") private var unitRaw = "mi"
     private var unit: Unit { Unit(rawValue: unitRaw) ?? .mi }
 
@@ -32,7 +37,7 @@ struct OwnCalendarScreen: View {
 
     var body: some View {
         PersonCalendarView(
-            person: CalendarPerson(me: profile), store: store, 
+            person: CalendarPerson(me: profile), store: store,
             windowWeeks: profile.coachAccess ? coachSettings.settings.raceWindowWeeks : 2,
             emptyWeekText: session.hasCoach == true ? "Your coach hasn't built your plan yet." : "No workouts this week.",
             onPhoto: { accountOpen = true }, onBack: onBack, refresh: checkForNews,
@@ -41,17 +46,13 @@ struct OwnCalendarScreen: View {
                 if !profile.athleteAccess { await session.refreshProfile() }
                 await syncAndRefresh()
             },
-            openWorkout: $openWorkout, covered: accountOpen || confirmOpen || addingCoach
+            openWorkout: $openWorkout, covered: accountOpen || confirmOpen || addingCoach || startingToCoach || invitingAthlete,
+            corner: onBack == nil ? AnyView(peopleMenu) : nil,
+            // Until a coach is linked. Coaches don't need the nudge.
+            belowDay: session.hasCoach == false && !profile.coachAccess ? AnyView(findCoachesButton) : nil
         ) {
             if health.state.connected { healthSyncBadge }
-            // Coaches have this behind the + on their Athletes screen.
-            if !profile.coachAccess {
-                HeaderButton(icon: "person.badge.plus", label: "Add a coach") { addingCoach = true }
-            }
         } banners: {
-            // Coachless (e.g. removed from a roster): the plan stays theirs, so
-            // offer the way back. Coaches don't need the nudge.
-            if session.hasCoach == false, !profile.coachAccess { noCoachBanner }
             linkRequestBanner
             confirmBanner
         }
@@ -65,7 +66,7 @@ struct OwnCalendarScreen: View {
         .onChange(of: router.openWorkoutId, initial: true) { _, id in
             guard let id else { return }
             router.openWorkoutId = nil
-            accountOpen = false; confirmOpen = false; addingCoach = false   // one sheet at a time
+            accountOpen = false; confirmOpen = false; addingCoach = false; startingToCoach = false; invitingAthlete = false   // one sheet at a time
             Task {
                 do {
                     openWorkout = try await store.ownWorkout(id: id)
@@ -82,8 +83,16 @@ struct OwnCalendarScreen: View {
         }) {
             SettingsView(profile: profile, plan: store.plan)
         }
+        .sheet(isPresented: $startingToCoach, onDismiss: {
+            if inviteNext { inviteNext = false; invitingAthlete = true }
+        }) {
+            StartCoachingSheet { await session.refreshProfile(); inviteNext = true }
+        }
+        .sheet(isPresented: $invitingAthlete) { InviteAthleteSheet() }
+        // A new coach moves to the athlete list once someone joins or asks.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await lookForAthletes() } } }
         .sheet(isPresented: $addingCoach) {
-            AddCoachSheet {
+            FindCoachesSheet {
                 await session.refreshProfile()
                 await store.refresh()   // the invite can fill in the race
             }
@@ -109,6 +118,7 @@ struct OwnCalendarScreen: View {
         defer { refreshing = false }
         if profile.athleteAccess { await health.syncNow(athleteId: profile.id) }
         await store.refresh()
+        await lookForAthletes()
         // Only today's runs still play; older ones from a first sync just show as done.
         let today = Week.todayISO()
         if store.phase == .idle, store.weekDates.contains(today) {
@@ -124,6 +134,22 @@ struct OwnCalendarScreen: View {
 
     private func loadLinkRequests() async {
         linkRequests = (try? await LinkRequestsAPI.mine()) ?? []
+    }
+
+    private func lookForAthletes() async {
+        if onBack == nil, profile.coachAccess { await session.checkForAthletes(profile) }
+    }
+
+    private var peopleMenu: some View {
+        PeopleMenu(label: profile.coachAccess ? "Add an athlete or find coaches" : "Find coaches or start coaching") {
+            if profile.coachAccess { Button("Add an athlete") { invitingAthlete = true } }
+            Button("Find coaches") { addingCoach = true }
+            if !profile.coachAccess { Button("Start coaching") { startingToCoach = true } }
+        }
+    }
+
+    private var findCoachesButton: some View {
+        Button("Find coaches") { addingCoach = true }.buttonStyle(VoltButtonStyle())
     }
 
     // MARK: - Banners
@@ -162,31 +188,6 @@ struct OwnCalendarScreen: View {
             .buttonStyle(.plain)
             .rbCard(highlighted: true)
         }
-    }
-
-    /// Quiet banner shown when no coach is linked: the plan is theirs to keep;
-    /// adding a coach (Settings → Coaches, invite code) restores adjustments.
-    private var noCoachBanner: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "person.crop.circle.badge.questionmark")
-                .font(.system(size: 18))
-                .foregroundStyle(RB.accent)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("You're not connected to a coach")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                Text("Your plan is yours to keep. Add a coach with an invite code to get adjustments again.")
-                    .font(.caption)
-                    .foregroundStyle(RB.textMute)
-                Button("Add a coach") { addingCoach = true }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(RB.accent)
-                    .padding(.top, 2)
-            }
-            Spacer()
-        }
-        .padding(14)
-        .rbCard()
     }
 
     // MARK: - Health sync

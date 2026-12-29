@@ -98,7 +98,7 @@ struct MainTabs: View {
         TabPager(tabs: tabs, tab: $router.tab, canSwipe: !router.inConversation) { tab in
             switch tab {
             case .calendar:
-                if profile.coachAccess {
+                if profile.coachAccess, session.opensOnAthletes {
                     AthletesView(profile: profile, mine: ownPlan)
                 } else {
                     OwnCalendarScreen(profile: profile, store: ownPlan)
@@ -124,6 +124,12 @@ struct MainTabs: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(session.redeemNotice ?? "")
+        }
+        .alert("Coaching isn't set up yet", isPresented: Binding(
+            get: { session.coachingNotice != nil }, set: { if !$0 { session.clearCoachingNotice() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("\(session.coachingNotice ?? "") You can try again from Start coaching, at the top right of your calendar.")
         }
     }
 

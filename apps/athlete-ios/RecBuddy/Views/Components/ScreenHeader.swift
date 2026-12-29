@@ -95,22 +95,33 @@ struct HeaderButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { HeaderIcon(name: icon) }
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(RB.accent)
+                .frame(width: 40, height: 40)
+                .glass(in: Circle())
+                .contentShape(Circle())
+        }
             .buttonStyle(.plain)
             .accessibilityLabel(label)
     }
 }
 
-/// The glass circle of a header button, for menus that sit in the same spot.
-struct HeaderIcon: View {
-    let name: String
+/// A quiet menu in a header's top right corner, for adding people.
+struct PeopleMenu<Items: View>: View {
+    let label: String
+    @ViewBuilder let items: Items
 
     var body: some View {
-        Image(systemName: name)
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(RB.accent)
-            .frame(width: 40, height: 40)
-            .glass(in: Circle())
-            .contentShape(Circle())
+        Menu { items } label: {
+            Image(systemName: "person.badge.plus")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 44, height: 32, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }

@@ -50,7 +50,6 @@ struct InviteAthleteSheet: View {
         Button(busy ? "Creating code…" : "Create invite code") { Task { await create() } }
             .buttonStyle(VoltButtonStyle())
             .disabled(busy || trimmed.isEmpty)
-            .opacity(trimmed.isEmpty ? 0.5 : 1)
     }
 
     @ViewBuilder private func ready(_ code: String) -> some View {
