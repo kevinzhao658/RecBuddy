@@ -6,7 +6,7 @@ extension TodaySnapshot {
         self.init(day: day, entries: DayFocus.ordered(workouts).map { w in
             let stats = DayFocus.stats(w, actual: nil, unit: unit).filter { !$0.isMissing }
             let detail = stats.first { $0.label == "Distance" } ?? stats.first { $0.label == "Time" }
-            return Entry(id: w.id, title: w.title, detail: detail?.value, done: w.status == "done")
+            return Entry(id: w.id, title: w.title, type: w.type, detail: detail?.value, done: w.status == "done")
         })
     }
 }

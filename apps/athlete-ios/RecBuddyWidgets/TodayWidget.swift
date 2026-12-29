@@ -13,7 +13,7 @@ struct TodayWidget: Widget {
                 .containerBackground(for: .widget) { Color(red: 0.04, green: 0.047, blue: 0.03) }
         }
         .configurationDisplayName("Today's Plan")
-        .description("Today's workouts. Your bolt lights up as you finish them.")
+        .description("Today's workouts, crossed out as you finish them.")
         .supportedFamilies([.accessoryRectangular, .systemSmall, .systemMedium])
     }
 }
@@ -58,7 +58,7 @@ struct TodayProvider: TimelineProvider {
 extension TodaySnapshot {
     /// Gallery preview data.
     static let sample = TodaySnapshot(day: "2026-08-19", entries: [
-        Entry(id: "1", title: "Tempo Run", detail: "6 mi", done: false),
-        Entry(id: "2", title: "Easy Run", detail: "3 mi", done: true),
+        Entry(id: "1", title: "Tempo Run", type: "tempo", detail: "6 mi", done: false),
+        Entry(id: "2", title: "Easy Run", type: "easy", detail: "3 mi", done: true),
     ])
 }

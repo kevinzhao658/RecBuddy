@@ -233,7 +233,7 @@ The iPhone app used to load workouts, plans, and runs without naming the person,
 
 The widget and Health sync only ever use the signed-in person's own data.
 
-**Widget (Kevin, 2026-12-28):** just the day's workouts, with the logo's bolt on the left. Each leads with its distance (or time) as the largest text, then the title. Finished ones are crossed out. No slogans. The outline is grey while everything is pending, lights up in step with the share of workouts done, and glows all the way around, like the app icon, once they all are. My calls: a rest day keeps the grey outline; the Lock Screen fills the bolt in instead, because it has no color; the app shares up to two weeks ahead so the widget doesn't go blank overnight; distances follow the miles or kilometers setting.
+**Widget (Kevin, 2026-12-28):** just the day's workouts, each with its small type icon on the left, the same icons as the app. Each leads with its distance (or time) in bold, then the title at the same size in regular weight. Finished ones are crossed out. No slogans. My calls: an icon is grey while its workout is pending and glows lime once it's done; a rest day shows the grey moon; the app shares up to two weeks ahead so the widget doesn't go blank overnight; distances follow the miles or kilometers setting.
 
 ## Notifications
 

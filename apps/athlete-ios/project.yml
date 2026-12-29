@@ -115,7 +115,7 @@ targets:
     sources:
       - RecBuddyWidgets
       - RecBuddy/Lib/TodaySnapshot.swift
-      - RecBuddy/Lib/NeonBolt.swift
+      - RecBuddy/Views/Components/TypeBadge.swift
     info:
       path: RecBuddyWidgets/Info.plist
       properties:

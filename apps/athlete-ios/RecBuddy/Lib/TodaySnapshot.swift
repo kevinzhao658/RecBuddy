@@ -12,14 +12,10 @@ struct TodaySnapshot: Codable, Equatable {
     struct Entry: Codable, Equatable, Identifiable {
         let id: String
         let title: String
+        let type: String
         /// Distance, or time when the workout has no distance. Already in the person's unit.
         let detail: String?
         let done: Bool
-    }
-
-    /// How much of the bolt is lit, from 0 to 1. A rest day has nothing to complete.
-    var progress: Double {
-        entries.isEmpty ? 0 : Double(entries.filter(\.done).count) / Double(entries.count)
     }
 }
 
