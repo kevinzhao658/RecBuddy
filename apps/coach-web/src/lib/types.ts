@@ -1,3 +1,5 @@
+import type { Specialty } from './specialties'
+
 export type Role = 'coach' | 'athlete'
 export type WorkoutType = 'easy' | 'long' | 'speed' | 'tempo' | 'recovery' | 'cross' | 'rest' | 'race' | 'other'
 export type WorkoutStatus = 'done' | 'today' | 'planned' | 'missed' | 'rest'
@@ -9,6 +11,9 @@ export interface Profile {
   is_coach: boolean; is_athlete: boolean
   experience_level: string | null; primary_goal: string | null; title: CoachTitle | null
   avatar_url: string | null
+  specialties: Specialty[]; organization: string | null; website: string | null; bio: string | null
+  /** Whether athletes can find this coach. */
+  listed_to_athletes: boolean
 }
 export interface Plan {
   id: string; athlete_id: string; goal_race: string | null; goal_date: string | null

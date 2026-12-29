@@ -1,3 +1,4 @@
+import { specialtyText } from '../../lib/specialties'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRoster } from '../../lib/queries/roster'
 import { usePendingInvites, useRevokeInvite } from '../../lib/queries/invites'
@@ -120,7 +121,7 @@ export function RosterSidebar({ selectedId, onSelect, messagesActive = false }: 
             <Avatar initials={me.data?.initials ?? '·'} url={me.data?.avatar_url} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold text-text">{me.data?.name ?? 'Coach'}</span>
-              <span className="block truncate text-xs text-text-mute">{me.data?.title ?? ''}</span>
+              <span className="block truncate text-xs text-text-mute">{specialtyText(me.data?.specialties)}</span>
             </span>
           </button>
           {menuOpen && (
