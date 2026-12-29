@@ -110,6 +110,8 @@ Shipping any of these counts as a failure.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**
 - When an athlete has sent a message the coach hasn't read, in the team chat or a one-to-one chat, their name is bold and white. Other names are regular weight and light gray. There are no dots or badges. VoiceOver adds "unread message".
 - The **+** button opens a menu (Kevin, 2026-12-28): **Add an athlete** makes an invite code, using the existing `create_invite`; **Add a coach** takes a code from your own coach, using `redeem_invite`. An athlete's own calendar has the same Add a coach sheet behind a person-with-plus button, so it isn't confused with Add workout **(my call)**.
+- **Waiting codes (Kevin, 2026-12-29):** the Add an athlete sheet lists every code nobody has used yet under "Waiting to join", with the athlete's name, the code, and when it expires. Each row can be copied or deleted. Deleting asks first, because the code stops working. The keyboard opens by itself only when no codes are waiting **(my call)**. The website lists waiting codes in its sidebar.
+- **Codes expire (Kevin, 2026-12-29)** after 14 days **(my call)**. Expired codes leave the list. Unused codes from before this release get 14 days from the release. Creating a code deletes the coach's own unused codes that expired more than 30 days ago; until then, entering one says it expired.
 - With no athletes, someone who registered as a coach (`role = coach`) sees a card with an invite button. Someone who added coaching later sees only their own row (Kevin, 2026-12-28). The "Your athletes" section appears with the first athlete; the + in the header adds them.
 
 ### Workout screen
