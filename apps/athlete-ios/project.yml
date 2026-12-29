@@ -13,7 +13,7 @@ configFiles:
 settings:
   base:
     MARKETING_VERSION: "1.3"
-    CURRENT_PROJECT_VERSION: "7"
+    CURRENT_PROJECT_VERSION: "8"
 packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift
@@ -115,6 +115,7 @@ targets:
     sources:
       - RecBuddyWidgets
       - RecBuddy/Lib/TodaySnapshot.swift
+      - RecBuddy/Lib/NeonBolt.swift
     info:
       path: RecBuddyWidgets/Info.plist
       properties:

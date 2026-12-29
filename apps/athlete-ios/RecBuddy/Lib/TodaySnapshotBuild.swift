@@ -1,13 +1,12 @@
 import Foundation
 
 extension TodaySnapshot {
-    /// Prescribed workouts only, to-dos first then completed (headliner order);
-    /// rest-type workouts are not to-dos and never appear.
-    init(day: String, workouts: [Workout]) {
-        let real = workouts.filter { $0.type != "rest" }
-        let ordered = real.filter { $0.status != "done" } + real.filter { $0.status == "done" }
-        self.init(day: day, entries: ordered.map {
-            Entry(id: $0.id, title: $0.title, type: $0.type, dist: $0.dist, done: $0.status == "done")
+    /// The same workouts, in the same order, as the calendar shows for the day.
+    init(day: String, workouts: [Workout], unit: Unit) {
+        self.init(day: day, entries: DayFocus.ordered(workouts).map { w in
+            let stats = DayFocus.stats(w, actual: nil, unit: unit).filter { !$0.isMissing }
+            let detail = stats.first { $0.label == "Distance" } ?? stats.first { $0.label == "Time" }
+            return Entry(id: w.id, title: w.title, detail: detail?.value, done: w.status == "done")
         })
     }
 }

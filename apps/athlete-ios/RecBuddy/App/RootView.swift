@@ -53,14 +53,16 @@ struct MainTabs: View {
     @State private var coachSettings: CoachSettingsStore
     /// Your own plan, shared by both tabs. It also keeps the widget up to date.
     @State private var ownPlan: PlanStore
+    @AppStorage("unit") private var unitRaw = "mi"
     @AppStorage("pushEnabled") private var pushEnabled = false
     @AppStorage("askedStartupPermissions") private var askedStartupPermissions = false
 
     init(profile: Profile) {
         self.profile = profile
         _coachSettings = State(initialValue: CoachSettingsStore(coachId: profile.id))
-        _ownPlan = State(initialValue: PlanStore(athleteId: profile.id) { day, workouts in
-            TodaySnapshot(day: day, workouts: workouts).write()
+        _ownPlan = State(initialValue: PlanStore(athleteId: profile.id) { days in
+            let unit = Unit(rawValue: UserDefaults.standard.string(forKey: "unit") ?? "") ?? .mi
+            WidgetPlan(days: days.map { TodaySnapshot(day: $0.day, workouts: $0.workouts, unit: unit) }).write()
         })
     }
 
@@ -75,6 +77,7 @@ struct MainTabs: View {
             if landed { pager } else { Color.clear }
         }
         .celebrationRain(athleteId: profile.id)
+        .onChange(of: unitRaw) { ownPlan.shareDays() } // the widget shows distances too
         .environment(coachSettings)
         .task(id: profile.coachAccess) { if profile.coachAccess { await coachSettings.load() } }
         .onAppear {

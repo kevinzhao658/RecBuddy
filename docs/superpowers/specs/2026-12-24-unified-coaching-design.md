@@ -233,6 +233,8 @@ The iPhone app used to load workouts, plans, and runs without naming the person,
 
 The widget and Health sync only ever use the signed-in person's own data.
 
+**Widget (Kevin, 2026-12-28):** just the day's workouts in large text, with the logo's bolt on the left. No slogans. The outline is grey while everything is pending, lights up in step with the share of workouts done, and glows all the way around, like the app icon, once they all are. My calls: a rest day keeps the grey outline; the Lock Screen fills the bolt in instead, because it has no color; the app shares up to two weeks ahead so the widget doesn't go blank overnight; distances follow the miles or kilometers setting.
+
 ## Notifications
 
 - **Team chat.** `notify-message` pushes team messages only to the athlete, because coaches had no app. It will push to the athlete and every linked coach except the sender, with the existing block filter. Shared runs are team messages, so coaches get those too.

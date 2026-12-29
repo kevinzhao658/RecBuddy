@@ -8,20 +8,20 @@ struct RecBuddyWidgets: WidgetBundle {
 
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: TodaySnapshot.widgetKind, provider: TodayProvider()) { entry in
+        StaticConfiguration(kind: WidgetPlan.widgetKind, provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
                 .containerBackground(for: .widget) { Color(red: 0.04, green: 0.047, blue: 0.03) }
         }
         .configurationDisplayName("Today's Plan")
-        .description("Your prescribed workouts for the day.")
+        .description("Today's workouts. Your bolt lights up as you finish them.")
         .supportedFamilies([.accessoryRectangular, .systemSmall, .systemMedium])
     }
 }
 
 struct TodayEntry: TimelineEntry {
     let date: Date
+    /// Nil when the app hasn't shared this day.
     let snapshot: TodaySnapshot?
-    let today: String     // local 'YYYY-MM-DD' AT THIS ENTRY's date
 }
 
 struct TodayProvider: TimelineProvider {
@@ -36,32 +36,29 @@ struct TodayProvider: TimelineProvider {
         return f.string(from: date)
     }
 
-    func placeholder(in context: Context) -> TodayEntry {
-        TodayEntry(date: .now, snapshot: .sample, today: TodayProvider.sampleDay)
-    }
+    func placeholder(in context: Context) -> TodayEntry { TodayEntry(date: .now, snapshot: .sample) }
     func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
-        completion(TodayEntry(date: .now, snapshot: TodaySnapshot.load(), today: day(of: .now)))
+        let real = WidgetPlan.load()?.day(day(of: .now))
+        completion(TodayEntry(date: .now, snapshot: context.isPreview ? real ?? .sample : real))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
-        let now = Date()
-        let snap = TodaySnapshot.load()
-        // One entry now, one just past local midnight so "today" rolls over and
-        // yesterday's list becomes the stale prompt without an app open.
-        let midnight = Calendar.current.startOfDay(for: Calendar.current.date(byAdding: .day, value: 1, to: now)!)
-        let entries = [
-            TodayEntry(date: now, snapshot: snap, today: day(of: now)),
-            TodayEntry(date: midnight.addingTimeInterval(60), snapshot: snap, today: day(of: midnight.addingTimeInterval(60))),
-        ]
-        completion(Timeline(entries: entries, policy: .atEnd))
+        let plan = WidgetPlan.load(), now = Date(), cal = Calendar.current
+        // Now, then every midnight the app has told us about and one past it,
+        // so each day's list appears without the app being opened.
+        var entries = [TodayEntry(date: now, snapshot: plan?.day(day(of: now)))]
+        for offset in 1...14 {
+            guard entries.last?.snapshot != nil,
+                  let next = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)) else { break }
+            entries.append(TodayEntry(date: next, snapshot: plan?.day(day(of: next))))
+        }
+        completion(Timeline(entries: entries, policy: .never)) // the app reloads it
     }
-
-    static let sampleDay = "2026-08-19"
 }
 
 extension TodaySnapshot {
     /// Gallery preview data.
-    static let sample = TodaySnapshot(day: TodayProvider.sampleDay, entries: [
-        Entry(id: "1", title: "5 × 800m", type: "speed", dist: 6, done: false),
-        Entry(id: "2", title: "Shakeout", type: "easy", dist: 3, done: true),
+    static let sample = TodaySnapshot(day: "2026-08-19", entries: [
+        Entry(id: "1", title: "Tempo Run", detail: "6 mi", done: false),
+        Entry(id: "2", title: "Easy Run", detail: "3 mi", done: true),
     ])
 }

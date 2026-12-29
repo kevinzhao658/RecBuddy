@@ -3,143 +3,119 @@ import SwiftUI
 
 // Widget-local tokens (RB lives in the app target; keep the palette in sync).
 private let accent = Color(red: 0.678, green: 1.0, blue: 0.184)   // #ADFF2F
-private let mute = Color.white.opacity(0.56)
-private let faint = Color.white.opacity(0.30)
 
-/// Type -> SF Symbol, mirroring the app's TypeBadge (duplicated here because
-/// TypeBadge depends on app-only theme types).
-private func symbol(for type: String) -> String {
-    switch type {
-    case "easy": return "figure.run"
-    case "long": return "arrow.right.to.line"
-    case "speed": return "bolt.fill"
-    case "tempo": return "gauge.with.needle"
-    case "recovery": return "arrow.clockwise.heart"
-    case "cross": return "bicycle"
-    case "race": return "flag.checkered"
-    default: return "figure.run"
-    }
-}
-
-private func fmtDist(_ d: Double?) -> String {
-    guard let d else { return "" }
-    return d.truncatingRemainder(dividingBy: 1) == 0 ? " · \(Int(d)) mi" : String(format: " · %.1f mi", d)
-}
-
+/// The day's workouts, with the bolt beside them: its outline lights up as they get done.
 struct TodayWidgetView: View {
     let entry: TodayEntry
     @Environment(\.widgetFamily) private var family
 
+    private var bolt: CGFloat { family == .systemMedium ? 88 : isLockScreen ? 34 : 30 }
+    private var isLockScreen: Bool { family == .accessoryRectangular }
+
     var body: some View {
-        Group {
-            if let snap = entry.snapshot, !snap.isStale(today: entry.today) {
-                switch family {
-                case .accessoryRectangular: LockRect(snap: snap)
-                case .systemMedium: HomeCard(snap: snap, maxRows: 4)
-                default: HomeSmall(snap: snap)
-                }
+        HStack(spacing: family == .systemMedium ? 20 : 9) {
+            Bolt(progress: entry.snapshot?.progress ?? 0, isLockScreen: isLockScreen, lineWidth: family == .systemMedium ? 3.5 : 2)
+                .frame(width: bolt, height: bolt * 45 / 49)
+            if let snapshot = entry.snapshot {
+                WorkoutList(entries: snapshot.entries, family: family)
             } else {
-                OpenAppPrompt(family: family)
+                Text("Open RecBuddy to load your workouts")
+                    .font(isLockScreen ? .caption : .subheadline)
+                    .foregroundStyle(.white.opacity(0.7))
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .widgetURL(URL(string: "recbuddy://today"))
     }
 }
 
-/// Lock screen: next to-do + count. Monochrome-safe (system tints it).
-private struct LockRect: View {
-    let snap: TodaySnapshot
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let next = snap.nextUp {
-                Label("\(next.title)\(fmtDist(next.dist))", systemImage: symbol(for: next.type))
-                    .font(.headline)
-                    .lineLimit(1)
-                if snap.remainingCount > 1 {
-                    Text("+\(snap.remainingCount - 1) more today").font(.caption2)
-                } else if snap.doneCount > 0 {
-                    Text("\(snap.doneCount) done").font(.caption2)
-                }
-            } else if snap.doneCount > 0 {
-                Label("All done today", systemImage: "checkmark.circle.fill").font(.headline)
-            } else {
-                Label("Rest day", systemImage: "moon.zzz").font(.headline)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct HomeCard: View {
-    let snap: TodaySnapshot
-    let maxRows: Int
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Today")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(accent)
-            if snap.entries.isEmpty {
-                Spacer()
-                Label("Rest day", systemImage: "moon.zzz").font(.subheadline).foregroundStyle(mute)
-                Spacer()
-            } else {
-                ForEach(snap.entries.prefix(maxRows)) { e in
-                    HStack(spacing: 6) {
-                        Image(systemName: symbol(for: e.type)).font(.caption2).foregroundStyle(e.done ? faint : accent)
-                        Text(e.title).font(.footnote.weight(.semibold))
-                            .foregroundStyle(e.done ? faint : .white)
-                            .strikethrough(e.done, color: faint)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text(e.done ? "✓" : fmtDist(e.dist).replacingOccurrences(of: " · ", with: ""))
-                            .font(.caption2)
-                            .foregroundStyle(e.done ? accent : mute)
-                    }
-                }
-                if snap.entries.count > maxRows {
-                    Text("+\(snap.entries.count - maxRows) more").font(.caption2).foregroundStyle(faint)
-                }
-                Spacer(minLength: 0)
-            }
-        }
-    }
-}
-
-private struct HomeSmall: View {
-    let snap: TodaySnapshot
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Today").font(.system(size: 10, weight: .bold)).foregroundStyle(accent)
-            Spacer(minLength: 0)
-            if let next = snap.nextUp {
-                Image(systemName: symbol(for: next.type)).font(.title3).foregroundStyle(accent)
-                Text(next.title).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(2)
-                Text("\(snap.doneCount) of \(snap.entries.count) done").font(.caption2).foregroundStyle(mute)
-            } else if snap.doneCount > 0 {
-                Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(accent)
-                Text("All done today").font(.subheadline.weight(.bold)).foregroundStyle(.white)
-            } else {
-                Image(systemName: "moon.zzz").font(.title3).foregroundStyle(mute)
-                Text("Rest day").font(.subheadline.weight(.bold)).foregroundStyle(mute)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct OpenAppPrompt: View {
+private struct WorkoutList: View {
+    let entries: [TodaySnapshot.Entry]
     let family: WidgetFamily
+
+    private var maxRows: Int { family == .systemMedium ? 3 : 2 }
+    /// A single name gets as much room as it needs. Titles stop at 35 characters.
+    private var isLong: Bool { (entries.first?.title.count ?? 0) > 18 }
+    private var titleSize: CGFloat {
+        switch family {
+        case .systemMedium: entries.count == 1 ? (isLong ? 24 : 30) : entries.count == 2 ? 23 : 20
+        case .accessoryRectangular: entries.count == 1 ? 17 : 14
+        default: entries.count == 1 ? (isLong ? 17 : 21) : 16
+        }
+    }
+    /// Beside the title only where there's room for both.
+    private var isWide: Bool { family == .systemMedium && entries.count > 1 }
+
     var body: some View {
-        if family == .accessoryRectangular {
-            Label("Open RecBuddy for today's plan", systemImage: "arrow.up.forward.app")
-                .font(.caption2)
-        } else {
-            VStack(spacing: 4) {
-                Image(systemName: "arrow.up.forward.app").font(.title3).foregroundStyle(mute)
-                Text("Open RecBuddy for today's plan")
-                    .font(.caption).foregroundStyle(mute).multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: family == .accessoryRectangular ? 1 : 8) {
+            if entries.isEmpty {
+                Text("Rest day").font(.system(size: titleSize, weight: .semibold)).foregroundStyle(.white)
+            }
+            ForEach(entries.prefix(maxRows)) { row($0) }
+            if entries.count > maxRows {
+                Text("\(entries.count - maxRows) more").font(.caption).foregroundStyle(.white.opacity(0.6))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func row(_ e: TodaySnapshot.Entry) -> some View {
+        let layout = isWide ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                            : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
+        // Finished ones step back while others are still to do.
+        let faded = e.done && !entries.allSatisfy(\.done)
+        return layout {
+            Text(e.title)
+                .font(.system(size: titleSize, weight: .semibold))
+                .lineLimit(family == .accessoryRectangular ? 1 : entries.count == 1 ? 4 : family == .systemSmall ? 2 : 1)
+                .minimumScaleFactor(0.8)
+            if isWide { Spacer(minLength: 0) }
+            // Two workouts fill the Lock Screen by name alone.
+            if let detail = e.detail, family != .accessoryRectangular || entries.count == 1 {
+                Text(detail)
+                    .font(.system(size: max(13, titleSize * 0.66)))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .fixedSize()
+            }
+        }
+        .foregroundStyle(.white)
+        .opacity(faded ? 0.5 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([e.title, e.detail, e.done ? "done" : "to do"].compactMap { $0 }.joined(separator: ", "))
+    }
+}
+
+/// The logo's outline. It lights up with each workout done, and all the way around
+/// once they all are, like the app icon.
+private struct Bolt: View {
+    let progress: Double
+    /// The Lock Screen has no color or glow, so there a finished day fills in instead.
+    let isLockScreen: Bool
+    let lineWidth: CGFloat
+
+    private var lit: Color { isLockScreen ? .white : accent }
+
+    var body: some View {
+        ZStack {
+            if progress < 1 { BoltShape().stroke(.white.opacity(0.4), style: line) }
+            if progress >= 1, isLockScreen {
+                BoltShape().fill(lit)
+            } else if progress > 0 {
+                BoltShape().trim(from: 0, to: progress).stroke(lit, style: line)
+                    .shadow(color: lit.opacity(isLockScreen ? 0 : 0.7), radius: lineWidth)
+                    .shadow(color: lit.opacity(isLockScreen ? 0 : 0.3), radius: lineWidth * 2.5)
+                    .widgetAccentable()
+            }
+        }
+        .accessibilityHidden(true) // each workout already says whether it's done
+    }
+
+    private var line: StrokeStyle { StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round) }
+}
+
+private struct BoltShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width / 49, rect.height / 45)
+        return Path(NeonBolt.path).applying(CGAffineTransform(translationX: rect.midX - 24.5 * s, y: rect.midY - 22.5 * s).scaledBy(x: s, y: s))
     }
 }
