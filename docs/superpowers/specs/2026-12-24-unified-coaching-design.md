@@ -111,7 +111,7 @@ Shipping any of these counts as a failure.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**
 - When an athlete has sent a message the coach hasn't read, in the team chat or a one-to-one chat, their name is bold and white. Other names are regular weight and light gray. There are no dots or badges. VoiceOver adds "unread message".
 - The **+** button invites an athlete with a code, using the existing `create_invite`. **(my call)**
-- A coach with no athletes sees a short explanation and an invite button.
+- A coach with no athletes sees only their own row (2026-12-28). The "Your athletes" section appears with the first athlete; the + in the header invites them.
 
 ### Workout screen
 

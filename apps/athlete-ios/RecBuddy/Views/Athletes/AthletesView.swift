@@ -40,12 +40,15 @@ struct AthletesView: View {
                     if query.isEmpty {
                         heading("Your training").padding(.top, 6)
                         meRow.padding(.horizontal, 12).padding(.vertical, 6).glassCard()
-                        heading("Your athletes").padding(.top, 28)
                     }
-                    VStack(alignment: .leading, spacing: 0) { athletes }
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .glassCard()
+                    // Nobody to list yet: no section. The + in the header invites the first one.
+                    if !store.athletes.isEmpty {
+                        if query.isEmpty { heading("Your athletes").padding(.top, 28) }
+                        VStack(alignment: .leading, spacing: 0) { athletes }
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .glassCard()
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 56)
@@ -103,6 +106,7 @@ struct AthletesView: View {
     private func reload() async {
         async let own: Void = mine.refresh()
         await store.load()
+        if store.athletes.count <= 1 { query = "" }   // the search field is hidden too
         await own
     }
 
@@ -111,7 +115,7 @@ struct AthletesView: View {
     private var header: some View {
         ScreenHeader(initials: profile.initials, avatarUrl: profile.avatarUrl, photoLabel: "Settings",
                      onPhoto: { settingsOpen = true }, title: "Athletes",
-                     subtitle: store.loaded ? "\(store.athletes.count) \(store.athletes.count == 1 ? "athlete" : "athletes")" : nil) {
+                     subtitle: store.athletes.isEmpty ? nil : "\(store.athletes.count) \(store.athletes.count == 1 ? "athlete" : "athletes")") {
             HeaderButton(icon: "plus", label: "Invite an athlete") { inviting = true }
         }
     }
@@ -146,14 +150,10 @@ struct AthletesView: View {
 
     @ViewBuilder private var athletes: some View {
         let shown = store.filtered(query)
-        if store.loaded, store.athletes.isEmpty {
-            emptyState
-        } else if store.loaded, shown.isEmpty {
+        if shown.isEmpty {
             Text("No athletes match \"\(query)\".")
                 .font(.subheadline).foregroundStyle(RB.textMute)
                 .frame(maxWidth: .infinity).padding(.top, 32)
-        } else if !store.loaded, store.error == nil {
-            ProgressView().tint(RB.textMute).frame(maxWidth: .infinity).padding(.top, 32)
         } else {
             LazyVStack(spacing: 0) {
                 ForEach(shown) { a in
@@ -185,17 +185,5 @@ struct AthletesView: View {
         }
         .padding(.vertical, 9)
         .contentShape(Rectangle())
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Text("No athletes yet").font(.headline).foregroundStyle(.white)
-            Text("Send an invite code to someone you coach. They appear here once they enter it in RecBuddy.")
-                .font(.subheadline).foregroundStyle(RB.textMute).multilineTextAlignment(.center)
-            Button("Invite an athlete") { inviting = true }
-                .buttonStyle(VoltButtonStyle())
-                .padding(.top, 6)
-        }
-        .padding(.horizontal, 12).padding(.top, 40)
     }
 }
