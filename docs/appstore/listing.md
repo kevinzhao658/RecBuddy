@@ -79,7 +79,9 @@ Questions or feedback? Reach us at support@recbuddy.app.
 ```
 RecBuddy has a whole new look, and coaches can now use the iPhone app.
 
-• Coaches: see every athlete, and add or edit their workouts
+• Find a coach by name or organization, and send them a request
+• Coaches: sign up on your iPhone, invite your athletes, and plan their workouts
+• See today’s workouts on your Home Screen with the new widget
 • Add your own workouts alongside your coach’s
 • Coaches can celebrate your finished workouts with emojis
 • A new calendar puts today’s workouts first, and opens from week to month
@@ -88,7 +90,6 @@ RecBuddy has a whole new look, and coaches can now use the iPhone app.
 • Log a run with quick dials for distance, pace, and time
 • See how many days are left until your race
 • Larger text, high contrast, and less motion, all in Settings
-• Swipe left or right to switch tabs
 ```
 
 ---
