@@ -72,8 +72,12 @@ import Foundation
                      extra("x2", dist: 1500 / 1609.344, activity: "swim")],
             unit: .mi)
         #expect(p == [GlancePair(icon: .type("easy"), text: "4.0 mi"),
-                      GlancePair(icon: .sport("ride"), text: "12.4 mi"),
-                      GlancePair(icon: .sport("swim"), text: "1500m")])
+                      GlancePair(icon: .sport("ride"), text: "12.4 mi", isDone: true),
+                      GlancePair(icon: .sport("swim"), text: "1500m", isDone: true)])
+    }
+    @Test func onlyFinishedWorkoutsAreMarkedDone() {
+        let p = WeekStripLogic.pairs(workouts: [workout("a", status: "done"), workout("b")], extras: [], unit: .mi)
+        #expect(p.map(\.isDone) == [true, false])
     }
     @Test func restOnlyFlag() {
         #expect(WeekStripLogic.isRestOnly(workouts: [workout("r", type: "rest")], extras: []))
