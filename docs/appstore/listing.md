@@ -178,7 +178,7 @@ The demo coach, `review-coach@recbuddy.app`, has the same password. App Store Co
 
 **Notes** (paste as-is). These answer the questions from Apple's 2.1 "Information Needed" (Sep 13, 2026) for 1.0. Version 1.1 also attached a screen recording; 1.2 and later don't need one.
 ```
-RecBuddy is a running-coaching app for athletes and their coaches. Coaches can plan workouts in this app or on the RecBuddy web app.
+RecBuddy is a running-coaching app for athletes and their coaches. Coaches can use this app or the RecBuddy web app.
 
 Coach demo: sign in as review-coach@recbuddy.app with the same password. Training Plans lists the demo athlete. Tap Maya Chen to see her plan, add or edit a workout, or celebrate a completed one.
 
@@ -186,12 +186,12 @@ Coach demo: sign in as review-coach@recbuddy.app with the same password. Trainin
 RecBuddy connects runners (13+, beginners to competitive racers) with their running coach. Coaches build personalized plans; athletes see each day's workouts, log results (manually or from Apple Health), and message their coaching team. It replaces the spreadsheets and texts most coached runners rely on.
 
 2. HOW TO ACCESS THE APP
-Sign in with the demo athlete in Sign-In Information. It has a two-coach team, a 14-week half-marathon plan, logged runs, a team chat, and a direct message, so no second device or coach account is needed.
+Sign in with the demo athlete in Sign-In Information. It has a two-coach team, a 14-week half-marathon plan, logged runs, a team chat, and a direct message.
 - Training Plans tab: today's workouts, weekly mileage, week and month views. Tap a workout for the coach's structure and notes; "Mark as complete" logs a run.
 - Chat tab: the inbox. Send text, photos, and videos (up to 60 s; removed from our servers after 7 days). Press and hold a message to react, reply, copy, edit or delete your own, or report someone else's. Tap the names at the top for Chat Details (rename, add or remove people, block, leave).
 - Add-person icon (top right): find coaches by name or organization and send a request. A coach sees nothing until they accept. Coaches are listed only if they turn it on (Settings > Coach settings), so search may show few results.
 - Profile photo (top left): Settings, including race goal, coaches, Apple Health, notifications, support, Terms, and Privacy Policy.
-Permissions on first open: RecBuddy asks to send notifications (new messages) and for READ-ONLY Apple Health access (workouts, distance, heart rate, and cycling power, to log runs and rides against the plan). Both are optional; the app is fully usable if declined, and both can be turned on later in Settings.
+Permissions on first open: RecBuddy asks to send notifications (new messages) and for READ-ONLY Apple Health access (workouts, distance, heart rate, and cycling power, to log runs and rides against the plan). Both are optional and can be turned on later in Settings.
 Sign-up: tap "Create an account" on the sign-in screen and choose Athlete or Coach (email confirmation required). A new athlete can join the demo coach with the code APPREVIEW: add-person icon > "I have an invite code".
 Sign in with Apple and Google: on the sign-in screen and in sign-up. Either opens the same account as email and password when the email matches.
 
@@ -206,7 +206,7 @@ Account deletion: Settings > Account > Delete account, enter the password, confi
 No AI services, payments, analytics, or advertising SDKs.
 
 4. REGIONAL DIFFERENCES
-None; the app works the same in every region.
+None.
 
 5. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
 Not applicable. RecBuddy is a fitness tool, not a medical service, and has no protected third-party content. Health data is read only with permission and never written, sold, or used for advertising.
