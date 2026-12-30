@@ -24,4 +24,8 @@ describe('who coach-signup accepts without a human check', () => {
     expect(isNewCoach(account(72, signedUpToCoach), false, now)).toBe(true)
     expect(isNewCoach(account(72, signedUpToCoach), true, now)).toBe(false)
   })
+
+  it('and for someone who finishes registering long after an Apple or Google sign-in', () => {
+    expect(isNewCoach(account(72, { registering: true }), false, now)).toBe(true)
+  })
 })

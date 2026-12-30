@@ -11,6 +11,7 @@ final class SessionStore {
         case loading                 // app launch, restoring session
         case signedOut
         case networkError            // valid session, profile fetch failed (offline?)
+        case registering(Profile)    // a new Apple or Google account that hasn't answered the sign-up questions
         case signedIn(Profile)       // athletes and coaches alike
 
         /// Every account signs in. What it can do comes from the profile.
@@ -129,6 +130,12 @@ final class SessionStore {
                     profile = try await loadProfile(uid)
                 } catch let refused as CoachSignup.Refused { coachingNotice = refused.message }
             }
+            if let user = Supa.shared.auth.currentUser, coachingNotice == nil,
+               Registration.isPending(profile, createdAt: user.createdAt, metadata: user.userMetadata) {
+                state = .registering(profile)
+                if !Registration.isMarked(user.userMetadata) { await Registration.mark() }
+                return
+            }
             if profile.athleteAccess {
                 // Coachless detection (e.g. after removal): any coach link left?
                 struct Link: Decodable { let coach_id: String }
@@ -197,14 +204,11 @@ final class SessionStore {
         )).execute()
     }
 
-    /// A new account counts as new for this long after it's created.
-    static let newAccountWindow: TimeInterval = 15 * 60
-
     private func applyPendingProfile() async {
         guard let pending = pendingProfile else { return }
         pendingProfile = nil
         guard let user = Supa.shared.auth.currentUser,
-              Date().timeIntervalSince(user.createdAt) < Self.newAccountWindow else { return }
+              Date().timeIntervalSince(user.createdAt) < Registration.newAccountWindow else { return }
         struct Patch: Encodable {
             let name: String?
             let experience_level: String?

@@ -150,8 +150,8 @@ struct AuthFlowView: View {
         }
     }
 
-    /// Google or Apple. A first sign-in creates a solo athlete account, the
-    /// same as "Sign up solo"; a matching email opens the existing account.
+    /// Google or Apple. A first sign-in creates an account, then asks the
+    /// sign-up questions; a matching email opens the existing account.
     private func continueWith(_ provider: SignInProvider) async {
         providerPending = provider; error = nil; resetSent = false
         do {

@@ -8,8 +8,10 @@ export function isConfirmed(user: { email_confirmed_at?: string | null }): boole
 const FRESH_MS = 30 * 60 * 1000
 
 /** Whether this account exists to coach, so it isn't an athlete too: created
- *  moments ago, or through the iPhone app's coach sign-up, which leaves its
- *  answers on the account until the email is confirmed. */
+ *  moments ago, or still registering in the iPhone app. An email sign-up leaves
+ *  its coaching answers on the account until the email is confirmed; an Apple or
+ *  Google one is marked until the questions are answered. */
 export function isNewCoach(user: Account, hasTrained: boolean, now = Date.now()): boolean {
-  return !hasTrained && (!!user.user_metadata?.coaching || now - Date.parse(user.created_at) < FRESH_MS)
+  const { coaching, registering } = user.user_metadata ?? {}
+  return !hasTrained && (!!coaching || registering === true || now - Date.parse(user.created_at) < FRESH_MS)
 }

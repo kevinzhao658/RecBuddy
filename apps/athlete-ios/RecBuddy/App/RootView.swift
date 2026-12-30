@@ -38,6 +38,8 @@ struct RootView: View {
             .padding(32)
         case .signedOut:
             AuthFlowView()
+        case .registering(let profile):
+            SignUpView(finishing: profile)
         case .signedIn(let profile):
             MainTabs(profile: profile)
         }

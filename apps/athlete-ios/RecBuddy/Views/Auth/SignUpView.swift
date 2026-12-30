@@ -72,11 +72,20 @@ struct ExperienceLevelCard: View {
 // MARK: - Main wizard
 
 /// Creating an account. The first question, athlete or coach, decides the last step.
+/// With `finishing`, the account already exists from a first Apple or Google
+/// sign-in, so only the name, the Terms, and the questions are left.
 struct SignUpView: View {
     enum Role: CaseIterable { case athlete, coach }
 
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
+
+    private let finishing: Profile?
+
+    init(finishing: Profile? = nil) {
+        self.finishing = finishing
+        _name = State(initialValue: finishing.map(Registration.suggestedName) ?? "")
+    }
 
     private enum StepKind { case role, account, running, coaching }
     private var kinds: [StepKind] { [.role, .account, role == .coach ? .coaching : .running] }
@@ -131,7 +140,7 @@ struct SignUpView: View {
     private var accountValid: Bool { 
         !name.trimmingCharacters(in: .whitespaces).isEmpty &&
         agreedToTerms &&
-        (provider != nil || (!email.trimmingCharacters(in: .whitespaces).isEmpty && password.count >= 6))
+        (finishing != nil || provider != nil || (!email.trimmingCharacters(in: .whitespaces).isEmpty && password.count >= 6))
     }
     private var runningValid: Bool { experienceLevel != nil && primaryGoal != nil }
     /// The code is optional, but one that's been typed has to work.
@@ -193,7 +202,7 @@ struct SignUpView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Back")
+            .accessibilityLabel(finishing != nil && step == 1 ? "Sign out" : "Back")
 
             HStack(spacing: 4) {
                 ForEach(1...totalSteps, id: \.self) { i in
@@ -226,7 +235,7 @@ struct SignUpView: View {
     private var accountStepView: some View {
         VStack(alignment: .leading, spacing: 20) {
             stepHeader(
-                title: "Create your account",
+                title: finishing == nil ? "Create your account" : "Your name",
                 subtitle: role == .coach ? "Athletes see this name." : "Your coach sees this name.")
 
             VStack(alignment: .leading, spacing: 6) {
@@ -239,7 +248,9 @@ struct SignUpView: View {
                     .accessibilityLabel("Full name")
             }
 
-            if let provider {
+            if finishing != nil {
+                EmptyView()
+            } else if let provider {
                 HStack {
                     Text("Signing up with \(provider.label)")
                         .font(.subheadline.weight(.semibold))
@@ -516,7 +527,7 @@ struct SignUpView: View {
                 .accessibilityLabel("Continue to step \(step + 1)")
         } else {
             VStack(spacing: 12) {
-                Button(busy ? "Creating account…" : role == .coach ? "Start coaching ›" : "Start training ›") {
+                Button(busy ? (finishing == nil ? "Creating account…" : "Setting up…") : role == .coach ? "Start coaching ›" : "Start training ›") {
                     Task { await signUp() }
                 }
                 .buttonStyle(VoltButtonStyle())
@@ -645,6 +656,8 @@ struct SignUpView: View {
         error = nil
         if step > 1 {
             step -= 1
+        } else if finishing != nil {
+            Task { await session.signOut() }
         } else {
             dismiss()
         }
@@ -695,6 +708,7 @@ struct SignUpView: View {
 
     /// Submit sign-up with all wizard data, including experience + goal metadata.
     private func signUp() async {
+        if let finishing { await finish(finishing); return }
         if role == .coach { await signUpToCoach(); return }
         busy = true; error = nil
         let trimmedCode = code.trimmingCharacters(in: .whitespaces).uppercased()
@@ -746,6 +760,32 @@ struct SignUpView: View {
                 : "Could not create the account. Check your details and try again."
         }
         busy = false
+    }
+
+    /// Saves the answers of someone whose account already exists. SessionStore
+    /// then opens the app and redeems the invite code, if there is one.
+    private func finish(_ profile: Profile) async {
+        error = role == .coach ? coaching.problem : nil
+        guard error == nil else { return }
+        busy = true
+        struct Answers: Encodable { let name: String; let experience_level, primary_goal: String? }
+        do {
+            try await Supa.shared.from("profiles")
+                .update(Answers(name: name.trimmingCharacters(in: .whitespaces),
+                                experience_level: role == .athlete ? experienceLevel : nil,
+                                primary_goal: role == .athlete ? primaryGoal : nil))
+                .eq("id", value: profile.id).execute()
+            if role == .coach { try await CoachSignup.addCoaching(coaching) }
+            else { queueInvite(code.trimmingCharacters(in: .whitespaces).uppercased()) }
+            try await Registration.finish()
+            // Stay busy: this screen is replaced once the account reloads.
+        } catch {
+            // The language filter and coach sign-up say what's wrong in words meant for people.
+            let said = (error as? PostgrestError)?.message
+            self.error = (error as? CoachSignup.Refused)?.message
+                ?? (said?.contains("isn't allowed") == true ? said : "We couldn't save that. Check your connection and try again.")
+            busy = false
+        }
     }
 
     private func signUpToCoach() async {
