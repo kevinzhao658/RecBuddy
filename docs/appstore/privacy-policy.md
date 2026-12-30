@@ -6,7 +6,7 @@
 > top-level section (12 sections vs this file's 11) — content is identical.
 
 **Effective date:** July 31, 2026
-**Last updated:** December 26, 2026
+**Last updated:** December 29, 2026
 
 RecBuddy ("RecBuddy," "we," "us," or "our") provides a running-training app that
 connects athletes with their coaches. This Privacy Policy explains what we
@@ -29,7 +29,7 @@ your data.
 **Account information**
 - Email address
 - Name and initials
-- Optional profile details you choose to add (title, avatar image)
+- Optional profile details you choose to add (avatar image)
 - Account role (athlete or coach)
 
 **Sign in with Apple or Google**
@@ -44,7 +44,9 @@ your data.
 
 **Training profile**
 - Experience level and primary running goal
-- If you coach, your coach settings, such as your celebration emojis and
+- If you coach, what you coach (such as running or strength), your organization,
+  website, and bio if you add them, whether athletes
+  can find you, and your coach settings, such as your celebration emojis and
   whether athletes can change workouts you planned
 
 **Training and fitness data**
@@ -78,8 +80,8 @@ your data.
 - Messages, photos, videos, workout cards, reactions, and replies in your conversations:
   your team chat, 1:1 chats, and group chats
 - Emojis that coaches send to celebrate completed workouts
-- Coach–athlete connections you create using invite codes or by accepting a
-  coach's request
+- Coach–athlete connections you create using invite codes or requests, and
+  requests that are still waiting for an answer
 - Photos, videos and images you choose to share in chat
 
 **Safety and moderation**
@@ -125,6 +127,10 @@ We do not use your information for advertising, and we do not sell or rent it.
   directly or see your private conversations with them; in a group chat you both
   belong to, you stop seeing their messages, but they can still see what you post
   there unless you leave the group.
+- **In Find coaches.** If you coach and turn on "Let athletes find me," anyone
+  signed in to RecBuddy can search for your name or organization and see your name,
+  photo, organization, website, bio, and what you coach. When an athlete asks you to coach them, you see their name and
+  photo. You see their training only if you accept.
 - **With people in your conversations.** Everyone in a conversation sees each
   other's names, photos, messages, and reactions. A conversation is visible only
   to its members. Athletes who share a coach can find each other by name to
@@ -136,6 +142,9 @@ We do not use your information for advertising, and we do not sell or rent it.
   Resend to deliver safety-report notifications to our support team (these
   include the reported content and the names and emails of the users involved).
   They process data only to provide these services to us.
+- **Human check.** When you sign up as a coach on our website, Cloudflare Turnstile checks that
+  you're a person. Cloudflare receives technical information, such as your IP
+  address and browser details, to do this.
 - **Sign-in providers.** If you choose to sign in with Apple or Google, the
   provider confirms your identity to us. Their own privacy policies cover what
   they do with that sign-in.
@@ -169,7 +178,8 @@ account is deleted, so we can act on them and protect other users. Videos you se
   time.
 - **Who can find you.** Turn off “Let my coach's other athletes find me” in
   Settings to keep other athletes from starting chats with you. You can also
-  leave any group chat.
+  leave any group chat. If you coach, turn off "Let athletes find me" in Settings
+  to stay out of Find coaches.
 - **Report and block.** You can report any message or user and block any user
   from the app; unblock anytime in Settings (Settings → Privacy in the iPhone app,
   Settings → Blocked on the web).

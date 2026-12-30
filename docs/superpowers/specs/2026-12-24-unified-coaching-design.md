@@ -23,7 +23,6 @@ He doesn't want a second app inside the first. Everyone is a user with the same 
 
 ## Non-goals
 
-- Becoming a coach on iPhone. Coach signup stays on the web.
 - The workout library, drag and drop, week duplication, and goal editing for an athlete on iPhone. Those stay on the web.
 - Read receipts, and separate read marks for each coach in a team chat. Kevin chose to leave these out for now.
 - Workouts linked across days, so that changing one changes the rest.
@@ -110,8 +109,10 @@ Shipping any of these counts as a failure.
 - Each row shows the photo, name, race, and countdown. A search field sits on top.
 - Athletes are sorted by soonest race. Athletes without a race come last and read "No race set". **(my call)**
 - When an athlete has sent a message the coach hasn't read, in the team chat or a one-to-one chat, their name is bold and white. Other names are regular weight and light gray. There are no dots or badges. VoiceOver adds "unread message".
-- The **+** button invites an athlete with a code, using the existing `create_invite`. **(my call)**
-- A coach with no athletes sees a short explanation and an invite button.
+- The **+** button opens a menu (Kevin, 2026-12-28): **Add an athlete** makes an invite code, using the existing `create_invite`; **Add a coach** takes a code from your own coach, using `redeem_invite`. An athlete's own calendar has the same Add a coach sheet behind a person-with-plus button, so it isn't confused with Add workout **(my call)**.
+- **Waiting codes (Kevin, 2026-12-29):** the Add an athlete sheet opens full height and lists every code nobody has used yet under "Waiting to join", with the athlete's name, the code, and when it expires. Each row can be copied or deleted. Deleting asks first, because the code stops working. The keyboard opens by itself only when no codes are waiting **(my call)**. The website lists waiting codes in its sidebar.
+- **Codes expire (Kevin, 2026-12-29)** after 14 days **(my call)**. Expired codes leave the list. Unused codes from before this release get 14 days from the release. Creating a code deletes the coach's own unused codes that expired more than 30 days ago; until then, entering one says it expired.
+- With no athletes, someone who registered as a coach (`role = coach`) sees a card with an invite button. Someone who added coaching later sees only their own row (Kevin, 2026-12-28). The "Your athletes" section appears with the first athlete; the + in the header adds them.
 
 ### Workout screen
 
@@ -233,6 +234,8 @@ The iPhone app used to load workouts, plans, and runs without naming the person,
 
 The widget and Health sync only ever use the signed-in person's own data.
 
+**Widget (Kevin, 2026-12-28):** just the day's workouts, each with its small type icon on the left, the same icons as the app. Each leads with its distance (or time) in bold, then the title at the same size in regular weight. Finished ones are crossed out. No slogans. My calls: an icon is grey while its workout is pending and glows lime once it's done; a rest day shows the grey moon; the app shares up to two weeks ahead so the widget doesn't go blank overnight; distances follow the miles or kilometers setting.
+
 ## Notifications
 
 - **Team chat.** `notify-message` pushes team messages only to the athlete, because coaches had no app. It will push to the athlete and every linked coach except the sender, with the existing block filter. Shared runs are team messages, so coaches get those too.
@@ -311,3 +314,22 @@ Three small dots mark 25%, 50%, and 75% of the week's planned miles, with none a
 ## A full week (Kevin's pick, 2026-12-27: "Quarter lights")
 
 When a run fills the weekly bar, one light travels inside it. It spills softly along the bar's length instead of in circles, swells at each quarter, and fades slowly. It plays only for the run that reaches 100%. The glow is drawn once in the background while the miles fly, and Core Animation slides a soft window across it at up to 120 frames a second, so the page never stalls. When the light reaches the end it blooms once, softly and in lime, and a wave runs back through the bar with a single tap of haptics. The bar then stays lit, with a bright line inside and a soft glow around it, for as long as the week is complete. No sparks or rays: Kevin wants it minimal, modern, and invigorating. "Week complete" then replaces "Weekly mileage" in lime for that week. With Less motion on, only the words change.
+
+## Sign-up and Find coaches (Kevin, 2026-12-28)
+
+Release 1.3 waits for this.
+
+- **Sign-up:** "Create an account" is the only way in. The first step asks athlete or coach, labeled in the wordmark's lettering. Then the account step, then running questions (athlete, with an optional invite code) or coaching questions (coach).
+- **A first Apple or Google sign-in from the sign-in screen** creates the account, then asks the same questions before the app opens (Kevin, 2026-12-29): athlete or coach, name and Terms, then running or coaching. Leaving partway brings them back next time. Accounts that already existed go straight in.
+- **Coaching questions:** specialties, more than one allowed: Running, Biking, Swimming, Strength, Physio, Other. Then organization, website, and bio, all optional (50, 200, and 300 characters, checked by the server too; the language filter covers them). Then "Let athletes find me", on by default for new coaches. Specialties replace the old titles (Head Coach and so on), which clashed with the head coach role.
+- **Human check:** on the website only (Kevin, 2026-12-29). On iPhone, coaching turns on only for an account with a confirmed email or an Apple or Google sign-in, and the server enforces it. An email sign-up keeps its coaching answers on the account, and the app sends them on the first sign-in.
+- **Find coaches:** search by name or organization, then send a request. Tapping a coach shows their bio and website, with Report or block. The coach accepts or declines; nothing is shared before that. A code still connects right away. The first coach becomes head coach, later ones assistants, the same as with a code.
+- **Listing:** only coaches who turned it on are found. Everyone who already coaches starts hidden.
+- **Athletes** open to their own calendar and never see the Athletes screen. A small add-person icon in the top right, above the race countdown, offers Find coaches and Start coaching. Coaches get Add an athlete and Find coaches. Until an athlete has a coach, a Find coaches button sits between the day's workouts and the calendar. Start coaching asks the coaching questions.
+- **An athlete who starts coaching** keeps their calendar as the first screen until they have an athlete or a request **(my call: a request counts, or they'd never see it)**.
+- **Requests** show at the top of the coach's Athletes screen and on the website, with small Accept and Decline buttons.
+- **Coach settings** has a Coach profile page to change the coaching answers later.
+- **Primary goals:** Get fit, Stay consistent, First race, Beat a PR, Get faster, Go longer, Triathlon, Have fun.
+- **Widget icons** use the app's color for each workout type, faded once the workout is done.
+- **The first tab** is named Training Plans for everyone.
+- **Limits (my calls):** an athlete can have up to 10 requests waiting. Two letters are needed to search. Co-coach search (`search_coaches`) is for coaches only.

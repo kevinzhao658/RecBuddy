@@ -11,14 +11,14 @@ import { Footer } from '../components/ui/Footer'
 import { ProviderButtons } from '../components/ui/ProviderButtons'
 import { useAuth } from '../auth/AuthProvider'
 import { parseAuthError } from '../lib/authRedirect'
-import type { CoachTitle } from '../lib/types'
+import { CoachingFields } from '../components/ui/CoachingFields'
+import { coachProfileProblem, websiteUrl, type CoachProfile } from '../lib/coachProfile'
 
-const TITLES: CoachTitle[] = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/coach-signup`
 
 export default function SignupPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const [title, setTitle] = useState<CoachTitle>('Head Coach')
+  const [coach, setCoach] = useState<CoachProfile>({ specialties: [], organization: '', website: '', bio: '', listed: true })
   const [show, setShow] = useState(false)
   // A Google or Apple sign-in that failed comes back with the reason in the hash.
   const [err, setErr] = useState<string | null>(() => {
@@ -32,11 +32,13 @@ export default function SignupPage() {
   const { session } = useAuth()
 
 
-  // Signed in through Google or Apple: the account exists, so only the title
-  // and the human check are left. On success the auth state refreshes and
+  // Signed in through Google or Apple: the account exists, so only the coaching
+  // answers and the human check are left. On success the auth state refreshes and
   // RedirectIfCoach moves on to /coach.
   async function finishSso(e: React.FormEvent) {
-    e.preventDefault(); setErr(null); setBusy(true)
+    e.preventDefault()
+    const problem = coachProfileProblem(coach); setErr(problem); if (problem) return
+    setBusy(true)
     try {
       const res = await fetch(FN, {
         method: 'POST',
@@ -45,7 +47,7 @@ export default function SignupPage() {
           apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
           Authorization: `Bearer ${session!.access_token}`,
         },
-        body: JSON.stringify({ sso: true, title, captchaToken: captcha }),
+        body: JSON.stringify({ sso: true, ...answers, captchaToken: captcha }),
       })
       const body = await res.json().catch(() => ({}))
       if (!res.ok) { setErr(body.error ?? `Sign-up failed (${res.status})`); return }
@@ -57,17 +59,8 @@ export default function SignupPage() {
     }
   }
 
-  const titlePicker = (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold text-text-mute">Coaching title</span>
-      <div className="flex flex-wrap gap-2">
-        {TITLES.map((t) => (
-          <button type="button" key={t} onClick={() => setTitle(t)}
-            className={`rounded-[12px] border px-3.5 py-2 text-sm font-medium transition ${title === t ? 'border-accent bg-surface2 text-accent' : 'border-line bg-surface2 text-text-mute hover:text-text'}`}>{t}</button>
-        ))}
-      </div>
-    </div>
-  )
+  const coaching = <CoachingFields value={coach} onChange={setCoach} />
+  const answers = { ...coach, website: websiteUrl(coach.website) }
   const agreement = (
     <p className="text-center text-xs leading-relaxed text-text-faint">
       By creating an account you agree to RecBuddy’s{' '}
@@ -77,12 +70,14 @@ export default function SignupPage() {
   )
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr(null); setBusy(true)
+    e.preventDefault()
+    const problem = coachProfileProblem(coach); setErr(problem); if (problem) return
+    setBusy(true)
     try {
       const res = await fetch(FN, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
-        body: JSON.stringify({ ...form, title, captchaToken: captcha }),
+        body: JSON.stringify({ ...form, ...answers, captchaToken: captcha }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -140,13 +135,13 @@ export default function SignupPage() {
             <form onSubmit={finishSso} className="w-full max-w-[400px]">
               <h2 className="text-[30px] font-bold tracking-tight">Finish your coach account</h2>
               <p className="mt-1 text-[15px] text-text-mute">
-                Signed in as <span className="font-semibold text-text">{session.user.email}</span>. Pick your title to start coaching.
+                Signed in as <span className="font-semibold text-text">{session.user.email}</span>. Tell athletes what you coach.
               </p>
               <div className="mt-8 flex flex-col gap-4">
-                {titlePicker}
+                {coaching}
                 <Turnstile onToken={setCaptcha} />
                 {err && <p className="text-sm text-missed">{err}</p>}
-                <Button type="submit" disabled={busy || !captcha} className="w-full">{busy ? 'Setting up…' : 'Start coaching'}</Button>
+                <Button type="submit" disabled={busy || !captcha || coach.specialties.length === 0} className="w-full">{busy ? 'Setting up…' : 'Start coaching'}</Button>
                 {agreement}
                 <button type="button" onClick={() => supabase.auth.signOut()}
                   className="text-center text-sm text-text-mute hover:text-text">Not you? Sign out</button>
@@ -189,12 +184,12 @@ export default function SignupPage() {
                   value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })}
                   trailing={<button type="button" aria-label="Toggle visibility" onClick={() => setShow((s) => !s)} className="text-text-faint hover:text-text-mute">{show ? <EyeOffIcon /> : <EyeIcon />}</button>} />
 
-                {titlePicker}
+                {coaching}
 
                 <Turnstile onToken={setCaptcha} />
 
                 {err && <p className="text-sm text-missed">{err}</p>}
-                <Button type="submit" disabled={busy || !captcha} className="w-full">{busy ? 'Creating…' : 'Create account'}</Button>
+                <Button type="submit" disabled={busy || !captcha || coach.specialties.length === 0} className="w-full">{busy ? 'Creating…' : 'Create account'}</Button>
                 {agreement}
                 <p className="mt-1 text-center text-sm text-text-mute">
                   Already coaching here? <Link to="/login" className="font-semibold text-accent hover:brightness-110">Sign in</Link>

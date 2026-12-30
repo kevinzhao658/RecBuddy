@@ -3,10 +3,20 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import type { Invite } from '../types'
 
+/** Codes nobody has used that still work, soonest to expire first. */
 export async function fetchPendingInvites(client: SupabaseClient): Promise<Invite[]> {
-  const { data, error } = await client.from('invites').select('*').is('consumed_at', null).order('created_at', { ascending: false })
+  const { data, error } = await client.from('invites').select('*').is('consumed_at', null)
+    .gt('expires_at', new Date().toISOString()).order('expires_at')
   if (error) throw error
   return data as Invite[]
+}
+/** 'Expires in 12 days', by the coach's own calendar days. */
+export function inviteExpiry(expiresAt: string, now = new Date()): string {
+  const end = new Date(expiresAt)
+  if (end <= now) return 'Expired'
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000
+  const days = day(end) - day(now)
+  return days === 0 ? 'Expires today' : days === 1 ? 'Expires tomorrow' : `Expires in ${days} days`
 }
 export function usePendingInvites() {
   return useQuery({ queryKey: ['invites'], queryFn: () => fetchPendingInvites(supabase) })

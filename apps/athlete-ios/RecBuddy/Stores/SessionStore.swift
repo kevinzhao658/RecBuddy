@@ -11,6 +11,7 @@ final class SessionStore {
         case loading                 // app launch, restoring session
         case signedOut
         case networkError            // valid session, profile fetch failed (offline?)
+        case registering(Profile)    // a new Apple or Google account that hasn't answered the sign-up questions
         case signedIn(Profile)       // athletes and coaches alike
 
         /// Every account signs in. What it can do comes from the profile.
@@ -62,11 +63,38 @@ final class SessionStore {
         set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "pendingProfile") }
     }
 
+    /// Coaching answers from a Google or Apple sign-up, sent once the account
+    /// exists. An email sign-up keeps them on the account instead, because the
+    /// email may be confirmed days later or on another phone.
+    private var pendingCoaching: CoachProfile?
+    /// The account whose waiting answers were already sent since the app opened.
+    private var sentWaitingFor: UUID?
+    /// Why coaching couldn't be set up during sign-up.
+    private(set) var coachingNotice: String?
+    func clearCoachingNotice() { coachingNotice = nil }
+
+    /// Whether the app opens on the athlete list. People who registered as
+    /// coaches always do. An athlete who starts coaching keeps their own
+    /// calendar until there's someone on the list.
+    private(set) var opensOnAthletes = false
+
+    func checkForAthletes(_ profile: Profile) async {
+        guard profile.coachAccess else { opensOnAthletes = false; return }
+        if profile.registeredAsCoach { opensOnAthletes = true; return }
+        struct Link: Decodable { let athlete_id: String }
+        async let links: [Link]? = try? Supa.shared.from("coach_athlete").select("athlete_id")
+            .eq("coach_id", value: profile.id).neq("athlete_id", value: profile.id).limit(1).execute().value
+        async let requests = try? LinkRequestsAPI.forCoach()
+        let (l, r) = await (links, requests)
+        if l?.isEmpty == false || r?.isEmpty == false { opensOnAthletes = true }
+        else if l != nil, r != nil { opensOnAthletes = false }   // a failed check changes nothing
+    }
+
     func start() async {
         for await (event, session) in Supa.shared.auth.authStateChanges {
             guard [.initialSession, .signedIn, .signedOut, .userUpdated].contains(event) else { continue }
             OwnBackground.shared.open(owner: session?.user.id.uuidString.lowercased())
-            if session == nil { TodaySnapshot.clear(); state = .signedOut; continue }
+            if session == nil { WidgetPlan.clear(); state = .signedOut; continue }
             await onSignedIn()
         }
     }
@@ -95,8 +123,19 @@ final class SessionStore {
             guard let uid = Supa.shared.auth.currentUser?.id.uuidString.lowercased() else {
                 state = .signedOut; return
             }
-            let profile: Profile = try await Supa.shared.from("profiles")
-                .select().eq("id", value: uid).single().execute().value
+            var profile = try await loadProfile(uid)
+            if let answers = answersToSend(profile) {
+                do {
+                    try await CoachSignup.addCoaching(answers)
+                    profile = try await loadProfile(uid)
+                } catch let refused as CoachSignup.Refused { coachingNotice = refused.message }
+            }
+            if let user = Supa.shared.auth.currentUser, coachingNotice == nil,
+               Registration.isPending(profile, createdAt: user.createdAt, metadata: user.userMetadata) {
+                state = .registering(profile)
+                if !Registration.isMarked(user.userMetadata) { await Registration.mark() }
+                return
+            }
             if profile.athleteAccess {
                 // Coachless detection (e.g. after removal): any coach link left?
                 struct Link: Decodable { let coach_id: String }
@@ -107,6 +146,7 @@ final class SessionStore {
             } else {
                 hasCoach = nil   // coaches only: no "add a coach" banner
             }
+            await checkForAthletes(profile)
             state = State(profile: profile)
         } catch is URLError {
             // Transient network failure — the session is still valid; offer retry
@@ -115,6 +155,18 @@ final class SessionStore {
         } catch {
             state = .signedOut
         }
+    }
+
+    private func loadProfile(_ uid: String) async throws -> Profile {
+        try await Supa.shared.from("profiles").select().eq("id", value: uid).single().execute().value
+    }
+
+    /// Coaching answers from sign-up that this account still needs, if any.
+    private func answersToSend(_ profile: Profile) -> CoachProfile? {
+        if let pending = pendingCoaching { pendingCoaching = nil; return pending }
+        guard !profile.coachAccess, let user = Supa.shared.auth.currentUser, sentWaitingFor != user.id else { return nil }
+        sentWaitingFor = user.id
+        return CoachProfile(waiting: user.userMetadata)
     }
 
     /// Re-fetches the profile; also re-attempts any un-cleared invite redemption (normally a no-op).
@@ -152,14 +204,11 @@ final class SessionStore {
         )).execute()
     }
 
-    /// A new account counts as new for this long after it's created.
-    static let newAccountWindow: TimeInterval = 15 * 60
-
     private func applyPendingProfile() async {
         guard let pending = pendingProfile else { return }
         pendingProfile = nil
         guard let user = Supa.shared.auth.currentUser,
-              Date().timeIntervalSince(user.createdAt) < Self.newAccountWindow else { return }
+              Date().timeIntervalSince(user.createdAt) < Registration.newAccountWindow else { return }
         struct Patch: Encodable {
             let name: String?
             let experience_level: String?
@@ -175,8 +224,10 @@ final class SessionStore {
 
     /// Google or Apple. `profile` carries what a signup collected; it's only
     /// used if this creates the account.
-    func signIn(with provider: SignInProvider, profile: PendingProfile = .init()) async throws {
+    func signIn(with provider: SignInProvider, profile: PendingProfile = .init(),
+                coaching: CoachProfile? = nil) async throws {
         var pending = profile
+        pendingCoaching = coaching
         do {
             switch provider {
             case .apple:
@@ -189,7 +240,7 @@ final class SessionStore {
                 try await ProviderAuth.signInWithGoogle()
             }
         } catch {
-            pendingProfile = nil
+            pendingProfile = nil; pendingCoaching = nil
             throw error
         }
     }
@@ -202,7 +253,7 @@ final class SessionStore {
     func signOut() async {
         await PushRegistrar.deleteToken()   // no pushes for a signed-out device
         try? await Supa.shared.auth.signOut()
-        TodaySnapshot.clear()   // never show the previous athlete's plan on a widget
+        WidgetPlan.clear()   // never show the previous athlete's plan on a widget
         OwnBackground.shared.open(owner: nil)
         state = .signedOut
     }

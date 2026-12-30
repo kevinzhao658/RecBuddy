@@ -101,6 +101,25 @@ struct HeaderButton: View {
                 .foregroundStyle(RB.accent)
                 .frame(width: 40, height: 40)
                 .glass(in: Circle())
+                .contentShape(Circle())
+        }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+    }
+}
+
+/// A quiet menu in a header's top right corner, for adding people.
+struct PeopleMenu<Items: View>: View {
+    let label: String
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        Menu { items } label: {
+            Image(systemName: "person.badge.plus")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 44, height: 32, alignment: .trailing)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

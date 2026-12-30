@@ -59,14 +59,12 @@ struct NameProfileView: View {
                     // ── Primary goal ──────────────────────────────────────
                     VStack(alignment: .leading, spacing: 10) {
                         RBLabel("Primary goal")
-                        LazyVGrid(
-                            columns: [GridItem(.flexible()), GridItem(.flexible())],
-                            spacing: 10
-                        ) {
-                            goalChip(label: "Get fit",    icon: "heart",    value: "fit")
-                            goalChip(label: "First race", icon: "trophy",   value: "first-race")
-                            goalChip(label: "Beat a PR",  icon: "bolt",     value: "pr")
-                            goalChip(label: "Go longer",  icon: "triangle", value: "distance")
+                        LazyVGrid(columns: ChoiceChip.columns, spacing: 10) {
+                            ForEach(AthleteGoal.all) { goal in
+                                ChoiceChip(label: goal.label, icon: goal.icon, isSelected: primaryGoal == goal.value) {
+                                    primaryGoal = goal.value; saved = false
+                                }
+                            }
                         }
                     }
 
@@ -124,28 +122,6 @@ struct NameProfileView: View {
                 }
             }
             .padding(14)
-        }
-        .buttonStyle(.plain)
-        .glass(in: RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isSelected ? RB.accent : RB.line, lineWidth: isSelected ? 1.5 : 1)
-        )
-    }
-
-    private func goalChip(label: String, icon: String, value: String) -> some View {
-        let isSelected = primaryGoal == value
-        return Button { primaryGoal = value; saved = false } label: {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .foregroundStyle(isSelected ? RB.accent : RB.textMute)
-                Text(label)
-                    .font(.subheadline.weight(isSelected ? .bold : .regular))
-                    .foregroundStyle(.white)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
         .glass(in: RoundedRectangle(cornerRadius: 12))

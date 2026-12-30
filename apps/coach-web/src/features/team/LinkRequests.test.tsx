@@ -27,3 +27,9 @@ test('renders nothing without invites', () => {
   const { container } = render(<LinkRequests />)
   expect(container).toBeEmptyDOMElement()
 })
+
+test('shows athletes asking for me', () => {
+  vi.spyOn(lr, 'useMyLinkRequests').mockReturnValue({ data: [req({ kind: 'athlete_ask', requester_name: 'Maya Chen' })] } as any)
+  render(<LinkRequests />)
+  expect(screen.getByText('Maya Chen wants you as their coach.')).toBeInTheDocument()
+})
