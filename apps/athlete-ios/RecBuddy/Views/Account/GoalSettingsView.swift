@@ -233,7 +233,9 @@ struct GoalSettingsView: View {
                     .foregroundStyle(RB.textMute)
                     .rotationEffect(.degrees(expanded ? 180 : 0))
             }
-            .rbField()
+            // Not rbField: that takes the tap itself, to start typing.
+            .padding(.horizontal, 14).padding(.vertical, 13)
+            .glass(in: RoundedRectangle(cornerRadius: 12))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
