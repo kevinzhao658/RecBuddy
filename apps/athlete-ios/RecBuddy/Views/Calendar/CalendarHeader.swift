@@ -24,9 +24,8 @@ struct CalendarHeader<Trailing: View>: View {
         ScreenHeader(initials: person.initials, avatarUrl: person.avatarUrl,
                      photoLabel: person.isOwn ? "Settings" : "\(person.firstName)'s coaches",
                      onPhoto: onPhoto, onBack: onBack,
-                     eyebrow: person.isOwn ? plan.flatMap { Self.weekLabel($0, monday: weekMonday) } : person.name,
-                     eyebrowColor: person.isOwn ? RB.accent : .white,
-                     title: Week.fmtWeekday(date), subtitle: subtitle, notice: notice) {
+                     eyebrow: plan.flatMap { Self.weekLabel($0, monday: weekMonday) }, eyebrowColor: RB.accent,
+                     title: Week.fmtWeekday(date), subtitle: Week.fmtFullDate(date), notice: notice) {
             trailing
             if corner != nil || countdown != nil {
                 VStack(alignment: .trailing, spacing: 6) {
@@ -35,12 +34,6 @@ struct CalendarHeader<Trailing: View>: View {
                 }
             }
         }
-    }
-
-    private var subtitle: String {
-        guard !person.isOwn else { return Week.fmtFullDate(date) }
-        guard let plan, let week = Self.weekLabel(plan, monday: weekMonday) else { return Week.fmtShortDate(date) }
-        return "\(Week.fmtShortDate(date)), \(week.prefix(1).lowercased() + week.dropFirst())"
     }
 
     /// "Week 6 of 18", from the training block (start to race) and the week on

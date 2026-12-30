@@ -5,6 +5,7 @@ import SwiftUI
 enum RB {
     static let accent    = Color(red: 0xAD/255, green: 0xFF/255, blue: 0x2F/255) // #ADFF2F
     static let accent2   = Color(red: 0x7C/255, green: 0xCB/255, blue: 0x00/255) // #7CCB00
+    static let athleteBar = Color(red: 0x2B/255, green: 0x7A/255, blue: 0x0F/255) // #2B7A0F, 5.4:1 under white
     static let onAccent  = Color(red: 0x0A/255, green: 0x0C/255, blue: 0x08/255) // #0A0C08
     static let bg        = Color(red: 0x0A/255, green: 0x0C/255, blue: 0x08/255) // #0A0C08 (matches web --color-bg)
     static let surface   = Color(red: 0x15/255, green: 0x18/255, blue: 0x10/255) // cards

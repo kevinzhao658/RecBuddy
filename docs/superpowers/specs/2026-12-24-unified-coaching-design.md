@@ -67,6 +67,7 @@ Shipping any of these counts as a failure.
 - One calendar screen serves every person. It takes the person being viewed.
 - Health sync, the widget, confirming activities, and coach requests live in a separate owner-only layer. It wraps your own calendar and never loads for someone else's. The shared calendar has no access to them.
 - The profile photo always sits left of the date. The race countdown sits on the right.
+- An athlete's calendar has a solid green bar across the top with their name, which stays while the page scrolls. Your own never has it (Kevin, 2026-12-29).
 - On your own calendar, the photo opens Settings. The Health sync button sits left of the countdown when Health is connected.
 - On an athlete's calendar, a back arrow, their photo, and their name appear. The photo opens that athlete's coaches. There is no sync button and no chat button.
 - **Add workout** spans the full width. It's hidden for a coach with Read access.
