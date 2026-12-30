@@ -6,7 +6,7 @@
 > top-level section (12 sections vs this file's 11) — content is identical.
 
 **Effective date:** July 31, 2026
-**Last updated:** December 28, 2026
+**Last updated:** December 29, 2026
 
 RecBuddy ("RecBuddy," "we," "us," or "our") provides a running-training app that
 connects athletes with their coaches. This Privacy Policy explains what we
@@ -142,7 +142,7 @@ We do not use your information for advertising, and we do not sell or rent it.
   Resend to deliver safety-report notifications to our support team (these
   include the reported content and the names and emails of the users involved).
   They process data only to provide these services to us.
-- **Human check.** When you sign up as a coach, Cloudflare Turnstile checks that
+- **Human check.** When you sign up as a coach on our website, Cloudflare Turnstile checks that
   you're a person. Cloudflare receives technical information, such as your IP
   address and browser details, to do this.
 - **Sign-in providers.** If you choose to sign in with Apple or Google, the

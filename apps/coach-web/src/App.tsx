@@ -4,7 +4,6 @@ import LoginPage from './routes/LoginPage'
 import SignupPage from './routes/SignupPage'
 import ResetPasswordPage from './routes/ResetPasswordPage'
 import ConfirmedPage from './routes/ConfirmedPage'
-import HumanCheckPage from './routes/HumanCheckPage'
 import { MessagesPage } from './features/messages/MessagesPage'
 import CoachPage from './routes/CoachPage'
 import PrivacyPage from './routes/legal/PrivacyPage'
@@ -25,7 +24,6 @@ export default function App() {
       <Route path="/signup" element={<RedirectIfCoach><SignupPage /></RedirectIfCoach>} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/confirmed" element={<ConfirmedPage />} />
-      <Route path="/human-check" element={<HumanCheckPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/support" element={<SupportPage />} />
