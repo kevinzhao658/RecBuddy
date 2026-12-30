@@ -108,25 +108,20 @@ struct HeaderButton: View {
     }
 }
 
-/// A quiet menu in a header's top right corner, for adding people.
-struct PeopleMenu<Items: View>: View {
-    let label: String
-    @ViewBuilder let items: Items
+/// The quiet add-person icon in a header's top right corner.
+struct PeopleButton: View {
+    let isCoach: Bool
+    let action: () -> Void
 
     var body: some View {
-        Menu { items } label: { PeopleIcon() }
-            .buttonStyle(.plain)
-            .accessibilityLabel(label)
-    }
-}
-
-/// The add-person icon in a header's top right corner.
-struct PeopleIcon: View {
-    var body: some View {
-        Image(systemName: "person.badge.plus")
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(.white.opacity(0.85))
-            .frame(width: 44, height: 32, alignment: .trailing)
-            .contentShape(Rectangle())
+        Button(action: action) {
+            Image(systemName: "person.badge.plus")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 44, height: 32, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isCoach ? "Add an athlete or find coaches" : "Find coaches")
     }
 }

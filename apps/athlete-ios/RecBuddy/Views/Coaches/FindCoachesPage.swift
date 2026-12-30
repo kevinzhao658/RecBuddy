@@ -68,7 +68,7 @@ struct CoachHit: Decodable, Identifiable, Hashable {
 }
 
 /// Search for a coach and ask them, or enter a code from one you know.
-struct FindCoachesSheet: View {
+struct FindCoachesPage: View {
     /// Set for someone who doesn't coach yet. Called as this closes.
     var onStartCoaching: (() -> Void)?
     let onAdded: () async -> Void
@@ -80,62 +80,51 @@ struct FindCoachesSheet: View {
     private var trimmed: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    TextField("", text: $query, prompt: Text("Name or organization").foregroundStyle(RB.textFaint))
-                        .limit($query, to: TextLimit.personName)
-                        .autocorrectionDisabled()
-                        .foregroundStyle(.white)
-                        .rbField()
-                        .focused($focused)
-                        .accessibilityLabel("Coach's name or organization")
-                    if let error = store.error { Text(error).font(.footnote).foregroundStyle(.red) }
-                    if !store.hits.isEmpty {
-                        VStack(spacing: 0) { ForEach(store.hits) { row($0) } }
-                            .padding(.horizontal, 12).padding(.vertical, 6)
-                            .glassCard()
-                    } else if !store.searched.isEmpty, store.searched == trimmed {
-                        Text("No coaches match \"\(trimmed)\". If yours isn't listed, ask them for an invite code.")
-                            .font(.subheadline).foregroundStyle(RB.textMute)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                TextField("", text: $query, prompt: Text("Name or organization").foregroundStyle(RB.textFaint))
+                    .limit($query, to: TextLimit.personName)
+                    .autocorrectionDisabled()
+                    .foregroundStyle(.white)
+                    .rbField()
+                    .focused($focused)
+                    .accessibilityLabel("Coach's name or organization")
+                if let error = store.error { Text(error).font(.footnote).foregroundStyle(.red) }
+                if !store.hits.isEmpty {
+                    VStack(spacing: 0) { ForEach(store.hits) { row($0) } }
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .glassCard()
+                } else if !store.searched.isEmpty, store.searched == trimmed {
+                    Text("No coaches match \"\(trimmed)\". If yours isn't listed, ask them for an invite code.")
+                        .font(.subheadline).foregroundStyle(RB.textMute)
+                }
+                Text("A coach sees your plan and workouts only after they accept.")
+                    .font(.footnote).foregroundStyle(RB.textMute)
+                NavigationLink { AddCoachPage(onAdded: onAdded) } label: {
+                    HStack {
+                        Text("I have an invite code").foregroundStyle(.white)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(RB.textFaint)
                     }
-                    Text("A coach sees your plan and workouts only after they accept.")
-                        .font(.footnote).foregroundStyle(RB.textMute)
-                    NavigationLink { AddCoachPage(onAdded: onAdded) } label: {
-                        HStack {
-                            Text("I have an invite code").foregroundStyle(.white)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(RB.textFaint)
-                        }
-                        .padding(14).contentShape(Rectangle()).rbCard()
+                    .padding(14).contentShape(Rectangle()).rbCard()
+                }
+                .buttonStyle(.plain)
+                if let onStartCoaching {
+                    Button { onStartCoaching(); dismiss() } label: {
+                        (Text("Coach others? ").foregroundStyle(RB.textMute)
+                         + Text("Start coaching").foregroundStyle(.white.opacity(0.85)).underline())
+                            .font(.footnote)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if let onStartCoaching {
-                        Button { onStartCoaching(); dismiss() } label: {
-                            (Text("Coach others? ").foregroundStyle(RB.textMute)
-                             + Text("Start coaching").foregroundStyle(.white.opacity(0.85)).underline())
-                                .font(.footnote)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Start coaching")
-                    }
-                }
-                .padding(20)
-            }
-            .scrollDismissesKeyboard(.immediately)
-            .background(SceneBackground())
-            .navigationTitle("Find coaches")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.foregroundStyle(RB.accent)
+                    .accessibilityLabel("Start coaching")
                 }
             }
-            .navigationDestination(for: String.self) { FoundCoachPage(coachId: $0, store: store) }
+            .padding(20)
         }
+        .scrollDismissesKeyboard(.immediately)
+        .navigationDestination(for: String.self) { FoundCoachPage(coachId: $0, store: store) }
         .onAppear { if query.isEmpty { focused = true } }
         .task(id: trimmed) {
             try? await Task.sleep(for: .milliseconds(300))   // wait for a pause in typing
@@ -166,19 +155,27 @@ struct FindCoachesSheet: View {
     }
 }
 
-/// Request, then Requested (tap to take it back), then Your coach.
+/// Request, then Requested (tap to cancel it), then Your coach.
 private struct RequestCoachButton: View {
     let coach: CoachHit
     let store: CoachSearch
+    @State private var confirming = false
 
     var body: some View {
         if coach.connected {
             Text("Your coach").foregroundStyle(RB.textMute)
         } else if let id = coach.requestId {
-            Menu {
-                Button("Take back request", role: .destructive) { Task { await store.takeBack(id) } }
-            } label: { Text("Requested").foregroundStyle(RB.textMute) }
+            Button("Requested") { confirming = true }
+                .foregroundStyle(RB.textMute)
+                .disabled(store.busy)
                 .accessibilityLabel("Requested \(coach.name)")
+                .accessibilityHint("Asks whether to cancel your request")
+                .alert("Cancel your request to \(coach.name)?", isPresented: $confirming) {
+                    Button("Cancel request", role: .destructive) { Task { await store.takeBack(id) } }
+                    Button("Keep request", role: .cancel) {}
+                } message: {
+                    Text("You can ask again anytime.")
+                }
         } else {
             Button("Request") { Task { await store.request(coach) } }
                 .foregroundStyle(RB.accent)
