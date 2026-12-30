@@ -59,6 +59,7 @@ struct ExperienceLevelCard: View {
                 }
             }
             .padding(14)
+            .contentShape(Rectangle())   // the empty space takes taps too
         }
         .buttonStyle(.plain)
         .glass(in: RoundedRectangle(cornerRadius: 12))
@@ -179,7 +180,15 @@ struct SignUpView: View {
                         .padding(.bottom, 16)
                     }
 
-                    pinnedButton
+                    VStack(alignment: .leading, spacing: 10) {
+                        // Beside the button, so it shows however far the page is scrolled.
+                        if let error {
+                            Text(error).font(.footnote).foregroundStyle(.red)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        pinnedButton
+                    }
+                        .padding(.top, 8)
                         .padding(.horizontal, 24)
                         .padding(.bottom, 40)
                 }
@@ -246,6 +255,7 @@ struct SignUpView: View {
                     .foregroundStyle(.white)
                     .rbField()
                     .accessibilityLabel("Full name")
+                    .onChange(of: name) { error = nil }
             }
 
             if finishing != nil {
@@ -268,10 +278,6 @@ struct SignUpView: View {
             }
 
             termsAgreement
-
-            if let error {
-                Text(error).font(.footnote).foregroundStyle(.red)
-            }
         }
     }
 
@@ -338,6 +344,7 @@ struct SignUpView: View {
                 .foregroundStyle(RB.accent)
             }
         }
+        .onChange(of: agreedToTerms) { error = nil }
         .sheet(isPresented: $showTerms) {
             NavigationStack {
                 TermsView()
@@ -451,7 +458,6 @@ struct SignUpView: View {
         VStack(alignment: .leading, spacing: 20) {
             stepHeader(title: "Your coaching", subtitle: "Athletes see this when they look for a coach.")
             CoachingQuestions(profile: $coaching)
-            if let error { Text(error).font(.footnote).foregroundStyle(.red) }
         }
     }
 
@@ -508,10 +514,6 @@ struct SignUpView: View {
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(RB.accent.opacity(0.4), lineWidth: 1)
                 )
-            }
-
-            if let error {
-                Text(error).font(.footnote).foregroundStyle(.red)
             }
         }
     }

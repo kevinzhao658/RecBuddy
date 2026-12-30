@@ -421,19 +421,17 @@ struct ChatView: View {
         .sheet(item: $reportTarget) { target in
             ReportSheet(target: target) { await afterBlock() }
         }
-        .confirmationDialog("Delete this message?",
-            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
-            titleVisibility: .visible, presenting: pendingDelete
+        .alert("Delete this message?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete
         ) { m in
             Button("Delete", role: .destructive) { Task { await deleteMessage(m) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It's removed for everyone in this conversation.")
         }
-        .confirmationDialog(
+        .alert(
             pendingBlock.map { "Block \($0.userName)?" } ?? "",
             isPresented: Binding(get: { pendingBlock != nil }, set: { if !$0 { pendingBlock = nil } }),
-            titleVisibility: .visible,
             presenting: pendingBlock
         ) { target in
             Button("Block", role: .destructive) { Task { await block(target) } }
