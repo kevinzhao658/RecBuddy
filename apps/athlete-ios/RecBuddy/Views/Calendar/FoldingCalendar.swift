@@ -33,6 +33,7 @@ struct FoldingCalendar: View {
     @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 46
     @LessMotion private var reduceMotion
+    @HighContrast private var highContrast
     private var today: String { DayClock.shared.today }
 
     /// Folded, the rows always hold the selected week, even before `month` catches up.
@@ -288,10 +289,14 @@ struct FoldingCalendar: View {
                 pair(TypeBadge.symbol(for: "rest"), .white.opacity(0.6), "Rest")
             }
             ForEach(Array(pairs.shown.enumerated()), id: \.offset) { _, p in
-                switch p.icon {
-                case .type(let t): pair(TypeBadge.symbol(for: t), TypeBadge.tint(for: t), p.text)
-                case .sport(let s): pair(s == "ride" ? "bicycle" : s == "swim" ? "figure.pool.swim" : "figure.run", .green, p.text)
+                Group {
+                    switch p.icon {
+                    case .type(let t): pair(TypeBadge.symbol(for: t), TypeBadge.tint(for: t), p.text)
+                    case .sport(let s): pair(s == "ride" ? "bicycle" : s == "swim" ? "figure.pool.swim" : "figure.run", .green, p.text)
+                    }
                 }
+                // Faded like a finished workout in the day above.
+                .opacity(p.isDone ? (highContrast ? 0.85 : 0.45) : 1)
             }
             if pairs.overflow > 0 { Text("+\(pairs.overflow)").font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.7)) }
         }

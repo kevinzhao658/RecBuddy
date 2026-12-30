@@ -72,8 +72,11 @@ struct ExtraActivitySheet: View {
                     Button("Close") { dismiss() }.foregroundStyle(RB.accent)
                 }
             }
-            .confirmationDialog("Delete this activity?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .alert("Delete this activity?", isPresented: $confirmDelete) {
                 Button("Delete", role: .destructive) { Task { await remove() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("You can't undo this.")
             }
         }
     }

@@ -7,15 +7,18 @@ struct AthleteCalendarScreen: View {
     let windowWeeks: Int?
     /// The athlete is no longer linked to this coach.
     let onGone: (CalendarPerson) -> Void
+    let onAddPeople: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var person: CalendarPerson
     @State private var store: PlanStore
     @State private var teamOpen = false
 
-    init(person: CalendarPerson, viewerId: String, windowWeeks: Int?, onGone: @escaping (CalendarPerson) -> Void) {
+    init(person: CalendarPerson, viewerId: String, windowWeeks: Int?, onAddPeople: @escaping () -> Void,
+         onGone: @escaping (CalendarPerson) -> Void) {
         self.viewerId = viewerId
         self.windowWeeks = windowWeeks
         self.onGone = onGone
+        self.onAddPeople = onAddPeople
         _person = State(initialValue: person)
         _store = State(initialValue: PlanStore(athleteId: person.id, isOwn: false))
     }
@@ -24,6 +27,7 @@ struct AthleteCalendarScreen: View {
         PersonCalendarView(person: person, store: store, windowWeeks: windowWeeks,
                            onPhoto: { teamOpen = true }, onBack: { dismiss() },
                            refresh: { await store.checkForNews { await refresh(); return true } }, onSaved: refresh,
+                           corner: AnyView(PeopleButton(isCoach: true, action: onAddPeople)),
                            trailing: { EmptyView() }, banners: { EmptyView() })
             .task { await refresh() }
             .toolbar(.hidden, for: .navigationBar)

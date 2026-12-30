@@ -31,6 +31,18 @@ describe('coach-signup edge function', () => {
     expect(data!.title).toBe('Head Coach')
   })
 
+  it('takes specialties and the listing choice instead of a title', async () => {
+    const email = `coach-${randomUUID()}@test.recbuddy.app`
+    const { status, json } = await callSignup({ name: 'Tri Coach', email, password: 'test-password-123', specialties: ['running', 'swimming'], organization: '  Harbor Tri Club ', bio: 'Ironman coach', website: 'https://harbortri.com', listed: true })
+    expect(status).toBe(200)
+    const { data } = await admin().from('profiles').select('role,title,specialties,organization,bio,website,listed_to_athletes').eq('id', json.id).single()
+    expect(data).toEqual({ role: 'coach', title: null, specialties: ['running', 'swimming'], organization: 'Harbor Tri Club', bio: 'Ironman coach', website: 'https://harbortri.com', listed_to_athletes: true })
+    const bad = { name: 'X', password: 'test-password-123' }
+    expect((await callSignup({ ...bad, email: `x-${randomUUID()}@test.recbuddy.app`, specialties: [] })).status).toBe(400)
+    expect((await callSignup({ ...bad, email: `x-${randomUUID()}@test.recbuddy.app`, specialties: ['wizardry'] })).status).toBe(400)
+    expect((await callSignup({ ...bad, email: `x-${randomUUID()}@test.recbuddy.app`, specialties: ['running'], website: 'javascript:alert(1)' })).status).toBe(400)
+  })
+
   it('refuses signup without a passing captcha', async () => {
     const { status } = await callSignup({ name: 'Bot', email: `bot-${randomUUID()}@test.recbuddy.app`, password: 'test-password-123', title: 'Head Coach', captchaToken: '' })
     expect(status).toBe(400)
@@ -84,10 +96,23 @@ describe('coach-signup with Google or Apple (sso mode)', () => {
     expect(data).toMatchObject({ is_coach: true, is_athlete: true })
   })
 
-  it('requires a signed-in caller, a valid title, and the captcha', async () => {
+  it('lets an athlete start coaching and keep training', async () => {
+    const { id, token } = await newSession({ experience_level: 'returning' })
+    expect((await callSso(token, { specialties: ['strength'], listed: false })).status).toBe(200)
+    const { data } = await admin().from('profiles').select('role,is_coach,is_athlete,specialties,listed_to_athletes').eq('id', id).single()
+    expect(data).toEqual({ role: 'athlete', is_coach: true, is_athlete: true, specialties: ['strength'], listed_to_athletes: false })
+  })
+
+  it('needs no captcha from a signed-in account, since its email is confirmed', async () => {
+    const { id, token } = await newSession({ experience_level: 'returning' })
+    expect((await callSso(token, { specialties: ['running'], captchaToken: undefined })).status).toBe(200)
+    const { data } = await admin().from('profiles').select('is_coach').eq('id', id).single()
+    expect(data!.is_coach).toBe(true)
+  })
+
+  it('requires a signed-in caller and a valid title', async () => {
     const { token } = await newSession()
     expect((await callSso(null, { title: 'Head Coach' })).status).toBe(401)
     expect((await callSso(token, { title: 'Wizard' })).status).toBe(400)
-    expect((await callSso(token, { title: 'Head Coach', captchaToken: '' })).status).toBe(400)
   })
 })

@@ -8,6 +8,7 @@ enum PairIcon: Equatable {
 struct GlancePair: Equatable {
     let icon: PairIcon
     let text: String?    // "5.0 mi" / "6.4 km" / "45'" / nil (icon only)
+    var isDone = false   // already completed, so it fades
 }
 
 /// Pure rules for the athlete week strip — selection defaults, glance pairs,
@@ -48,13 +49,13 @@ extension WeekStripLogic {
             } else {
                 text = nil
             }
-            out.append(GlancePair(icon: .type(w.type), text: text))
+            out.append(GlancePair(icon: .type(w.type), text: text, isDone: w.status == "done"))
         }
         for a in extras {
             let text = a.declaredActivity == "swim"
                 ? "\(SportMetrics.meters(fromMiles: a.dist))m"
                 : distText(a.dist, unit)
-            out.append(GlancePair(icon: .sport(a.declaredActivity), text: text))
+            out.append(GlancePair(icon: .sport(a.declaredActivity), text: text, isDone: true))
         }
         return out
     }

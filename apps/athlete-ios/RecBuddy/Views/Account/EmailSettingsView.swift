@@ -130,7 +130,7 @@ struct EmailSettingsView: View {
                         }
                 }
 
-                if let verifyError {
+                if let verifyError = verifyError ?? sendError {
                     Text(verifyError)
                         .font(.footnote)
                         .foregroundStyle(.red)
@@ -143,17 +143,21 @@ struct EmailSettingsView: View {
                 .disabled(verifyBusy || code.count < 6)
 
                 HStack(spacing: 16) {
-                    Button(canResend ? "Resend code" : "Resend in a minute") {
-                        Task { await sendCode() }
+                    // Redrawn on a timer, so it turns on when the minute is up.
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Button(canResend ? "Resend code" : "Resend in a minute") {
+                            Task { await sendCode() }
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(canResend ? RB.accent : RB.textFaint)
+                        .disabled(!canResend || sendBusy)
                     }
-                    .font(.footnote)
-                    .foregroundStyle(canResend ? RB.accent : RB.textFaint)
-                    .disabled(!canResend || sendBusy)
 
                     Button("Cancel") {
                         phase = .enterEmail
                         code = ""
                         verifyError = nil
+                        sendError = nil
                     }
                     .font(.footnote)
                     .foregroundStyle(RB.textMute)

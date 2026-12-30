@@ -87,15 +87,14 @@ struct ConversationInfoView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.foregroundStyle(RB.accent) }
             }
-            .confirmationDialog(removing.map { "Remove \($0.name)?" } ?? "",
-                                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-                                titleVisibility: .visible, presenting: removing) { p in
+            .alert(removing.map { "Remove \($0.name)?" } ?? "",
+                                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { p in
                 Button("Remove", role: .destructive) { Task { await remove(p) } }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
                 Text("They'll stop getting this conversation's messages. Anyone here can add them back.")
             }
-            .confirmationDialog("Leave this conversation?", isPresented: $confirmLeave, titleVisibility: .visible) {
+            .alert("Leave this conversation?", isPresented: $confirmLeave) {
                 Button("Leave", role: .destructive) { Task { await leave() } }
                 Button("Cancel", role: .cancel) {}
             } message: {

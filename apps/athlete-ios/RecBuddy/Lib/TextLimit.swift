@@ -7,6 +7,9 @@ enum TextLimit {
     static let raceName = 40
     static let chatName = 40
     static let personName = 50
+    static let organization = 50
+    static let bio = 300
+    static let website = 200
     static let stepName = 40
     static let stepDetail = 100
     static let steps = 30

@@ -32,12 +32,9 @@ struct ProfilePhotoPicker: View {
         error = nil
         defer { busy = false }
         do {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
+            guard let photo = try await item.loadTransferable(type: Data.self),
+                  let data = ImageShrink.jpegForAvatar(photo) else {
                 error = "We couldn't read that photo."
-                return
-            }
-            guard data.count < 5 * 1_024 * 1_024 else {
-                error = "Please choose a photo under 5 MB."
                 return
             }
             try await Supa.shared.storage

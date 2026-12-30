@@ -2,10 +2,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 
-/** A coaching link waiting on me: a co-coach invite (kind 'co_coach') or, for
- *  athletes, a coach asking to coach them (kind 'athlete', answered in the app). */
+/** A coaching link waiting on me: a co-coach invite (kind 'co_coach'),
+ *  an athlete asking me to coach them ('athlete_ask'), or, for athletes, a coach
+ *  asking to coach them ('athlete', answered in the app). */
 export interface LinkRequest {
-  id: string; kind: 'co_coach' | 'athlete'; coach_id: string; athlete_id: string; relationship: 'head' | 'assistant'
+  id: string; kind: 'co_coach' | 'athlete_ask' | 'athlete'; coach_id: string; athlete_id: string; relationship: 'head' | 'assistant'
   requester_name: string; athlete_name: string; created_at: string
 }
 

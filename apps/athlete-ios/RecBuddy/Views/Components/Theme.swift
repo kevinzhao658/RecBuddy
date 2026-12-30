@@ -78,6 +78,7 @@ struct RBLabel: View {
 /// uses all caps. Not condensed: that width has no italic, so the slant is lost.
 struct VoltButtonStyle: ButtonStyle {
     var prominent = true
+    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.heavy))
@@ -92,7 +93,7 @@ struct VoltButtonStyle: ButtonStyle {
             .contentShape(Capsule()) // whole pill tappable
             .shadow(color: prominent ? RB.accent.opacity(configuration.isPressed ? 0.15 : 0.45) : .clear,
                     radius: 14, y: 2)
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.85 : 1)
     }
 }
 
@@ -110,12 +111,18 @@ extension View {
     func rbCard(highlighted: Bool = false) -> some View { modifier(RBCard(highlighted: highlighted)) }
 }
 
-/// Dark form-field background for TextFields.
+/// Dark form-field background for text fields only. It takes taps to start
+/// typing, so a button or menu inside it would never get them.
 struct RBField: ViewModifier {
+    @FocusState private var focused: Bool
     func body(content: Content) -> some View {
         content
+            .focused($focused)
             .padding(.horizontal, 14).padding(.vertical, 13)
             .glass(in: RoundedRectangle(cornerRadius: 12))
+            // The whole box takes a tap, not just the line of text in it.
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
     }
 }
 extension View {
@@ -162,5 +169,27 @@ struct Wordmark: View {
         .projectionEffect(ProjectionTransform(CGAffineTransform(a: 1, b: 0, c: -0.21, d: 1, tx: 0, ty: 0)))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("RecBuddy")
+    }
+}
+
+/// A word in the wordmark's lettering: same font, slant, and metal edge.
+struct WordmarkText: View {
+    let text: String
+    var size: CGFloat = 26
+    /// Lime like "Rec", or silver like "Buddy".
+    var isLime = false
+
+    init(_ text: String, size: CGFloat = 26, isLime: Bool = false) {
+        self.text = text; self.size = size; self.isLime = isLime
+    }
+
+    var body: some View {
+        Group {
+            if isLime { Text(text).foregroundStyle(RB.metalLime).metalLime() }
+            else { Text(text).foregroundStyle(RB.metalSilver).metalSilver() }
+        }
+        .font(.custom("SairaCondensed-ExtraBold", size: size))
+        .kerning(size * -0.02)
+        .projectionEffect(ProjectionTransform(CGAffineTransform(a: 1, b: 0, c: -0.21, d: 1, tx: size * 0.2, ty: 0)))
     }
 }

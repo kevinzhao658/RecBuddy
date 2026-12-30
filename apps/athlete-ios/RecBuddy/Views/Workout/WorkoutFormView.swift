@@ -24,9 +24,6 @@ struct WorkoutFormView: View {
                     FieldRow { metrics }
                     section("Structure") { steps }
                     section("Note") { note }
-                    if let error = form.error {
-                        Text(error).font(.footnote).foregroundStyle(.red).padding(.top, 6)
-                    }
                     if form.editing != nil {
                         Button("Delete workout", role: .destructive) { confirmDelete = true }
                             .font(.body.weight(.semibold)).foregroundStyle(.red)
@@ -37,6 +34,14 @@ struct WorkoutFormView: View {
                 .disabled(form.busy)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Save is at the top, so an error can't wait at the end of the page.
+            .safeAreaInset(edge: .bottom) {
+                if let error = form.error {
+                    Text(error).font(.footnote).foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16).fadeBar()
+                }
+            }
             .background(SceneBackground())
             .navigationTitle(form.editing == nil ? "New workout" : "Edit workout")
             .navigationBarTitleDisplayMode(.inline)
@@ -53,11 +58,13 @@ struct WorkoutFormView: View {
             }
         }
         .interactiveDismissDisabled(form.isChanged || form.busy)
-        .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+        .alert("Discard your changes?", isPresented: $confirmDiscard) {
             Button("Discard", role: .destructive) { dismiss() }
+            Button("Keep editing", role: .cancel) {}
         }
-        .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .alert("Delete this workout?", isPresented: $confirmDelete) {
             Button("Delete workout", role: .destructive) { Task { if await form.delete() { finish() } } }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text("You can't undo this.")
         }

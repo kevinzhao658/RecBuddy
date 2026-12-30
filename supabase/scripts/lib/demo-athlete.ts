@@ -333,6 +333,8 @@ export async function seedDemoAthlete(sql: SupabaseClient, cfg: DemoConfig): Pro
       code: cfg.invite.code, coach_id: head, athlete_name: cfg.invite.athleteName,
       goal_race: 'Harbor City Half Marathon', goal_distance: '13.1 mi',
       goal_date: ISO(RACE_DAY), goal_time: '1:45:00', goal_start_date: ISO(START),
+      // Codes normally last 14 days; an App Store review can take longer.
+      expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(),
     })
     if (error) throw error
   }

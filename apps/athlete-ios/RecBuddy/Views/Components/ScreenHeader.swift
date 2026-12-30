@@ -101,8 +101,27 @@ struct HeaderButton: View {
                 .foregroundStyle(RB.accent)
                 .frame(width: 40, height: 40)
                 .glass(in: Circle())
+                .contentShape(Circle())
+        }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+    }
+}
+
+/// The quiet add-person icon in a header's top right corner.
+struct PeopleButton: View {
+    let isCoach: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "person.badge.plus")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 44, height: 32, alignment: .trailing)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(isCoach ? "Add an athlete or find coaches" : "Find coaches")
     }
 }
