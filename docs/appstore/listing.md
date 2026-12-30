@@ -108,8 +108,17 @@ RecBuddy has a whole new look, and coaches can now use the iPhone app.
 
 ## Screenshots (iPhone only)
 The 1.3 set lives in `screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max
-simulator, sample data): today, athletes, workout detail, coach chat, log a run,
-month view, backgrounds. Upload them in that order.
+simulator, sample data), each on a different app background with a one-line
+caption. Upload them in file order:
+
+1. Track your workouts daily
+2. Find a coach who suits your goals
+3. Create workouts as a coach or athlete
+4. See all your athletes in one place
+5. Sync workouts from Apple Health
+6. Chat with your coaches
+7. Personalize your training plan
+8. Add widgets for today's workouts
 
 Apple requires the 6.1/6.3" size, so `screenshots/iphone-6.3/` (1206×2622) holds
 the same set scaled down. In Media Manager, use 6.3" for the medium Dynamic
