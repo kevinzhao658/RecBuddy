@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 import Testing
 @testable import RecBuddy
 
@@ -37,8 +38,12 @@ import Testing
         #expect(store.error != nil && store.hits == [hit])
     }
 
-    @Test func theHumanCheckIsOnTheWebsite() {
-        #expect(HumanCheck.page.path() == "/human-check")
-        #expect(HumanCheck.page.host() != nil)
+    /// A coach's answers wait on the account until the email is confirmed.
+    @Test func answersSurviveTheConfirmationEmail() {
+        let p = CoachProfile(specialties: [.running, .physio], organization: "Harbor Tri Club", website: "harbortri.com", bio: "", listed: false)
+        let back = CoachProfile(waiting: ["name": "Dani", "coaching": p.waiting])
+        #expect(back?.saved == p.saved)
+        #expect(CoachProfile(waiting: ["name": "Dani"]) == nil)
+        #expect(CoachProfile(waiting: ["coaching": ["specialties": []]]) == nil)
     }
 }

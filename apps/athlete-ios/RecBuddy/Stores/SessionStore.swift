@@ -63,8 +63,11 @@ final class SessionStore {
     }
 
     /// Coaching answers from a Google or Apple sign-up, sent once the account
-    /// exists. In memory only: the human check behind them expires in minutes.
-    private var pendingCoaching: (profile: CoachProfile, token: String)?
+    /// exists. An email sign-up keeps them on the account instead, because the
+    /// email may be confirmed days later or on another phone.
+    private var pendingCoaching: CoachProfile?
+    /// The account whose waiting answers were already sent since the app opened.
+    private var sentWaitingFor: UUID?
     /// Why coaching couldn't be set up during sign-up.
     private(set) var coachingNotice: String?
     func clearCoachingNotice() { coachingNotice = nil }
@@ -115,17 +118,17 @@ final class SessionStore {
             }
         }
         await applyPendingProfile()
-        if let pending = pendingCoaching {
-            pendingCoaching = nil
-            do { try await CoachSignup.addCoaching(pending.profile, token: pending.token) }
-            catch { coachingNotice = error.localizedDescription }
-        }
         do {
             guard let uid = Supa.shared.auth.currentUser?.id.uuidString.lowercased() else {
                 state = .signedOut; return
             }
-            let profile: Profile = try await Supa.shared.from("profiles")
-                .select().eq("id", value: uid).single().execute().value
+            var profile = try await loadProfile(uid)
+            if let answers = answersToSend(profile) {
+                do {
+                    try await CoachSignup.addCoaching(answers)
+                    profile = try await loadProfile(uid)
+                } catch let refused as CoachSignup.Refused { coachingNotice = refused.message }
+            }
             if profile.athleteAccess {
                 // Coachless detection (e.g. after removal): any coach link left?
                 struct Link: Decodable { let coach_id: String }
@@ -145,6 +148,18 @@ final class SessionStore {
         } catch {
             state = .signedOut
         }
+    }
+
+    private func loadProfile(_ uid: String) async throws -> Profile {
+        try await Supa.shared.from("profiles").select().eq("id", value: uid).single().execute().value
+    }
+
+    /// Coaching answers from sign-up that this account still needs, if any.
+    private func answersToSend(_ profile: Profile) -> CoachProfile? {
+        if let pending = pendingCoaching { pendingCoaching = nil; return pending }
+        guard !profile.coachAccess, let user = Supa.shared.auth.currentUser, sentWaitingFor != user.id else { return nil }
+        sentWaitingFor = user.id
+        return CoachProfile(waiting: user.userMetadata)
     }
 
     /// Re-fetches the profile; also re-attempts any un-cleared invite redemption (normally a no-op).
@@ -206,7 +221,7 @@ final class SessionStore {
     /// Google or Apple. `profile` carries what a signup collected; it's only
     /// used if this creates the account.
     func signIn(with provider: SignInProvider, profile: PendingProfile = .init(),
-                coaching: (profile: CoachProfile, token: String)? = nil) async throws {
+                coaching: CoachProfile? = nil) async throws {
         var pending = profile
         pendingCoaching = coaching
         do {

@@ -83,13 +83,8 @@ struct SignUpView: View {
     @State private var role: Role = .athlete
     // Coaching step
     @State private var coaching = CoachProfile()
-    @State private var humanToken = ""
     /// Whether a confirmation email has gone out yet.
     @State private var emailSent = false
-    /// Each human check works once, so a failed sign-up needs a new one.
-    @State private var checkAttempt = 0
-    /// Their email already had an account, and it now coaches too.
-    @State private var coachingAdded = false
     private var totalSteps: Int { kinds.count }
     private var currentKind: StepKind { kinds[step - 1] }
     @State private var step = 1
@@ -144,7 +139,7 @@ struct SignUpView: View {
     private var currentStepValid: Bool {
         switch currentKind {
         case .role: return true
-        case .coaching: return !coaching.specialties.isEmpty && !humanToken.isEmpty
+        case .coaching: return !coaching.specialties.isEmpty
         case .account: return accountValid
         case .running: return runningValid && codeValid
         }
@@ -440,12 +435,11 @@ struct SignUpView: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    // Coaching step — what they coach, then the human check
+    // Coaching step — what they coach
     private var coachingStepView: some View {
         VStack(alignment: .leading, spacing: 20) {
             stepHeader(title: "Your coaching", subtitle: "Athletes see this when they look for a coach.")
             CoachingQuestions(profile: $coaching)
-            HumanCheck { humanToken = $0 }.id(checkAttempt).frame(height: 70)
             if let error { Text(error).font(.footnote).foregroundStyle(.red) }
         }
     }
@@ -595,17 +589,21 @@ struct SignUpView: View {
                     .font(.system(size: 64))
                     .foregroundStyle(RB.accent)
                     .accessibilityHidden(true)
-                Text(coachingAdded ? "Coaching added" : "You already have an account")
+                Text("You already have an account")
                     .font(.title2.bold())
                     .foregroundStyle(.white)
-                Text(coachingAdded
-                     ? "\(email) already had an account, so we added coaching to it. Sign in to get started."
-                     : "\(email) is already registered. Sign in with that account's password — no new account or confirmation email is needed.")
+                Text("\(email) is already registered. Sign in with that account's password — no new account or confirmation email is needed.")
                     .font(.subheadline)
                     .foregroundStyle(RB.textMute)
                     .multilineTextAlignment(.center)
                 if role == .athlete, !code.isEmpty {
                     Text("Your invite code is saved and will be applied the moment you sign in.")
+                        .font(.footnote)
+                        .foregroundStyle(RB.textFaint)
+                        .multilineTextAlignment(.center)
+                }
+                if role == .coach {
+                    Text("If it doesn't coach yet, tap the add-person icon at the top right of your calendar and choose Start coaching.")
                         .font(.footnote)
                         .foregroundStyle(RB.textFaint)
                         .multilineTextAlignment(.center)
@@ -620,12 +618,10 @@ struct SignUpView: View {
                     .buttonStyle(VoltButtonStyle())
                     .accessibilityLabel("Go to sign in")
 
-                if !coachingAdded {
-                    Button("Use a different email") { existingAccount = false }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(RB.textMute)
-                        .accessibilityLabel("Use a different email")
-                }
+                Button("Use a different email") { existingAccount = false }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(RB.textMute)
+                    .accessibilityLabel("Use a different email")
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 48)
@@ -761,21 +757,26 @@ struct SignUpView: View {
         do {
             if let provider {
                 // SessionStore sends the coaching answers once the account exists.
-                try await session.signIn(with: provider, profile: .init(name: fullName), coaching: (coaching, humanToken))
+                try await session.signIn(with: provider, profile: .init(name: fullName), coaching: coaching)
                 return
             }
-            coachingAdded = try await CoachSignup.create(
-                name: fullName, email: email.trimmingCharacters(in: .whitespaces), password: password, coaching, token: humanToken)
-            if coachingAdded { existingAccount = true; return }
-            sent = true
-            await resend()   // the account exists; this sends its first confirmation email
+            // An ordinary account, like an athlete's. SessionStore adds coaching
+            // on the first sign-in, which needs the email confirmed.
+            let res = try await Supa.shared.auth.signUp(
+                email: email.trimmingCharacters(in: .whitespaces), password: password,
+                data: ["name": .string(fullName), "coaching": coaching.waiting,
+                       "terms_accepted_at": .string(ISO8601DateFormatter().string(from: Date()))],
+                redirectTo: Self.confirmRedirect)
+            // No email goes out for an address that already has an account (see signUp).
+            if res.user.identities?.isEmpty ?? false { existingAccount = true } else { emailSent = true; sent = true }
         } catch {
             if let provider {
                 if !ProviderAuth.isCancel(error) { self.error = "Couldn't sign up with \(provider.label). Please try again." }
-                return   // the check wasn't used yet
+                return
             }
-            self.error = error.localizedDescription
-            humanToken = ""; checkAttempt += 1
+            self.error = error.localizedDescription.lowercased().contains("already registered")
+                ? "That email is already registered. Try signing in instead."
+                : "We couldn't create the account. Check your details and try again."
         }
     }
 

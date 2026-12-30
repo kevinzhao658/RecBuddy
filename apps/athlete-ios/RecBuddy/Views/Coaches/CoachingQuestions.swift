@@ -66,8 +66,6 @@ struct StartCoachingSheet: View {
     let onDone: () async -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var profile = CoachProfile()
-    @State private var token = ""
-    @State private var attempt = 0
     @State private var busy = false
     @State private var error: String?
 
@@ -78,11 +76,10 @@ struct StartCoachingSheet: View {
                     Text("Tell athletes what you coach. Your own training stays the same.")
                         .font(.subheadline).foregroundStyle(RB.textMute)
                     CoachingQuestions(profile: $profile)
-                    HumanCheck { token = $0 }.id(attempt).frame(height: 70)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                     Button(busy ? "Setting up…" : "Start coaching ›") { Task { await start() } }
                         .buttonStyle(VoltButtonStyle())
-                        .disabled(busy || token.isEmpty || profile.specialties.isEmpty)
+                        .disabled(busy || profile.specialties.isEmpty)
                         .accessibilityLabel("Start coaching")
                 }
                 .padding(20)
@@ -107,12 +104,11 @@ struct StartCoachingSheet: View {
         busy = true
         defer { busy = false }
         do {
-            try await CoachSignup.addCoaching(profile, token: token)
+            try await CoachSignup.addCoaching(profile)
             await onDone()
             dismiss()
         } catch {
             self.error = error.localizedDescription
-            token = ""; attempt += 1   // the check only works once
         }
     }
 }
