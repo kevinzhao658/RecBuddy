@@ -33,14 +33,12 @@ goal, log every run, and message your coach when the plan needs to flex.`  *(157
 
 ## Description (max 4000)
 ```
-RecBuddy connects you with a running coach for a plan that's actually yours —
-not a one-size-fits-all template.
+RecBuddy connects you with a running coach to help build and track a training plan that's tailored to you.
 
 Your coach builds a training plan around your running goal, whether that's your first
 5K, a marathon PR, or just running more consistently. Every workout shows up on
 your calendar with the distance, pace, and detail you need. Log how the run
-actually went, and your coach sees it — so the plan adapts to real life instead
-of ignoring it.
+actually went so that your coach can review and adjust your training accordingly.
 
 WHY RECBUDDY
 
@@ -109,10 +107,22 @@ RecBuddy has a whole new look, and coaches can now use the iPhone app.
 | Contact email (App Review) | `kevinzhao658@gmail.com` *(private to Apple; support@recbuddy.app is the public one)* |
 
 ## Screenshots (iPhone only)
-The 1.1 set lives in `screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max
-simulator, demo athlete data). Upload in file order. App Store Connect scales
-the 6.9" set down for smaller iPhones, so the older `iphone-6.5/` set (1.0, Sep
-2026) is not needed for 1.1.
+The 1.3 set lives in `screenshots/iphone-6.9/` (1320×2868, iPhone 17 Pro Max
+simulator, sample data), each on a different app background with a one-line
+caption. Upload them in file order:
+
+1. Track your workouts daily
+2. Find a coach who suits your goals
+3. Create workouts as a coach or athlete
+4. See all your athletes in one place
+5. Sync workouts from Apple Health
+6. Chat with your coaches
+7. Personalize your training plan
+8. Add widgets for today's workouts
+
+Apple requires the 6.1/6.3" size, so `screenshots/iphone-6.3/` (1206×2622) holds
+the same set scaled down. In Media Manager, use 6.3" for the medium Dynamic
+Island size and 6.9" for the large one; smaller sizes reuse them.
 
 > No iPad screenshots needed — the app is iPhone-only.
 
