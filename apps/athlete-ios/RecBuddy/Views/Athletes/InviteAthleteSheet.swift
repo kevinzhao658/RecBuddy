@@ -40,7 +40,7 @@ struct InviteAthleteSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .task {
             await loadWaiting()
             // The keyboard would cover the waiting codes, so it only opens by itself without any.
