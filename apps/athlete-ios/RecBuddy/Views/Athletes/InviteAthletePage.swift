@@ -3,8 +3,7 @@ import Supabase
 
 /// Makes a one-time code that links an athlete to this coach, and lists the
 /// codes still waiting to be used so none are forgotten.
-struct InviteAthleteSheet: View {
-    @Environment(\.dismiss) private var dismiss
+struct InviteAthletePage: View {
     @State private var name = ""
     @State private var code: String?
     @State private var busy = false
@@ -18,29 +17,17 @@ struct InviteAthleteSheet: View {
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if let code { ready(code) } else {
-                        form
-                        waitingList
-                    }
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(SceneBackground())
-            .navigationTitle("Add an athlete")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.foregroundStyle(RB.accent)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if let code { ready(code) } else {
+                    form
+                    waitingList
                 }
             }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .presentationDetents([.large])
+        .scrollDismissesKeyboard(.interactively)
         .task {
             await loadWaiting()
             // The keyboard would cover the waiting codes, so it only opens by itself without any.

@@ -122,6 +122,7 @@ struct NameProfileView: View {
                 }
             }
             .padding(14)
+            .contentShape(Rectangle())   // the empty space takes taps too
         }
         .buttonStyle(.plain)
         .glass(in: RoundedRectangle(cornerRadius: 12))

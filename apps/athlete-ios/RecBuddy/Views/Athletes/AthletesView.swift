@@ -11,8 +11,7 @@ struct AthletesView: View {
     let mine: PlanStore
     @State private var path: [CalendarPerson] = []
     @State private var query = ""
-    private enum Adding: String, Identifiable { case athlete, coach; var id: String { rawValue } }
-    @State private var adding: Adding?
+    @State private var adding: AddPeopleSheet.Tab?
     @State private var requests: [LinkRequest] = []
     @State private var answering = false
     @State private var requestError: String?
@@ -76,7 +75,8 @@ struct AthletesView: View {
                         .toolbar(.hidden, for: .navigationBar)
                         .swipeToGoBack()
                 } else {
-                    AthleteCalendarScreen(person: person, viewerId: profile.id, windowWeeks: windowWeeks) { gone in
+                    AthleteCalendarScreen(person: person, viewerId: profile.id, windowWeeks: windowWeeks,
+                                          onAddPeople: { adding = .athlete }) { gone in
                         path = []
                         Task {
                             // An alert that opens mid-transition stops the calendar from closing.
@@ -110,14 +110,13 @@ struct AthletesView: View {
         .alert(goneNotice ?? "", isPresented: Binding(get: { goneNotice != nil }, set: { if !$0 { goneNotice = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(item: $adding) { kind in
-            switch kind {
-            case .athlete: InviteAthleteSheet()
-            case .coach:
-                FindCoachesSheet {
-                    await session.refreshProfile()
-                    await reload()
-                }
+        .sheet(item: $adding, onDismiss: {
+            // Asking for a coach makes someone who only coached an athlete too.
+            if !profile.athleteAccess { Task { await session.refreshProfile() } }
+        }) {
+            AddPeopleSheet(isCoach: true, opening: $0) {
+                await session.refreshProfile()
+                await reload()
             }
         }
         .sheet(isPresented: $settingsOpen, onDismiss: { Task { await reload() } }) {
@@ -140,10 +139,7 @@ struct AthletesView: View {
         ScreenHeader(initials: profile.initials, avatarUrl: profile.avatarUrl, photoLabel: "Settings",
                      onPhoto: { settingsOpen = true }, title: "Athletes",
                      subtitle: store.athletes.isEmpty ? nil : "\(store.athletes.count) \(store.athletes.count == 1 ? "athlete" : "athletes")") {
-            PeopleMenu(label: "Add an athlete or find coaches") {
-                Button("Add an athlete") { adding = .athlete }
-                Button("Find coaches") { adding = .coach }
-            }
+            PeopleButton(isCoach: true) { adding = .athlete }
         }
     }
 

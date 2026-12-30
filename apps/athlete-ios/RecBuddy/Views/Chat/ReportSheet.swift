@@ -61,6 +61,7 @@ struct ReportSheet: View {
                             }
                             .padding(14)
                             .rbCard()
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(reason == r ? .isSelected : [])

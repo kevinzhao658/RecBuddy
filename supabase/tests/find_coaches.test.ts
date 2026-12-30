@@ -78,6 +78,15 @@ describe('find_coaches', () => {
 })
 
 describe('request_coach', () => {
+  it('lets someone who only coaches ask, which makes them an athlete too', async () => {
+    const asker = await coach('Only Coaches'), other = await coach('Asked Coach')
+    await admin().from('profiles').update({ is_athlete: false }).eq('id', asker.id)
+    const { error } = await ask(asker, other.id)
+    expect(error).toBeNull()
+    const { data } = await admin().from('profiles').select('is_coach, is_athlete').eq('id', asker.id).single()
+    expect(data).toEqual({ is_coach: true, is_athlete: true })
+  })
+
   it('shares nothing until the coach accepts, then makes them head coach', async () => {
     const jo = await athlete('Jo Asks'); const c = await coach('Accepts')
     expect((await ask(jo, c.id)).error).toBeNull()

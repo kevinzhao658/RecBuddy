@@ -86,7 +86,7 @@ struct WorkoutDetailSheet: View {
                     }
 
                     // Logged run card
-                    if let a = actual {
+                    if live.status == "done", let a = actual {
                         VStack(alignment: .leading, spacing: 8) {
                             RBLabel(isMine ? "Your logged run" : "Logged run")
                             loggedRunCard(a)
@@ -153,7 +153,8 @@ struct WorkoutDetailSheet: View {
         .sheet(isPresented: $logOpen) {
             // Done + actual present -> edit that log; otherwise a fresh completion.
             LogRunSheet(workout: live, store: store, unit: unit,
-                        existing: live.status == "done" ? actual : nil)
+                        existing: live.status == "done" ? actual : nil,
+                        earlier: actual)
         }
     }
 

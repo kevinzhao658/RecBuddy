@@ -20,9 +20,10 @@ struct OwnCalendarScreen: View {
     // Drives the sync badge's arrow rotation while a pass runs.
     @State private var syncSpin = false
     @State private var refreshing = false
-    @State private var addingCoach = false
+    @State private var adding: AddPeopleSheet.Tab?
     @State private var startingToCoach = false
-    @State private var invitingAthlete = false
+    /// They chose Start coaching in Find coaches, which closes first.
+    @State private var coachNext = false
     /// They just started coaching, so adding an athlete comes next.
     @State private var inviteNext = false
     @Environment(\.scenePhase) private var scenePhase
@@ -46,10 +47,10 @@ struct OwnCalendarScreen: View {
                 if !profile.athleteAccess { await session.refreshProfile() }
                 await syncAndRefresh()
             },
-            openWorkout: $openWorkout, covered: accountOpen || confirmOpen || addingCoach || startingToCoach || invitingAthlete,
-            corner: onBack == nil ? AnyView(peopleMenu) : nil,
-            // Until a coach is linked. Coaches don't need the nudge.
-            belowDay: session.hasCoach == false && !profile.coachAccess ? AnyView(findCoachesButton) : nil
+            openWorkout: $openWorkout, covered: accountOpen || confirmOpen || adding != nil || startingToCoach,
+            corner: AnyView(PeopleButton(isCoach: profile.coachAccess) { adding = .coaches }),
+            // Until someone coaches them, whether or not they coach others.
+            belowDay: session.hasCoach == false ? AnyView(findCoachesButton) : nil
         ) {
             if health.state.connected { healthSyncBadge }
         } banners: {
@@ -66,7 +67,7 @@ struct OwnCalendarScreen: View {
         .onChange(of: router.openWorkoutId, initial: true) { _, id in
             guard let id else { return }
             router.openWorkoutId = nil
-            accountOpen = false; confirmOpen = false; addingCoach = false; startingToCoach = false; invitingAthlete = false   // one sheet at a time
+            accountOpen = false; confirmOpen = false; adding = nil; startingToCoach = false   // one sheet at a time
             Task {
                 do {
                     openWorkout = try await store.ownWorkout(id: id)
@@ -84,15 +85,19 @@ struct OwnCalendarScreen: View {
             SettingsView(profile: profile, plan: store.plan)
         }
         .sheet(isPresented: $startingToCoach, onDismiss: {
-            if inviteNext { inviteNext = false; invitingAthlete = true }
+            if inviteNext { inviteNext = false; adding = .athlete }
         }) {
             StartCoachingSheet { await session.refreshProfile(); inviteNext = true }
         }
-        .sheet(isPresented: $invitingAthlete) { InviteAthleteSheet() }
         // A new coach moves to the athlete list once someone joins or asks.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await lookForAthletes() } } }
-        .sheet(isPresented: $addingCoach) {
-            FindCoachesSheet {
+        .sheet(item: $adding, onDismiss: {
+            if coachNext { coachNext = false; startingToCoach = true }
+            // Asking for a coach makes someone who only coached an athlete too.
+            if !profile.athleteAccess { Task { await session.refreshProfile() } }
+        }) {
+            AddPeopleSheet(isCoach: profile.coachAccess, opening: $0,
+                           onStartCoaching: profile.coachAccess ? nil : { coachNext = true }) {
                 await session.refreshProfile()
                 await store.refresh()   // the invite can fill in the race
             }
@@ -140,16 +145,8 @@ struct OwnCalendarScreen: View {
         if onBack == nil, profile.coachAccess { await session.checkForAthletes(profile) }
     }
 
-    private var peopleMenu: some View {
-        PeopleMenu(label: profile.coachAccess ? "Add an athlete or find coaches" : "Find coaches or start coaching") {
-            if profile.coachAccess { Button("Add an athlete") { invitingAthlete = true } }
-            Button("Find coaches") { addingCoach = true }
-            if !profile.coachAccess { Button("Start coaching") { startingToCoach = true } }
-        }
-    }
-
     private var findCoachesButton: some View {
-        Button("Find coaches") { addingCoach = true }.buttonStyle(VoltButtonStyle())
+        Button("Find coaches") { adding = .coaches }.buttonStyle(VoltButtonStyle())
     }
 
     // MARK: - Banners

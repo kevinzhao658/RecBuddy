@@ -107,6 +107,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: { pageHeight = $0 }
         .boltRefreshable { await refresh() }
+        .safeAreaInset(edge: .top, spacing: 0) { if !person.isOwn { AthleteBar(name: person.name) } }
         .background(SceneBackground(tab: .calendar, vignette: true))
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in

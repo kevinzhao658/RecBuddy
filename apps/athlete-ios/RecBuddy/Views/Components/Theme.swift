@@ -111,7 +111,8 @@ extension View {
     func rbCard(highlighted: Bool = false) -> some View { modifier(RBCard(highlighted: highlighted)) }
 }
 
-/// Dark form-field background for TextFields.
+/// Dark form-field background for text fields only. It takes taps to start
+/// typing, so a button or menu inside it would never get them.
 struct RBField: ViewModifier {
     @FocusState private var focused: Bool
     func body(content: Content) -> some View {

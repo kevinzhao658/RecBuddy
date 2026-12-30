@@ -131,7 +131,7 @@ struct MainTabs: View {
             get: { session.coachingNotice != nil }, set: { if !$0 { session.clearCoachingNotice() } })) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("\(session.coachingNotice ?? "") You can try again from Start coaching, at the top right of your calendar.")
+            Text("\(session.coachingNotice ?? "") You can try again: tap the add-person icon on your calendar, then Start coaching.")
         }
     }
 

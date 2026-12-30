@@ -136,16 +136,12 @@ final class SessionStore {
                 if !Registration.isMarked(user.userMetadata) { await Registration.mark() }
                 return
             }
-            if profile.athleteAccess {
-                // Coachless detection (e.g. after removal): any coach link left?
-                struct Link: Decodable { let coach_id: String }
-                let links: [Link] = (try? await Supa.shared.from("coach_athlete")
-                    .select("coach_id").eq("athlete_id", value: uid)
-                    .limit(1).execute().value) ?? []
-                hasCoach = !links.isEmpty
-            } else {
-                hasCoach = nil   // coaches only: no "add a coach" banner
-            }
+            // Does anyone coach them? Asked for coaches too, who can have one of their own.
+            struct Link: Decodable { let coach_id: String }
+            let links: [Link] = (try? await Supa.shared.from("coach_athlete")
+                .select("coach_id").eq("athlete_id", value: uid)
+                .limit(1).execute().value) ?? []
+            hasCoach = !links.isEmpty
             await checkForAthletes(profile)
             state = State(profile: profile)
         } catch is URLError {
