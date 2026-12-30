@@ -180,21 +180,22 @@ The demo coach, `review-coach@recbuddy.app`, has the same password. App Store Co
 ```
 RecBuddy is a running-coaching app for athletes and their coaches. Coaches can plan workouts in this app or on the RecBuddy web app.
 
-Coach demo: sign in as review-coach@recbuddy.app with the same password. The Calendar tab lists the demo athlete. Tap Maya Chen to see her plan, add or edit a workout, or celebrate a completed one.
+Coach demo: sign in as review-coach@recbuddy.app with the same password. Training Plans lists the demo athlete. Tap Maya Chen to see her plan, add or edit a workout, or celebrate a completed one.
 
 1. PURPOSE AND AUDIENCE
-RecBuddy connects runners (13+, beginners to competitive racers) with their running coach. Coaches build personalized plans here or on the web; athletes use this app to see each day's workouts, log results (manually or from Apple Health), and message their coaching team. It replaces the spreadsheets and scattered texts most coached runners rely on with one shared plan and conversation.
+RecBuddy connects runners (13+, beginners to competitive racers) with their running coach. Coaches build personalized plans; athletes see each day's workouts, log results (manually or from Apple Health), and message their coaching team. It replaces the spreadsheets and texts most coached runners rely on.
 
 2. HOW TO ACCESS THE APP
 Sign in with the demo athlete in Sign-In Information. It has a two-coach team, a 14-week half-marathon plan, logged runs, a team chat, and a direct message, so no second device or coach account is needed.
-- Calendar tab: today's workouts, weekly mileage, week and month views. Tap a workout for the coach's structure and notes; "Mark as complete" logs a run.
+- Training Plans tab: today's workouts, weekly mileage, week and month views. Tap a workout for the coach's structure and notes; "Mark as complete" logs a run.
 - Chat tab: the inbox. Send text, photos, and videos (up to 60 s; removed from our servers after 7 days). Press and hold a message to react, reply, copy, edit or delete your own, or report someone else's. Tap the names at the top for Chat Details (rename, add or remove people, block, leave).
-- Profile photo (top left): Settings with race goal, coaches, units, Apple Health, notifications, support, Terms, and Privacy Policy.
+- Add-person icon (top right): find coaches by name or organization and send a request. A coach sees nothing until they accept. Coaches are listed only if they turn it on (Settings > Coach settings), so search may show few results.
+- Profile photo (top left): Settings, including race goal, coaches, Apple Health, notifications, support, Terms, and Privacy Policy.
 Permissions on first open: RecBuddy asks to send notifications (new messages) and for READ-ONLY Apple Health access (workouts, distance, heart rate, and cycling power, to log runs and rides against the plan). Both are optional; the app is fully usable if declined, and both can be turned on later in Settings.
-Sign-up: on the sign-in screen tap "Create an account with a coach code" and enter APPREVIEW (email confirmation required), or "No code? Sign up solo".
-Sign in with Apple and Google: on the sign-in screen and in sign-up. Either opens the same account as email and password when the email matches; Settings > Sign-in methods connects or disconnects them.
+Sign-up: tap "Create an account" on the sign-in screen and choose Athlete or Coach (email confirmation required). A new athlete can join the demo coach with the code APPREVIEW: add-person icon > "I have an invite code".
+Sign in with Apple and Google: on the sign-in screen and in sign-up. Either opens the same account as email and password when the email matches.
 
-Account deletion: Settings > Account > "Delete account…", enter the password, confirm. Accounts made with Apple or Google confirm by signing in again instead, and deleting an account that uses Sign in with Apple revokes its Apple tokens. You may test it on the demo account.
+Account deletion: Settings > Account > Delete account, enter the password, confirm. Accounts made with Apple or Google confirm by signing in again instead, and deleting an account that uses Sign in with Apple revokes its Apple tokens. You may test it on the demo account.
 
 3. EXTERNAL SERVICES
 - Supabase: database, authentication and auth emails, file storage (photos and videos), realtime messaging, serverless functions (account deletion, push, video cleanup).
@@ -211,5 +212,5 @@ None; the app works the same in every region.
 Not applicable. RecBuddy is a fitness tool, not a medical service, and has no protected third-party content. Health data is read only with permission and never written, sold, or used for advertising.
 
 USER-GENERATED CONTENT AND SAFETY
-Conversations are visible only to their members; there are no public posts. Athletes who share a coach can find each other to start a chat, which can be turned off in Settings. Any message or user can be reported in the app (press and hold a message, or Settings > Coaches); reports reach our support team and are reviewed within 24 hours. Blocking stops a user from messaging you and removes them from your team. Messages with prohibited language are refused automatically, and the Terms (zero tolerance for objectionable content) allow us to remove content and suspend accounts.
+Conversations are visible only to their members; there are no public posts. Listed coaches' profiles are visible to signed-in users. Athletes who share a coach can find each other to chat (can be turned off in Settings). Any message or user can be reported (press and hold a message, or on a coach's profile); reports are reviewed within 24 hours. Blocking stops a user from messaging you and removes them from your team. Messages with prohibited language are refused automatically, and the Terms (zero tolerance for objectionable content) allow us to remove content and suspend accounts.
 ```
