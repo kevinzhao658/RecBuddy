@@ -23,6 +23,8 @@ struct OwnCalendarScreen: View {
     @State private var addingCoach = false
     @State private var startingToCoach = false
     @State private var invitingAthlete = false
+    /// They chose Start coaching in Find coaches, which closes first.
+    @State private var coachNext = false
     /// They just started coaching, so adding an athlete comes next.
     @State private var inviteNext = false
     @Environment(\.scenePhase) private var scenePhase
@@ -47,7 +49,7 @@ struct OwnCalendarScreen: View {
                 await syncAndRefresh()
             },
             openWorkout: $openWorkout, covered: accountOpen || confirmOpen || addingCoach || startingToCoach || invitingAthlete,
-            corner: onBack == nil ? AnyView(peopleMenu) : nil,
+            corner: onBack == nil ? AnyView(peopleButton) : nil,
             // Until a coach is linked. Coaches don't need the nudge.
             belowDay: session.hasCoach == false && !profile.coachAccess ? AnyView(findCoachesButton) : nil
         ) {
@@ -91,8 +93,10 @@ struct OwnCalendarScreen: View {
         .sheet(isPresented: $invitingAthlete) { InviteAthleteSheet() }
         // A new coach moves to the athlete list once someone joins or asks.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await lookForAthletes() } } }
-        .sheet(isPresented: $addingCoach) {
-            FindCoachesSheet {
+        .sheet(isPresented: $addingCoach, onDismiss: {
+            if coachNext { coachNext = false; startingToCoach = true }
+        }) {
+            FindCoachesSheet(onStartCoaching: profile.coachAccess ? nil : { coachNext = true }) {
                 await session.refreshProfile()
                 await store.refresh()   // the invite can fill in the race
             }
@@ -140,11 +144,17 @@ struct OwnCalendarScreen: View {
         if onBack == nil, profile.coachAccess { await session.checkForAthletes(profile) }
     }
 
-    private var peopleMenu: some View {
-        PeopleMenu(label: profile.coachAccess ? "Add an athlete or find coaches" : "Find coaches or start coaching") {
-            if profile.coachAccess { Button("Add an athlete") { invitingAthlete = true } }
-            Button("Find coaches") { addingCoach = true }
-            if !profile.coachAccess { Button("Start coaching") { startingToCoach = true } }
+    /// An athlete goes straight to Find coaches. Only a coach has two things to choose from.
+    @ViewBuilder private var peopleButton: some View {
+        if profile.coachAccess {
+            PeopleMenu(label: "Add an athlete or find coaches") {
+                Button("Add an athlete") { invitingAthlete = true }
+                Button("Find coaches") { addingCoach = true }
+            }
+        } else {
+            Button { addingCoach = true } label: { PeopleIcon() }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Find coaches")
         }
     }
 

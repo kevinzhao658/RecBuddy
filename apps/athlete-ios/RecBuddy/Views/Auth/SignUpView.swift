@@ -614,7 +614,7 @@ struct SignUpView: View {
                         .multilineTextAlignment(.center)
                 }
                 if role == .coach {
-                    Text("If it doesn't coach yet, tap the add-person icon at the top right of your calendar and choose Start coaching.")
+                    Text("If it doesn't coach yet, tap the add-person icon at the top right of your calendar, then Start coaching.")
                         .font(.footnote)
                         .foregroundStyle(RB.textFaint)
                         .multilineTextAlignment(.center)

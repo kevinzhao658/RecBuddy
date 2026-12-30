@@ -69,6 +69,8 @@ struct CoachHit: Decodable, Identifiable, Hashable {
 
 /// Search for a coach and ask them, or enter a code from one you know.
 struct FindCoachesSheet: View {
+    /// Set for someone who doesn't coach yet. Called as this closes.
+    var onStartCoaching: (() -> Void)?
     let onAdded: () async -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var store = CoachSearch()
@@ -108,6 +110,17 @@ struct FindCoachesSheet: View {
                         .padding(14).contentShape(Rectangle()).rbCard()
                     }
                     .buttonStyle(.plain)
+                    if let onStartCoaching {
+                        Button { onStartCoaching(); dismiss() } label: {
+                            (Text("Coach others? ").foregroundStyle(RB.textMute)
+                             + Text("Start coaching").foregroundStyle(.white.opacity(0.85)).underline())
+                                .font(.footnote)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Start coaching")
+                    }
                 }
                 .padding(20)
             }

@@ -114,14 +114,19 @@ struct PeopleMenu<Items: View>: View {
     @ViewBuilder let items: Items
 
     var body: some View {
-        Menu { items } label: {
-            Image(systemName: "person.badge.plus")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 44, height: 32, alignment: .trailing)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        Menu { items } label: { PeopleIcon() }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+    }
+}
+
+/// The add-person icon in a header's top right corner.
+struct PeopleIcon: View {
+    var body: some View {
+        Image(systemName: "person.badge.plus")
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(width: 44, height: 32, alignment: .trailing)
+            .contentShape(Rectangle())
     }
 }
