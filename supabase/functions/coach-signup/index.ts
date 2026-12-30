@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { isConfirmed, isNewCoach } from './account.ts'
 import { turnstileSecret } from './turnstile.ts'
 
 const cors = {
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
     const body = await req.json()
     const { name, email, password, captchaToken, sso } = body
     const answers = coaching(body)
-    if (sso) return await ssoSignup(req, answers, captchaToken)
+    if (sso) return await addCoaching(req, answers)
     if (!name || !email || !password || !answers) {
       return json({ error: 'Enter your name, email, and password, and pick what you coach.' }, 400)
     }
@@ -106,26 +107,22 @@ Deno.serve(async (req) => {
   }
 })
 
-// Also how a signed-in athlete starts coaching from the iPhone app.
-// Google or Apple signup: the person already signed in through the provider on
-// the signup page (which created their account, as an athlete, through the
-// profile trigger). Make it a coach account. A brand-new account with no
+// Adds coaching to the signed-in account: Google or Apple signup, any coach
+// signup on iPhone, and an athlete who starts coaching. The account already
+// exists (as an athlete, through the profile trigger). It needs no captcha,
+// because its email is confirmed. A brand-new account with no
 // athlete activity becomes coach-only, like an email signup; an older account
 // keeps its athlete role and gains coaching (dual-role), like the password path.
-const FRESH_MS = 30 * 60 * 1000
-
-async function ssoSignup(req: Request, answers: ReturnType<typeof coaching>, captchaToken: string) {
+async function addCoaching(req: Request, answers: ReturnType<typeof coaching>) {
   if (!answers) return json({ error: 'Pick what you coach.' }, 400)
-  if (!(await captchaOk(captchaToken))) {
-    return json({ error: 'Captcha verification failed — please try again.' }, 400)
-  }
   const caller = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
     { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { autoRefreshToken: false, persistSession: false } },
   )
   const { data: u, error: uErr } = await caller.auth.getUser()
-  if (uErr || !u.user) return json({ error: 'Sign in with Google or Apple first.' }, 401)
+  if (uErr || !u.user) return json({ error: 'Sign in first.' }, 401)
+  if (!isConfirmed(u.user)) return json({ error: 'Confirm your email first.' }, 403)
   const id = u.user.id
 
   const admin = createClient(
@@ -139,8 +136,7 @@ async function ssoSignup(req: Request, answers: ReturnType<typeof coaching>, cap
     admin.from('coach_athlete').select('athlete_id', { count: 'exact', head: true }).eq('athlete_id', id),
   ])
   if (!profile) return json({ error: GENERIC }, 500)
-  const fresh = Date.now() - new Date(u.user.created_at).getTime() < FRESH_MS
-    && !plans && !links && !profile.experience_level && !profile.primary_goal
+  const fresh = isNewCoach(u.user, !!(plans || links || profile.experience_level || profile.primary_goal))
   const update = fresh
     ? { role: 'coach', ...answers, is_coach: true, is_athlete: false }
     : { ...answers, is_coach: true }

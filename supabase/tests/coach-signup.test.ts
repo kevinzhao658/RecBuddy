@@ -103,10 +103,16 @@ describe('coach-signup with Google or Apple (sso mode)', () => {
     expect(data).toEqual({ role: 'athlete', is_coach: true, is_athlete: true, specialties: ['strength'], listed_to_athletes: false })
   })
 
-  it('requires a signed-in caller, a valid title, and the captcha', async () => {
+  it('needs no captcha from a signed-in account, since its email is confirmed', async () => {
+    const { id, token } = await newSession({ experience_level: 'returning' })
+    expect((await callSso(token, { specialties: ['running'], captchaToken: undefined })).status).toBe(200)
+    const { data } = await admin().from('profiles').select('is_coach').eq('id', id).single()
+    expect(data!.is_coach).toBe(true)
+  })
+
+  it('requires a signed-in caller and a valid title', async () => {
     const { token } = await newSession()
     expect((await callSso(null, { title: 'Head Coach' })).status).toBe(401)
     expect((await callSso(token, { title: 'Wizard' })).status).toBe(400)
-    expect((await callSso(token, { title: 'Head Coach', captchaToken: '' })).status).toBe(400)
   })
 })
