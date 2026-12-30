@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { isConfirmed, isNewCoach } from './account.ts'
 import { turnstileSecret } from './turnstile.ts'
 
 const cors = {
@@ -7,6 +8,8 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const GENERIC = 'Sign-up failed. Please try again.'
+const SPECIALTIES = ['running', 'biking', 'swimming', 'strength', 'physio', 'other']
+// What sign-up asked before specialties. An older website tab may still send it.
 const TITLES = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const TURNSTILE_SECRET = turnstileSecret(Deno.env.get('TURNSTILE_SECRET_KEY'), Deno.env.get('SUPABASE_URL'))
 
@@ -23,13 +26,32 @@ async function captchaOk(token: string): Promise<boolean> {
   return !!out.success
 }
 
+/** The coaching answers as profile columns, or null when they aren't valid. */
+function coaching(body: Record<string, unknown>) {
+  const { specialties, listed, title } = body
+  if (Array.isArray(specialties)) {
+    const picked = [...new Set(specialties)]
+    const text = (key: string, max: number) => {
+      const v = body[key]
+      return (typeof v === 'string' && v.trim().slice(0, max)) || null
+    }
+    const website = text('website', 200)
+    if (!picked.length || !picked.every((s) => SPECIALTIES.includes(s as string))) return null
+    if (website && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(website)) return null
+    return { specialties: picked, listed_to_athletes: listed === true, organization: text('organization', 50), bio: text('bio', 300), website }
+  }
+  return TITLES.includes(title as string) ? { title } : null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const { name, email, password, title, captchaToken, sso } = await req.json()
-    if (sso) return await ssoSignup(req, title, captchaToken)
-    if (!name || !email || !password || !TITLES.includes(title)) {
-      return json({ error: 'name, email, password, and a valid title are required' }, 400)
+    const body = await req.json()
+    const { name, email, password, captchaToken, sso } = body
+    const answers = coaching(body)
+    if (sso) return await addCoaching(req, answers)
+    if (!name || !email || !password || !answers) {
+      return json({ error: 'Enter your name, email, and password, and pick what you coach.' }, 400)
     }
     // Verify the human-check before doing any privileged work.
     if (!(await captchaOk(captchaToken))) {
@@ -62,8 +84,8 @@ Deno.serve(async (req) => {
           return json({ error: 'An account with this email already exists — enter that account’s password to add coaching to it.' }, 400)
         }
         const { error: prErr } = await admin.from('profiles')
-          .update({ is_coach: true, title }).eq('id', owned.user.id)
-        if (prErr) { console.error('coach-signup promote', prErr); return json({ error: GENERIC }, 500) }
+          .update({ is_coach: true, ...answers }).eq('id', owned.user.id)
+        if (prErr) { console.error('coach-signup promote', prErr); return refused(prErr) }
         return json({ id: owned.user.id, promoted: true }, 200)
       }
       return json({ error: error.message }, 400)
@@ -72,11 +94,11 @@ Deno.serve(async (req) => {
     // defaults new users to athlete; flip the flags to match the entry point —
     // they gain is_athlete later by redeeming an invite).
     const { error: pErr } = await admin.from('profiles')
-      .update({ role: 'coach', title, is_coach: true, is_athlete: false }).eq('id', data.user!.id)
+      .update({ role: 'coach', ...answers, is_coach: true, is_athlete: false }).eq('id', data.user!.id)
     if (pErr) {
       console.error('coach-signup profile', pErr)
       await admin.auth.admin.deleteUser(data.user!.id)
-      return json({ error: GENERIC }, 500)
+      return refused(pErr)
     }
     return json({ id: data.user!.id }, 200)
   } catch (e) {
@@ -85,25 +107,22 @@ Deno.serve(async (req) => {
   }
 })
 
-// Google or Apple signup: the person already signed in through the provider on
-// the signup page (which created their account, as an athlete, through the
-// profile trigger). Make it a coach account. A brand-new account with no
+// Adds coaching to the signed-in account: Google or Apple signup, any coach
+// signup on iPhone, and an athlete who starts coaching. The account already
+// exists (as an athlete, through the profile trigger). It needs no captcha,
+// because its email is confirmed. A brand-new account with no
 // athlete activity becomes coach-only, like an email signup; an older account
 // keeps its athlete role and gains coaching (dual-role), like the password path.
-const FRESH_MS = 30 * 60 * 1000
-
-async function ssoSignup(req: Request, title: string, captchaToken: string) {
-  if (!TITLES.includes(title)) return json({ error: 'a valid title is required' }, 400)
-  if (!(await captchaOk(captchaToken))) {
-    return json({ error: 'Captcha verification failed — please try again.' }, 400)
-  }
+async function addCoaching(req: Request, answers: ReturnType<typeof coaching>) {
+  if (!answers) return json({ error: 'Pick what you coach.' }, 400)
   const caller = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_ANON_KEY')!,
     { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { autoRefreshToken: false, persistSession: false } },
   )
   const { data: u, error: uErr } = await caller.auth.getUser()
-  if (uErr || !u.user) return json({ error: 'Sign in with Google or Apple first.' }, 401)
+  if (uErr || !u.user) return json({ error: 'Sign in first.' }, 401)
+  if (!isConfirmed(u.user)) return json({ error: 'Confirm your email first.' }, 403)
   const id = u.user.id
 
   const admin = createClient(
@@ -117,14 +136,18 @@ async function ssoSignup(req: Request, title: string, captchaToken: string) {
     admin.from('coach_athlete').select('athlete_id', { count: 'exact', head: true }).eq('athlete_id', id),
   ])
   if (!profile) return json({ error: GENERIC }, 500)
-  const fresh = Date.now() - new Date(u.user.created_at).getTime() < FRESH_MS
-    && !plans && !links && !profile.experience_level && !profile.primary_goal
+  const fresh = isNewCoach(u.user, !!(plans || links || profile.experience_level || profile.primary_goal))
   const update = fresh
-    ? { role: 'coach', title, is_coach: true, is_athlete: false }
-    : { title, is_coach: true }
+    ? { role: 'coach', ...answers, is_coach: true, is_athlete: false }
+    : { ...answers, is_coach: true }
   const { error } = await admin.from('profiles').update(update).eq('id', id)
-  if (error) { console.error('coach-signup sso', error); return json({ error: GENERIC }, 500) }
+  if (error) { console.error('coach-signup sso', error); return refused(error) }
   return json({ id, promoted: !fresh }, 200)
+}
+
+/** The language filter says what's wrong in words meant for people. Anything else is ours. */
+function refused(e: { message: string }) {
+  return /isn't allowed/.test(e.message) ? json({ error: e.message }, 400) : json({ error: GENERIC }, 500)
 }
 
 function json(body: unknown, status: number) {

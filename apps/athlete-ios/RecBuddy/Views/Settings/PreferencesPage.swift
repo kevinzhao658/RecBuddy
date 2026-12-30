@@ -49,8 +49,8 @@ private struct ChatVideoStorageRow: View {
             .disabled(bytes == 0)
         }
         .onAppear { bytes = VideoStore.shared.totalBytes() }
-        .confirmationDialog("Clear chat videos from this iPhone?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Clear Videos", role: .destructive) {
+        .alert("Clear chat videos from this iPhone?", isPresented: $confirming) {
+            Button("Clear videos", role: .destructive) {
                 try? VideoStore.shared.clear()
                 bytes = VideoStore.shared.totalBytes()
             }

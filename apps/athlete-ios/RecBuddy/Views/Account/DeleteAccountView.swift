@@ -85,6 +85,7 @@ struct DeleteAccountView: View {
                             .padding(.vertical, 16)
                             .background(Color.red.opacity(0.15))
                             .clipShape(Capsule())
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(busy || verification == nil || (verification == .password && password.isEmpty))

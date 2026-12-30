@@ -19,7 +19,7 @@ test('renders all seventeen sections with the support contact', () => {
   expect(screen.getByText(/zero tolerance for objectionable content/)).toBeInTheDocument()
   expect(screen.getAllByText(/support@recbuddy\.app/).length).toBeGreaterThanOrEqual(2)
   expect(screen.queryByText(/kevin@recbuddy\.app/)).not.toBeInTheDocument()
-  expect(screen.getByText(/last updated december 26, 2026/i)).toBeInTheDocument()
+  expect(screen.getByText(/last updated december 28, 2026/i)).toBeInTheDocument()
   expect(screen.queryByText(/stops them from messaging you or seeing your chat/)).not.toBeInTheDocument()
   expect(screen.getByText(/in a group chat you both belong to, you stop seeing their messages/)).toBeInTheDocument()
   expect(screen.getByText(/messages, reactions, and celebration emojis you send in conversations, including group chats/)).toBeInTheDocument()

@@ -58,6 +58,14 @@ struct AppTabTests {
         #expect(other.target == .chat)
     }
 
+    /// Only someone who chose coaching at sign-up is prompted to add athletes.
+    @Test func addingCoachingLaterIsNotRegisteringAsACoach() throws {
+        #expect(try profile(coach: true, athlete: false).registeredAsCoach)
+        let row = #"{"id":"p1","role":"athlete","is_coach":true,"is_athlete":true,"name":"Dani","email":"d@example.com","initials":"DB"}"#
+        let added = try JSONDecoder().decode(Profile.self, from: Data(row.utf8))
+        #expect(added.coachAccess && !added.registeredAsCoach)
+    }
+
     /// For a coach that means their own calendar, whoever was open before.
     @Test func aCelebrationOpensACoachsOwnCalendar() throws {
         let dani = try profile(coach: true, athlete: true)

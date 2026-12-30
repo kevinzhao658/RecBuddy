@@ -92,6 +92,7 @@ struct MonthGridView: View {
                 MonthMarks(workouts: dayWorkouts)
             }
             .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(([Week.fmtDayDate(date)] + MonthMarks.spoken(dayWorkouts)).joined(separator: ", "))

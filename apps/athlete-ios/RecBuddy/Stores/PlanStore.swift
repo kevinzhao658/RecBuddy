@@ -13,20 +13,20 @@ final class PlanStore {
     /// False when a coach is looking at an athlete's calendar.
     let isOwn: Bool
     private let client: SupabaseClient
-    /// Told about today's workouts whenever they load or change. Only your own
-    /// calendar passes one, so nobody else's day can reach your widget.
-    private let onDayLoaded: ((String, [Workout]) -> Void)?
+    /// Told about today and the days after it whenever they load or change. Only
+    /// your own calendar passes one, so nobody else's day can reach your widget.
+    private let onDaysLoaded: (([(day: String, workouts: [Workout])]) -> Void)?
 
     /// Workouts whose finishing animation is still to play. Only yours are added.
     let finished: FinishedWorkouts
 
     init(athleteId: String, isOwn: Bool = true, client: SupabaseClient = Supa.shared, finished: FinishedWorkouts? = nil,
-         onDayLoaded: ((String, [Workout]) -> Void)? = nil) {
+         onDaysLoaded: (([(day: String, workouts: [Workout])]) -> Void)? = nil) {
         self.athleteId = athleteId
         self.isOwn = isOwn
         self.client = client
         self.finished = finished ?? .shared
-        self.onDayLoaded = onDayLoaded
+        self.onDaysLoaded = onDaysLoaded
     }
 
     enum Phase: Equatable { case idle, loading, error(String) }
@@ -191,7 +191,7 @@ final class PlanStore {
                 return wanted.contains(day)
             }, by: { Week.localDay(fromTimestamp: $0.recordedAt ?? "") ?? "" })
             phase = .idle
-            shareToday()
+            shareDays()
             // The month grid has its own cache: reload it too, or a workout
             // marked done elsewhere (Health confirm, background sync, a coach)
             // kept its plain dot there until the month changed.
@@ -229,6 +229,7 @@ final class PlanStore {
             guard loadedMonthAnchor == anchor else { return } // stale response: another month won
             monthWorkouts = Dictionary(grouping: workouts, by: \.date)
             monthRange = first...last
+            shareDays()
         } catch {
             // Silently ignore — month grid dots are best-effort.
         }
@@ -259,7 +260,7 @@ final class PlanStore {
             workoutsByDate[workout.date] = day
         }
         setMonthStatus(workoutId: workout.id, date: workout.date, to: status)
-        shareToday()
+        shareDays()
         do {
             try await client.rpc("mark_workout_status",
                 params: ["p_workout_id": workout.id, "p_status": status]).execute()
@@ -272,7 +273,7 @@ final class PlanStore {
                 workoutsByDate[workout.date] = day
             }
             if let old { setMonthStatus(workoutId: workout.id, date: workout.date, to: old) }
-            shareToday()   // undo it there too
+            shareDays()   // undo it there too
             throw error
         }
     }
@@ -385,11 +386,18 @@ final class PlanStore {
         await refresh()
     }
 
-    /// Only when the LOADED week contains today: browsing another week must
+    /// Nothing is shared while today isn't loaded: browsing another week must
     /// never replace today with an empty or wrong day.
-    private func shareToday() {
-        let today = Week.todayISO()
-        guard weekDates.contains(today) else { return }
-        onDayLoaded?(today, workoutsByDate[today] ?? [])
+    func shareDays() {
+        let days = Self.daysToShare(today: Week.todayISO()) { day in
+            workoutsByDate[day] != nil || (weekDates.contains(day) && phase == .idle) || knows(day)
+        }
+        guard !days.isEmpty else { return }
+        onDaysLoaded?(days.map { ($0, workouts(on: $0)) })
+    }
+
+    /// Up to two weeks from today, ending at the first day that isn't loaded.
+    nonisolated static func daysToShare(today: String, isLoaded: (String) -> Bool) -> [String] {
+        Array((0..<14).map { Week.addDays(today, $0) }.prefix(while: isLoaded))
     }
 }

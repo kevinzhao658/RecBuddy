@@ -9,12 +9,12 @@ import { useMe, useUpdateProfile, useUploadAvatar, useDeleteAccount } from '../.
 import { useRoster } from '../../lib/queries/roster'
 import { EyeIcon, EyeOffIcon } from '../../components/ui/FormIcons'
 import { useUnit } from '../../lib/useUnit'
-import type { CoachTitle } from '../../lib/types'
+import { CoachingFields } from '../../components/ui/CoachingFields'
+import { coachProfileProblem, websiteUrl, type CoachProfile } from '../../lib/coachProfile'
 import { BlockedList } from './BlockedList'
 import { SignInMethods } from './SignInMethods'
 import { PROVIDERS, PROVIDER_LABEL, RETURN_TO, hasProvider, signInWithProvider, useIdentities } from '../../lib/signInMethods'
 
-const TITLES: CoachTitle[] = ['Head Coach', 'Assistant Coach', 'Strength Coach', 'Physio']
 const field = 'w-full rounded-[10px] border border-line bg-surface2 px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-text-mute focus:outline-none'
 const label = 'mb-1 block text-[11px] font-semibold text-text-faint'
 const eyebrow = 'mb-2 text-[11px] font-bold text-accent'
@@ -39,7 +39,7 @@ export function SettingsModal({ open, onClose, focus, notice }: {
   const { unit, setUnit } = useUnit()
 
   const [name, setName] = useState('')
-  const [title, setTitle] = useState<CoachTitle>('Head Coach')
+  const [coach, setCoach] = useState<CoachProfile>({ specialties: [], organization: '', website: '', bio: '', listed: false })
   const [email, setEmail] = useState('')
   const [emailStage, setEmailStage] = useState<'idle' | 'code'>('idle')
   const [code, setCode] = useState('')
@@ -55,7 +55,10 @@ export function SettingsModal({ open, onClose, focus, notice }: {
   // Seed fields from the loaded profile each time the modal opens.
   useEffect(() => {
     if (open && me.data) {
-      setName(me.data.name); setTitle((me.data.title as CoachTitle) ?? 'Head Coach')
+      setName(me.data.name); setCoach({
+        specialties: me.data.specialties ?? [], organization: me.data.organization ?? '', website: me.data.website ?? '',
+        bio: me.data.bio ?? '', listed: me.data.listed_to_athletes ?? false,
+      })
       setEmail(me.data.email); setEmailStage('idle'); setCode(''); setCooldown(0)
       setOldPassword(''); setPassword(''); setShowPw(false); setMsg(notice ? { ok: false, text: notice } : null)
       setConfirmDelete(focus === 'delete'); setDeletePw('')
@@ -71,11 +74,17 @@ export function SettingsModal({ open, onClose, focus, notice }: {
 
   const flash = (ok: boolean, text: string) => setMsg({ ok, text })
 
-  const saveProfile = () =>
-    updateProfile.mutate({ name: name.trim(), title }, {
+  const saveProfile = () => {
+    const website = websiteUrl(coach.website)
+    if (website === undefined) return flash(false, coachProfileProblem(coach)!)
+    updateProfile.mutate({
+      name: name.trim(), specialties: coach.specialties, organization: coach.organization.trim() || null,
+      website, bio: coach.bio.trim() || null, listed_to_athletes: coach.listed,
+    }, {
       onSuccess: () => flash(true, 'Profile updated.'),
       onError: (e: any) => flash(false, e.message),
     })
+  }
 
   // Profile photo: validate, upload to storage, persist its URL on the profile.
   const onPickPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -157,12 +166,8 @@ export function SettingsModal({ open, onClose, focus, notice }: {
           <p className={eyebrow}>Profile</p>
           <span className={label}>Name</span>
           <input aria-label="Name" maxLength={LIMITS.personName} value={name} onChange={(e) => setName(e.target.value)} className={field} />
-          <span className={`${label} mt-3`}>Coaching title</span>
-          <div className="flex flex-wrap gap-1.5">
-            {TITLES.map((t) => (
-              <button key={t} onClick={() => setTitle(t)}
-                className={`rounded-[9px] border px-2.5 py-1 text-xs font-medium transition ${title === t ? 'border-accent bg-surface2 text-accent' : 'border-line text-text-mute hover:border-text-mute'}`}>{t}</button>
-            ))}
+          <div className="mt-3">
+            <CoachingFields value={coach} onChange={setCoach} />
           </div>
           <Button variant="ghost" onClick={saveProfile} disabled={updateProfile.isPending || !name.trim()} className="mt-3">Save profile</Button>
         </section>

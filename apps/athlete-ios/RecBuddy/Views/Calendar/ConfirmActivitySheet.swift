@@ -69,6 +69,7 @@ struct ConfirmActivitySheet: View {
                     .padding(10)
                     .background(RB.fill)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -81,6 +82,7 @@ struct ConfirmActivitySheet: View {
                 Button { resolve(p, .dismiss) } label: {
                     Text("Dismiss").font(.footnote.weight(.semibold))
                         .foregroundStyle(RB.textMute).padding(.horizontal, 14)
+                        .frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }

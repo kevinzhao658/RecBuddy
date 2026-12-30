@@ -115,9 +115,9 @@ struct CoachDetailView: View {
         .disabled(store.busy)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .confirmationDialog(title(member), isPresented: Binding(
+        .alert(title(member), isPresented: Binding(
             get: { confirming != nil }, set: { if !$0 { confirming = nil } }
-        ), titleVisibility: .visible, presenting: confirming) { action in
+        ), presenting: confirming) { action in
             Button(verb(action, isSelf: isSelf), role: action == .makeHead ? nil : .destructive) {
                 Task { await perform(action, member) }
             }

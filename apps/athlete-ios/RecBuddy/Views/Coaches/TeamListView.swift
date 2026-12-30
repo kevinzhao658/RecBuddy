@@ -105,14 +105,7 @@ private struct CoachRequestsSection: View {
                     ForEach(requests) { request in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(LinkRequestText.title(request)).foregroundStyle(.white)
-                            HStack(spacing: 10) {
-                                Button("Accept") { Task { await respond(request, accept: true) } }
-                                    .buttonStyle(VoltButtonStyle())
-                                Button("Decline") { Task { await respond(request, accept: false) } }
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(RB.textMute)
-                                    .padding(.horizontal, 12)
-                            }
+                            RequestAnswer { accept in Task { await respond(request, accept: accept) } }
                             .disabled(busy)
                         }
                     }
@@ -140,7 +133,26 @@ private struct CoachRequestsSection: View {
     }
 }
 
+/// Your coach's code, from Find coaches.
+struct AddCoachPage: View {
+    let onAdded: () async -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            AddCoachSection(showsTitle: false, onAdded: onAdded)
+            Spacer()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(SceneBackground())
+        .navigationTitle("Invite code")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+}
+
 private struct AddCoachSection: View {
+    var showsTitle = true
     let onAdded: () async -> Void
     @State private var code = ""
     @State private var busy = false
@@ -151,7 +163,7 @@ private struct AddCoachSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add a coach").font(.headline).foregroundStyle(.white)
+            if showsTitle { Text("Add a coach").font(.headline).foregroundStyle(.white) }
             Text("Enter the invite code your coach gave you.")
                 .font(.footnote).foregroundStyle(RB.textMute)
             TextField("", text: $code, prompt: Text("Invite code").foregroundStyle(RB.textFaint))

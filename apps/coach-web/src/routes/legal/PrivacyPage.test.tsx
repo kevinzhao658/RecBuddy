@@ -8,7 +8,7 @@ test('renders the policy with the HealthKit disclosure and contact email', () =>
   expect(screen.getByRole('heading', { level: 2, name: 'Apple Health (HealthKit)' })).toBeInTheDocument()
   expect(screen.getAllByText(/read-only/).length).toBeGreaterThan(0) // HealthKit (and conversations) wording
   expect(screen.getAllByText(/support@recbuddy\.app/).length).toBeGreaterThanOrEqual(2)
-  expect(screen.getByText(/last updated december 26, 2026/i)).toBeInTheDocument()
+  expect(screen.getByText(/last updated december 29, 2026/i)).toBeInTheDocument()
   expect(screen.getByText("Sign in with Apple or Google")).toBeInTheDocument()
   expect(screen.getByText(/reactions, and replies in your conversations/i)).toBeInTheDocument()
   expect(screen.getByText(/A conversation is visible only to its members/)).toBeInTheDocument()
@@ -24,6 +24,12 @@ test('renders the policy with the HealthKit disclosure and contact email', () =>
   // Choices/rights, Security, Children's, International, Changes, Contact = 12 h2s.
   expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(12)
   expect(screen.getByRole('heading', { level: 2, name: /children/i })).toBeInTheDocument()
+})
+
+test('says who can find a coach', () => {
+  render(<MemoryRouter><PrivacyPage /></MemoryRouter>)
+  expect(screen.getByText(/anyone signed in to RecBuddy can search for your name/)).toBeInTheDocument()
+  expect(screen.getByText(/Cloudflare Turnstile checks/)).toBeInTheDocument()
 })
 
 test('says a coach connection needs your acceptance', () => {
@@ -45,6 +51,6 @@ test('covers workouts athletes add, who can change them, and celebrations', () =
   expect(screen.getByText(/a coach can.t change them unless you allow it in Settings/)).toBeInTheDocument()
   expect(screen.getByText(/You and your head coach can change each coach.s access/)).toBeInTheDocument()
   expect(screen.getByText(/Emojis that coaches send to celebrate completed workouts/)).toBeInTheDocument()
-  expect(screen.getByText(/If you coach, your coach settings/)).toBeInTheDocument()
+  expect(screen.getByText(/whether athletes can find you, and your coach settings/)).toBeInTheDocument()
   expect(screen.getByText(/no longer show who planned them. Emojis they sent are deleted/)).toBeInTheDocument()
 })

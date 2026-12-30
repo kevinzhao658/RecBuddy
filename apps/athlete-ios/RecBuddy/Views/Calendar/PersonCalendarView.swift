@@ -19,6 +19,10 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
     var openWorkout: Binding<Workout?> = .constant(nil)
     /// Something else is on top, so animations wait.
     var covered = false
+    /// In the header's top right corner.
+    var corner: AnyView? = nil
+    /// Between the day's workouts and the calendar.
+    var belowDay: AnyView? = nil
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let banners: Banners
 
@@ -71,7 +75,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
             VStack(alignment: .leading, spacing: 24) {
                 CalendarHeader(person: person, plan: store.plan, weekMonday: store.weekMonday,
                                date: selectedDate, windowWeeks: windowWeeks, notice: notice,
-                               onPhoto: onPhoto, onBack: onBack) { trailing }
+                               onPhoto: onPhoto, onBack: onBack, corner: corner) { trailing }
                 banners
                 WeeklyMileageBar(store: store, unit: unit, incoming: incomingMiles, glowing: !landed.isEmpty)
                 // Adding belongs with the day it adds to, so it sits closer.
@@ -85,6 +89,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
                     addRow
                 }
                 .padding(.vertical, 16)
+                belowDay
                 FoldingCalendar(store: store, selected: selectedDate, unit: unit, open: $monthOpen, month: $monthAnchor,
                                 onPick: pickDay, onToday: goToToday,
                                 onStepWeek: stepWeek,
@@ -102,6 +107,7 @@ struct PersonCalendarView<Trailing: View, Banners: View>: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: { pageHeight = $0 }
         .boltRefreshable { await refresh() }
+        .safeAreaInset(edge: .top, spacing: 0) { if !person.isOwn { AthleteBar(name: person.name) } }
         .background(SceneBackground(tab: .calendar, vignette: true))
         .task(id: monthAnchor) { await store.loadMonth(anchor: monthAnchor) }
         .sheet(item: $selected) { w in

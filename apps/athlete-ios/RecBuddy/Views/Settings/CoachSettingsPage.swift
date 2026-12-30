@@ -2,10 +2,14 @@ import SwiftUI
 
 /// A short list. Each row shows the current choice and opens its own page.
 struct CoachSettingsPage: View {
+    let profile: Profile
     @Environment(CoachSettingsStore.self) private var store
 
     var body: some View {
         SettingsPageScaffold(title: "Coach settings") {
+            NavigationLink { CoachProfilePage(profile: profile) } label: {
+                SettingsRow(title: "Coach profile", value: profile.listedToAthletes == true ? "Listed" : "Not listed")
+            }
             if store.loaded {
                 NavigationLink { WorkoutEditingPage() } label: {
                     SettingsRow(title: "Workout editing", value: store.settings.athletesCanEdit ? "On" : "Off")

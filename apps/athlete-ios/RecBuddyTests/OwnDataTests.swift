@@ -184,15 +184,19 @@ private struct NoStorage: AuthLocalStorage {
     }
 
     @Test func onlyAStoreThatAsksHearsAboutToday() async {
-        var heard: [(String, Int)] = []
-        let mine = PlanStore(athleteId: "me", client: recordingClient()) { day, workouts in heard.append((day, workouts.count)) }
+        var heard: [[String]] = []
+        let mine = PlanStore(athleteId: "me", client: recordingClient()) { days in heard.append(days.map(\.day)) }
         await mine.refresh()
         #expect(heard.count == 1)
-        #expect(heard.first?.0 == Week.todayISO())
+        #expect(heard.first?.first == Week.todayISO())
 
         mine.weekMonday = Week.addDays(mine.weekMonday, 7)
         await mine.refresh()
         #expect(heard.count == 1, "browsing another week must not touch the widget")
+
+        await mine.loadMonth(anchor: Week.todayISO())
+        #expect(heard.last?.count == 14, "the month lets the widget look two weeks ahead")
+        #expect(heard.last?.first == Week.todayISO())
     }
 
     @Test func aCoachCannotLogAnAthletesRun() {

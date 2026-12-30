@@ -12,7 +12,7 @@ struct TermsView: View {
                         Text("Terms & Conditions")
                             .font(.title2.bold())
                             .foregroundStyle(.white)
-                        Text("Last updated December 26, 2026")
+                        Text("Last updated December 28, 2026")
                             .font(.caption)
                             .foregroundStyle(RB.textFaint)
                     }
@@ -51,7 +51,7 @@ struct TermsView: View {
                     )
                     termsSection(
                         title: "9. Your Content",
-                        text: "You retain ownership of the content you submit to RecBuddy, including messages, notes, photos, videos, workouts you add, logged workouts, and the messages, reactions, and celebration emojis you send in conversations, including group chats. You grant RecBuddy a non-exclusive, worldwide, royalty-free license to host, store, display, and transmit that content as needed to operate the service — for example, showing your logged runs and messages to your connected coach. Everyone in a conversation can see what you post in it."
+                        text: "You retain ownership of the content you submit to RecBuddy, including messages, notes, photos, videos, workouts you add, logged workouts, your coach profile (such as your organization, website, and bio), and the messages, reactions, and celebration emojis you send in conversations, including group chats. You grant RecBuddy a non-exclusive, worldwide, royalty-free license to host, store, display, and transmit that content as needed to operate the service — for example, showing your logged runs and messages to your connected coach. Everyone in a conversation can see what you post in it."
                     )
                     termsSection(
                         title: "10. Account Deletion Rights",

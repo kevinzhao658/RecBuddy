@@ -8,6 +8,8 @@ import SwiftUI
 /// dials as planning a workout.
 /// Pass `existing` to EDIT a logged run in place (fields prefill from the
 /// actual, save updates the row) — no unmark-and-relog needed.
+/// Pass `earlier` when the workout was logged, then marked as not done: it
+/// fills in the form, so completing it again doesn't erase what was there.
 struct LogRunSheet: View {
     let workout: Workout
     let store: PlanStore
@@ -27,25 +29,26 @@ struct LogRunSheet: View {
     @State private var busy = false
     @State private var error: String?
 
-    init(workout: Workout, store: PlanStore, unit: Unit, existing: WorkoutActual? = nil) {
+    init(workout: Workout, store: PlanStore, unit: Unit, existing: WorkoutActual? = nil, earlier: WorkoutActual? = nil) {
         self.workout = workout
         self.store = store
         self.unit = unit
         self.existing = existing
+        let log = existing ?? earlier
         // Cross starts as a ride (the common case); editing keeps the logged sport.
-        let activity = existing?.declaredActivity ?? (workout.type == "cross" ? "ride" : "run")
-        if let existing {
+        let activity = log?.declaredActivity ?? (workout.type == "cross" ? "ride" : "run")
+        if let log {
             _entry = State(initialValue: LogEntry(
-                activity: activity, miles: existing.dist, paceSeconds: Pace.toSeconds(existing.pace),
-                seconds: activity == "run" ? nil : Pace.timeToSeconds(existing.time), watts: existing.avgWatts))
+                activity: activity, miles: log.dist, paceSeconds: Pace.toSeconds(log.pace),
+                seconds: activity == "run" ? nil : Pace.timeToSeconds(log.time), watts: log.avgWatts))
         } else {
             // The plan fills it in, so most runs are a two-tap log.
             _entry = State(initialValue: LogEntry(activity: activity, miles: workout.dist,
                                                   paceSeconds: Pace.toSeconds(workout.pace)))
         }
-        _hr = State(initialValue: existing?.hr)
-        _feel = State(initialValue: existing?.feel)
-        _note = State(initialValue: existing?.note ?? "")
+        _hr = State(initialValue: log?.hr)
+        _feel = State(initialValue: log?.feel)
+        _note = State(initialValue: log?.note ?? "")
         _share = State(initialValue: existing == nil)   // sharing an update is opt-in
     }
 
@@ -166,6 +169,7 @@ struct LogRunSheet: View {
             .glass(or: selected ? RB.accent.opacity(0.12) : nil, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(selected ? RB.accent : RB.line, lineWidth: 1))
+            .contentShape(Rectangle())
         }
         .accessibilityLabel("\(label) effort")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -216,6 +220,7 @@ struct LogRunSheet: View {
             .glass(or: selected ? RB.accent.opacity(0.12) : nil, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
                 .stroke(selected ? RB.accent : RB.line, lineWidth: 1))
+            .contentShape(Rectangle())
         }
         .accessibilityLabel("Logged as \(label.lowercased())")
         .accessibilityAddTraits(selected ? .isSelected : [])

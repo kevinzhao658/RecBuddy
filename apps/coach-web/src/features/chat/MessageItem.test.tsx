@@ -172,17 +172,6 @@ test('menu: the emoji row reacts, mine are marked, and Remove rows take mine off
   vi.useRealTimers()
 })
 
-test('menu: using it does not leave all five chips open under the bubble', () => {
-  vi.useFakeTimers()
-  render(<MessageItem mine={false} actions={[{ key: 'reply', label: 'Reply', onClick: vi.fn() }]} onReact={vi.fn()}
-    m={{ ...base, kind: 'text', body: 'stay tidy', payload: null } as any} />)
-  hold(screen.getByText('stay tidy'))
-  fireEvent.focus(screen.getByRole('menuitem', { name: 'Reply' }))
-  fireEvent.click(screen.getByTestId('message-focus-backdrop'))
-  expect(screen.queryByRole('button', { name: 'Laugh' })).toBeNull()
-  vi.useRealTimers()
-})
-
 test('menu: destructive items are marked and a divider sets off the report group', () => {
   vi.useFakeTimers()
   render(<MessageItem mine={false} actions={[
@@ -225,31 +214,26 @@ test('a message about a workout shows a workout chip that opens the day', () => 
   expect(onOpenWorkout).toHaveBeenCalledWith('2026-10-18', 'w9')
 })
 
-test('reactions: used chips show under the bubble; hovering reveals all five; click reacts', () => {
-  const onReact = vi.fn()
+test('reactions: used ones show under the bubble; hovering offers no emojis', () => {
   const reactions = [{ kind: 'like', emoji: '👍', label: 'Like', count: 1, mine: false, names: ['Maya'] }] as any
   render(<MessageItem mine={false} actions={[{ key: 'copy', label: 'Copy', onClick: () => {} }]}
-    reactions={reactions} onReact={onReact}
+    reactions={reactions} onReact={vi.fn()}
     m={{ ...base, kind: 'text', body: 'tempo felt great', payload: null } as any} />)
-  expect(screen.getByRole('button', { name: 'Like, 1: Maya' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Laugh' })).toBeNull()
+  expect(screen.getByLabelText('Like, 1: Maya')).toBeInTheDocument()
   fireEvent.mouseEnter(screen.getByText('tempo felt great').closest('.group\\/msg')!)
-  fireEvent.click(screen.getByRole('button', { name: 'Laugh' }))
-  expect(onReact).toHaveBeenCalledWith('laugh')
-  fireEvent.mouseLeave(screen.getByText('tempo felt great').closest('.group\\/msg')!)
   expect(screen.queryByRole('button', { name: 'Laugh' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Like/ })).toBeNull()
 })
 
 test('keyboard: the hidden options button opens the menu and focuses its first item', () => {
   const onReact = vi.fn()
   render(<MessageItem mine={false} actions={[{ key: 'copy', label: 'Copy', onClick: vi.fn() }]} onReact={onReact}
     m={{ ...base, kind: 'text', body: 'tab to me', payload: null } as any} />)
-  expect(screen.queryByRole('button', { name: 'Laugh' })).toBeNull()
   const opts = screen.getByRole('button', { name: 'Message options' })
   fireEvent.focus(opts)
-  // focusing the message also reveals all five chips under it
-  expect(screen.getByRole('button', { name: 'Laugh' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Laugh' })).toBeNull()
   fireEvent.click(opts)
+  expect(screen.getByRole('button', { name: 'Laugh' })).toBeInTheDocument()
   expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveFocus()
 })
 

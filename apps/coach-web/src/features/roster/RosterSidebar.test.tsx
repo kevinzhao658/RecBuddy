@@ -16,7 +16,7 @@ function wrap(ui: React.ReactNode) {
 test('shows active athletes and dimmed pending invite rows', () => {
   vi.spyOn(authMod, 'useAuth').mockReturnValue({ session: { user: { id: 'c1' } }, role: 'coach', loading: false } as any)
   vi.spyOn(roster, 'useRoster').mockReturnValue({ data: [{ relationship: 'head', permission: 'admin', athlete: { id: 'a1', name: 'Rita Real', initials: 'RR' }, plans: [{ goal_date: 'Aug 23', plan_week: 5, plan_weeks: 16 }] }], isLoading: false } as any)
-  vi.spyOn(invites, 'usePendingInvites').mockReturnValue({ data: [{ id: 'i1', code: 'ABCD2345', athlete_name: 'Pending Pat' }], isLoading: false } as any)
+  vi.spyOn(invites, 'usePendingInvites').mockReturnValue({ data: [{ id: 'i1', code: 'ABCD2345', athlete_name: 'Pending Pat', expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString() }], isLoading: false } as any)
   vi.spyOn(roster, 'useRemoveAthlete').mockReturnValue({ mutate: vi.fn() } as any)
   vi.spyOn(invites, 'useRevokeInvite').mockReturnValue({ mutate: vi.fn() } as any)
   vi.spyOn(invites, 'useCreateInvite').mockReturnValue({ mutate: vi.fn(), isPending: false } as any)
@@ -28,6 +28,7 @@ test('shows active athletes and dimmed pending invite rows', () => {
   expect(screen.getByText('Rita Real')).toBeInTheDocument()
   expect(screen.getByText('Pending Pat')).toBeInTheDocument()
   expect(screen.getByText('ABCD2345')).toBeInTheDocument()
+  expect(screen.getByText(/^Expires in 1[345] days$/)).toBeInTheDocument()
   expect(screen.getAllByLabelText('3 unread')).toHaveLength(2) // athlete badge + Messages total (2 + 1)
   expect(screen.getByRole('button', { name: 'Messages, 3 unread' })).toBeInTheDocument()
 })
